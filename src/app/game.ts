@@ -43,7 +43,6 @@ import type { Team } from '../spec/field';
 import { createGameUi } from '../ui';
 import type { GameUi, ShownRobot, SpeedHelp, UiActions } from '../ui/types';
 import { Backdrop } from './backdrop';
-import { drawsWithoutCard } from './graphics-card';
 import { JudgeRoom } from './judge-room';
 import { Laboratory, type LabReview } from './laboratory';
 import { LastTree } from './last-tree';
@@ -56,16 +55,9 @@ import type { FromWorker, ToWorker } from './protocol';
 import { ReplayRoom } from './replay-room';
 import { RunToBeat } from './run-to-beat';
 import { SpeedWatch } from './speed-watch';
+import { Stage } from './stage';
 import { TournamentDesk } from './tournament-desk';
 
-/** What is about to open, once the view has drawn its first picture. */
-interface Coming {
-  readonly setup: WorldSetup;
-  readonly listeners: Listeners;
-  /** Puts the pieces, the robots and the camera at their places. */
-  readonly arrange: () => void;
-  readonly begin: () => void;
-}
 type Ready = Extract<FromWorker, { type: 'ready' }>;
 
 /** Played until the clock said 0:00. Free practice has no clock, and a drill is no match. */
@@ -97,10 +89,7 @@ export class Game implements UiActions, KeyActions {
   private team: Team = 'blue';
   private people = People.alone(this.team);
   private readonly worker: Worker;
-  /** The 3D view. The menu does not wait for it, so at first there is none. */
-  private loaded: GameView | null = null;
-  /** The first picture of what it built last is on the screen, so it can go on drawing. */
-  private isDrawn = false;
+  private readonly stage: Stage;
   private readonly sound: SoundView;
   private readonly ui: GameUi;
   private settings: Settings = loadSettings();
@@ -129,14 +118,12 @@ export class Game implements UiActions, KeyActions {
   private replayFrom: 'paused' | 'result' | 'lab' = 'paused';
   /** Whose mistake the replay begins with. */
   private mistakeOf: Team | null = null;
-  /** It is ready to begin, but its picture is not there yet. */
-  private next: Coming | null = null;
   /** The worker still works on the last input. */
   private waiting = false;
   /** Ends a drag of the picture. */
   private readonly dropPicture: () => void;
   private readonly backdrop = new Backdrop(
-    () => this.loaded,
+    () => this.stage.view,
     () => this.settings,
     () => this.screen === 'home',
   );
@@ -146,13 +133,19 @@ export class Game implements UiActions, KeyActions {
   private readonly lastTree = new LastTree();
   /** Whose tree or robot is beside the result. */
   private shown: Pick<MatchResult, 'team' | 'score'> | null = null;
-  private withoutCard = false;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
     this.ui = createGameUi(root, data, this);
     this.sound = createSoundView(this.settings.volume);
     const { sound } = this;
+    this.stage = new Stage(canvas, sound, {
+      settings: () => this.settings,
+      options: () => this.viewOptions(),
+      isLoading: () => this.screen === 'loading',
+      arrived: () => this.screen === 'home' && this.showField(),
+      fail: (error) => this.fail(String(error), 'view'),
+    });
     const view = (): GameView => this.view;
     const send = (message: ToWorker): void => this.send(message);
     const ask = (message: ToWorker): void => {
@@ -171,7 +164,7 @@ export class Game implements UiActions, KeyActions {
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
     this.worker.onerror = (event) => this.fail(event.message);
 
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', () => this.stage.resize());
     const keys = new PageKeys(this, () => {
       const { screen, people, settings } = this;
       return { screen, people, keys: keySet(settings.keySet) };
@@ -194,38 +187,17 @@ export class Game implements UiActions, KeyActions {
       turn: (right, down, from) =>
         this.canLookAround() && this.view.turn(right, down, this.view.playerAt(from)),
       zoom: (factor, x, y) => this.canLookAround() && this.view.zoom(factor, x, y),
-      letGo: (at) => this.loaded?.letGo(this.view.playerAt(at)),
+      letGo: (at) => this.stage.view?.letGo(this.view.playerAt(at)),
     });
 
     this.goHome();
     requestAnimationFrame(this.draw);
-    this.loadView(canvas).catch((error: unknown) => this.fail(String(error), 'view'));
-  }
-
-  /** Two thirds of the code are the 3D view, and it takes a moment to build. The menu comes first. */
-  private async loadView(canvas: HTMLCanvasElement): Promise<void> {
-    const { createGameView } = await import('../render');
-    const { robotId, side } = this.settings;
-    const view = await createGameView(canvas, this.viewOptions(), robotId, side);
-    this.loaded = view;
-    // Meanwhile the player may have changed the settings, or started a match for two.
-    view.setOptions(this.viewOptions());
-    this.withoutCard = drawsWithoutCard(canvas);
-    this.resize();
-    if (this.screen === 'home') this.showField();
-    await view.firstPicture();
-    this.isDrawn = true;
-    canvas.classList.add('is-drawn');
-    if (this.next) this.prepare(this.next);
+    this.stage.load();
   }
 
   /** For all that happens in a match: none begins before the view is there. */
   private get view(): GameView {
-    return this.loaded!;
-  }
-
-  private resize(): void {
-    this.loaded?.resize(window.innerWidth, window.innerHeight);
+    return this.stage.view!;
   }
 
   start(modeId: string, stepId?: string, crew = false): void {
@@ -275,8 +247,8 @@ export class Game implements UiActions, KeyActions {
     this.asked = this.step;
     this.ownCamera = mode.camera;
     this.screen = 'loading';
-    this.next = null;
-    this.loaded?.setOptions(this.viewOptions());
+    this.stage.forget();
+    this.stage.refresh();
     this.stepsBefore = this.logbook.known.steps;
     this.isCrew = crew && allowsCrew(mode);
     this.people = this.peopleHere();
@@ -311,12 +283,13 @@ export class Game implements UiActions, KeyActions {
   /** Nobody drives in this match, so nothing of the last one may stay: no step, no round, no second player. */
   private loadBots(mode: ModeDefinition): void {
     this.mode = mode;
-    this.step = this.round = this.next = null;
+    this.step = this.round = null;
     this.isCrew = false;
     this.team = TEAM_AT.left;
     this.people = People.alone(this.team);
     this.screen = 'loading';
-    this.loaded?.setOptions(this.viewOptions());
+    this.stage.forget();
+    this.stage.refresh();
     this.ui.showLoading();
   }
 
@@ -448,7 +421,7 @@ export class Game implements UiActions, KeyActions {
     const settings = this.ownCamera ? { ...changed, camera: before.camera } : changed;
     this.settings = settings;
     saveSettings(settings, before);
-    this.loaded?.setOptions(this.viewOptions());
+    this.stage.refresh();
     this.sound.setVolume(settings.volume);
     this.lastVolume = settings.volume || this.lastVolume;
     if (settings.robotId !== before.robotId || settings.side !== before.side) {
@@ -490,7 +463,7 @@ export class Game implements UiActions, KeyActions {
     }
     if (!this.ownCamera) return this.changeSettings({ ...this.settings, camera });
     this.ownCamera = camera;
-    this.view.setOptions(this.viewOptions());
+    this.stage.refresh();
   }
 
   /** The settings with the camera of this mode. */
@@ -537,7 +510,7 @@ export class Game implements UiActions, KeyActions {
     this.screen = 'home';
     this.sound.pause(true);
     this.ownCamera = undefined;
-    this.loaded?.setOptions(this.viewOptions());
+    this.stage.refresh();
     this.refreshHome();
     if (isTournament) this.ui.openTournament();
     this.showField();
@@ -545,7 +518,7 @@ export class Game implements UiActions, KeyActions {
 
   /** What stands behind the menu. */
   private showField(): void {
-    this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
+    this.ui.showSpeedHelp(this.stage.withoutCard ? 'no-card' : null);
     this.backdrop.show();
   }
 
@@ -590,7 +563,7 @@ export class Game implements UiActions, KeyActions {
     const rate = isLate ? 0 : fps;
     if (this.screen !== 'match' || !this.speed.update(rate, remaining, performance.now()))
       return null;
-    if (this.withoutCard) return 'no-card';
+    if (this.stage.withoutCard) return 'no-card';
     return quality === 'fast' ? 'slow-at-lowest' : 'slow';
   }
 
@@ -606,31 +579,7 @@ export class Game implements UiActions, KeyActions {
 
   private canLookAround(): boolean {
     const lookable: readonly Screen[] = ['home', 'match', 'paused', 'replay', 'judging'];
-    return this.loaded !== null && lookable.includes(this.screen);
-  }
-
-  /** It opens as soon as the view is there. */
-  private expect(coming: Coming): void {
-    this.next = coming;
-    if (this.isDrawn) this.prepare(coming);
-  }
-
-  /** Draws its field, behind the note that it is coming. */
-  private prepare(coming: Coming): void {
-    if (this.screen !== 'loading') return;
-    this.isDrawn = false;
-    this.view.load(coming.setup, this.teams);
-    this.sound.load(coming.setup, coming.listeners);
-    coming.arrange();
-    this.view.firstPicture().then(
-      () => {
-        this.isDrawn = true;
-        if (this.next !== coming) return this.next ? this.prepare(this.next) : undefined;
-        this.next = null;
-        if (this.screen === 'loading') coming.begin();
-      },
-      (error: unknown) => this.fail(String(error), 'view'),
-    );
+    return this.stage.view !== null && lookable.includes(this.screen);
   }
 
   /** The display, the clock and the keys come with the picture, so that nobody drives blind. */
@@ -723,8 +672,9 @@ export class Game implements UiActions, KeyActions {
   private openMatch(ready: Ready): void {
     const { setup, first } = ready;
     const { isJudged } = this.mode;
-    this.expect({
+    this.stage.open({
       setup,
+      teams: this.teams,
       listeners: isJudged
         ? onlyWatching(setup)
         : { players: this.teams, crowd: hasSpectators(this.mode) },
@@ -764,8 +714,9 @@ export class Game implements UiActions, KeyActions {
     this.loadBots(getMode(modeOf(choice)));
     const { mode, team } = this;
     const camera = 'top';
-    this.expect({
+    this.stage.open({
       setup,
+      teams: this.teams,
       listeners: onlyWatching(setup),
       arrange: () => {
         this.view.show(first.scene, first.status);
@@ -816,6 +767,6 @@ export class Game implements UiActions, KeyActions {
     this.ask();
     this.replay.draw(nowMs);
     this.judge.draw(nowMs);
-    if (this.isDrawn) this.view.render(nowMs);
+    this.stage.draw(nowMs);
   };
 }
