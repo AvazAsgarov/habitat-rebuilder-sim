@@ -42,6 +42,8 @@ interface Party {
   guiltySince: number | null;
   /** It was a push that made it guilty, and no crash. */
   byPush: boolean;
+  /** It has paid and has not backed off since: shoving on costs nothing more. */
+  hasPaid: boolean;
   gifts: Gifts;
 }
 
@@ -64,8 +66,9 @@ export interface Encounter {
   /** Match seconds of the last look; before the first one, null. */
   time: number | null;
   robotsTouch: boolean;
-  /** When the two last touched, directly or through a piece between them. */
+  /** When the two last touched, directly or through pieces between them, and where they stood. */
   touchedAt: number | null;
+  metAt: Record<Team, Vec2> | null;
   /** How the two last touched each other directly. Null before that. */
   lastTouch: Contact | null;
   /** Empty as long as nobody can be named, for example when both were put down side by side. */
@@ -86,13 +89,18 @@ const newParty = (): Party => ({
   pushed: [0, 0],
   guiltySince: null,
   byPush: false,
+  hasPaid: false,
   gifts: NO_GIFTS,
 });
+
+/** What a robot starts with that has not pushed yet, or that has paid and backed off. */
+const NOTHING_DONE = { pushed: [0, 0], hasPaid: false } as const;
 
 export const noEncounter = (): Encounter => ({
   time: null,
   robotsTouch: false,
   touchedAt: null,
+  metAt: null,
   lastTouch: null,
   starters: [],
   before: [],
@@ -158,9 +166,14 @@ export function follow(encounter: Encounter, view: StateView): void {
   const apart = since(state.time, encounter.touchedAt);
   if (apart >= FREE_TO_LEAVE) encounter.starters = [];
   if (apart >= HIT_PAUSE) {
-    for (const team of TEAMS) Object.assign(parties[team], { pushed: [0, 0], guiltySince: null });
+    for (const team of TEAMS) Object.assign(parties[team], { guiltySince: null, ...NOTHING_DONE });
   }
-  if (areLinked(view)) encounter.touchedAt = state.time;
+  if (areLinked(view)) noteMeeting(encounter, view);
+  for (const team of TEAMS) {
+    if (parties[team].hasPaid && hasBackedOff(encounter, view, team)) {
+      Object.assign(parties[team], NOTHING_DONE);
+    }
+  }
 
   if (view.robotsTouch && !encounter.robotsTouch) judgeTouch(encounter, view);
   noteRoom(encounter, view);
@@ -210,6 +223,23 @@ function noteRoom(encounter: Encounter, view: StateView): void {
   }
 }
 
+function noteMeeting(encounter: Encounter, { state }: StateView): void {
+  const placeOf = (team: Team): Vec2 => flat(robotOf(state, team).position);
+  encounter.touchedAt = state.time;
+  encounter.metAt = { blue: placeOf('blue'), red: placeOf('red') };
+}
+
+/**
+ * Its own way back since the last touch counts, and not the room between the two: a robot that was
+ * rammed can roll ahead, and whoever catches up with it is still at the same push.
+ */
+function hasBackedOff({ metAt }: Encounter, { state }: StateView, team: Team): boolean {
+  if (!metAt) return false;
+  const other = metAt[otherTeam(team)];
+  const now = flat(robotOf(state, team).position);
+  return distance(now, other) - distance(metAt[team], other) >= HIT_ROOM;
+}
+
 function roomBetween(view: StateView, claws: readonly Team[]): number {
   if (claws.length === 0) {
     return gapBetween(robotOf(view.state, 'blue').footprint, robotOf(view.state, 'red').footprint);
@@ -226,8 +256,17 @@ function roomBetween(view: StateView, claws: readonly Team[]): number {
 const wereClearlyApart = ({ lastTouch }: Encounter): boolean =>
   lastTouch !== null && lastTouch.mostRoom - lastTouch.room >= HIT_ROOM;
 
-const areLinked = ({ robotsTouch, onRobot }: StateView): boolean =>
-  robotsTouch || [...onRobot.blue].some((id) => onRobot.red.has(id));
+/** The two touch, directly or through pieces that lie against each other. */
+function areLinked(view: StateView): boolean {
+  if (view.robotsTouch) return true;
+  const chain = new Set(view.onRobot.blue);
+  // The loop also visits what is added while it runs.
+  for (const id of chain) {
+    if (view.onRobot.red.has(id)) return true;
+    for (const next of view.neighbours(id)) chain.add(next);
+  }
+  return false;
+}
 
 function noteDrive(encounter: Encounter, robot: RobotState, step: number): void {
   const party = encounter.parties[robot.team];
@@ -280,8 +319,8 @@ function notePush(encounter: Encounter, robot: RobotState, step: number): void {
   const [x, z] = travel(encounter, robot);
   parties[pusher].pushed = [pushed[0] + x * step, pushed[1] + z * step];
   if (Math.hypot(...parties[pusher].pushed) <= PUSH_DISTANCE) return;
-  if (parties[pusher].guiltySince === null) {
-    Object.assign(parties[pusher], { guiltySince: encounter.time, byPush: true });
+  if (!parties[pusher].hasPaid) {
+    Object.assign(parties[pusher], { guiltySince: encounter.time, byPush: true, hasPaid: true });
   }
   if (starters.length === 0) encounter.starters = [pusher];
 }
@@ -314,8 +353,8 @@ function judgeTouch(encounter: Encounter, view: StateView): void {
   for (const team of fast) {
     if (!encounter.starters.includes(team)) continue;
     const party = encounter.parties[team];
-    if (isNew || party.guiltySince === null) {
-      Object.assign(party, { guiltySince: encounter.time, byPush: false });
+    if (isNew || !party.hasPaid) {
+      Object.assign(party, { guiltySince: encounter.time, byPush: false, hasPaid: true });
     }
   }
 }

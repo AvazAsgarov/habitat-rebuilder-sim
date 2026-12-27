@@ -50,7 +50,6 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **In the rules**
 
-- A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing. The pushed robot pays nothing either. And when a robot shoves the other one through a piece, backs off and does it again within a second, that counts once.
 - The simulator never disqualifies anybody, because it cannot see what somebody wants. From the second hit on it warns that a real referee might.
 - What a robot still holds at 0:00 costs 50 points for each piece, unless it stands in the nursery. The rules of 2027 do not say it. We took it from the rules of 2026 and 2023 ([reading 13](competition/rule-interpretations.md)). Ask the organisers before you plan your last trip.
 - The robot that did not start a meeting may push itself free. The referee cannot see when it is free, so it may push too far until the two were apart for half a second.
