@@ -103,7 +103,6 @@ export const SITUATIONS: readonly Situation[] = [
           { put: 'block', at: outer(2), on: 0 },
         ],
       },
-      { id: 'hold', title: 'Keep holding the block', plan: [] },
       { id: 'mat', title: 'Set it down on the mat', plan: [{ drop: true }] },
     ],
     why: 'The loose cone finishes a tree, and a fourth loose piece on the mat would cost 300.',
@@ -196,7 +195,7 @@ export const SITUATIONS: readonly Situation[] = [
         { kind: 'block', at: [-0.3, 1.5] },
       ],
       stacks: [stack(outer(2), TWO), stack(outer(3), TWO)],
-      robot: { at: [1.1, 0.95], turned: -RIGHT },
+      robot: { at: [1.1, 1.25], turned: -RIGHT },
     },
     choices: [
       {
