@@ -11,7 +11,7 @@
 
 .picker {
   display: grid;
-  grid-template-columns: 3.25rem 1fr 3.25rem;
+  grid-template-columns: minmax(2rem, 3.25rem) 1fr minmax(2rem, 3.25rem);
   overflow: hidden;
   padding: 0;
   pointer-events: auto;
@@ -107,6 +107,10 @@
 
   .picker .robot-card:not(:has(:checked)) {
     display: none;
+  }
+
+  .picker .robot-card > span {
+    padding-inline: 0.7rem;
   }
 }
 

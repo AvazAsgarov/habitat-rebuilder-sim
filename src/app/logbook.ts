@@ -75,8 +75,9 @@ export class Logbook {
 
   /** False when the browser did not keep it. */
   judge(number: number, mark: Mark): boolean {
-    this.marks = keepMark(number, mark, this.marks);
-    return loadMarks()[number] !== undefined;
+    const { marks, isSaved } = keepMark(number, mark, this.marks);
+    this.marks = marks;
+    return isSaved;
   }
 
   runToBeat(course: Course): BestRun | null {

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { RULES, type PenaltyId } from '../../spec/rules';
 import { playJudged } from '../testing/play-judged';
 import type { Violation } from './calls';
-import { MATCHES, sceneOf } from './index';
+import { isDecided, MATCHES, sceneOf } from './index';
 import { SEEDS } from './matches';
 import { MEASURED_LOGS } from './measured';
 
@@ -12,9 +12,23 @@ const sure = MEASURED_LOGS.map((log) => log.filter(({ isOpen }) => !isOpen));
 test('every penalty comes up in the matches', () => {
   expect(MEASURED_LOGS, REMINDER).toHaveLength(MATCHES.length);
   expect(SEEDS, REMINDER).toHaveLength(MATCHES.length);
-  const seen = new Set(sure.flat().map(({ rule }) => rule));
+  const seen = new Set(
+    MEASURED_LOGS.flat()
+      .filter(isDecided)
+      .map(({ rule }) => rule),
+  );
   const all = Object.keys(RULES).filter((rule) => RULES[rule as PenaltyId].points < 0);
   expect([...seen].sort()).toEqual(all.sort());
+});
+
+test('a piece is held at the end of one match only, by the bot that was told to', () => {
+  const held = MEASURED_LOGS.flatMap((log, i) =>
+    log
+      .filter((one) => one.rule === 'P-HELD' && isDecided(one))
+      .map(({ team }) => MATCHES[i]![team]),
+  );
+  expect(held, REMINDER).toHaveLength(1);
+  expect(held[0]!.careless).toContain('P-HELD');
 });
 
 test.each(sure.map((log, i) => ({ number: i + 1, log })))(
@@ -40,6 +54,6 @@ describe('the list was measured with these bots and this physics', () => {
     expect(log.filter(isEarly).length).toBeGreaterThan(0);
     expect(log.filter(isEarly), REMINDER).toEqual(MEASURED_LOGS[number - 1]!.filter(isEarly));
     // Whoever has missed one, or was right, sees how it was.
-    for (const one of log) if (!one.isOpen) expect(sceneOf(one, clips), one.rule).not.toBeNull();
+    for (const one of log) if (isDecided(one)) expect(sceneOf(one, clips), one.rule).not.toBeNull();
   });
 });

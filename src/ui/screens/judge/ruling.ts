@@ -1,5 +1,6 @@
 /** What the referee says, while the picture shows the scene. */
-import { RULES } from '../../../spec/rules';
+import { isDecided } from '../../../modes/judging';
+import { RULES, wordsFor } from '../../../spec/rules';
 import { formatPoints } from '../../logic/format';
 import { rulingWords } from '../../logic/judge-words';
 import { judgeKey } from '../../logic/key-names';
@@ -34,15 +35,14 @@ export function createJudgeRuling(judge: () => JudgeActions) {
           'div',
           {},
           el('b', {}, SIDE_NAMES[team]),
-          el('h3', {}, RULES[rule].title),
+          el('h3', {}, wordsFor(about).title),
           el('strong', {}, formatPoints(RULES[rule].points)),
         ),
       ),
       el('p', {}, text),
-      el('p', { class: 'judge-tip' }, linkFor({ rule })),
+      el('p', { class: 'judge-tip' }, linkFor(about)),
     );
-    // There is no scene of something that nobody has decided.
-    again.hidden = !violation || violation.isOpen === true;
+    again.hidden = !violation || !isDecided(violation);
   });
   return {
     element: el(
