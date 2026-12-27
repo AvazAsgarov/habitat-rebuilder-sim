@@ -37,7 +37,8 @@ const BEFORE: Words = {
 };
 const PLAYING: Words = {
   title: 'The bot is playing',
-  detail: 'The first answer comes after one match with each plan.',
+  detail:
+    'The first answer comes after one match with each plan. When other programs are busy, the picture can stop for a moment.',
 };
 const STOPPED: Words = {
   title: 'Stopped before the end',

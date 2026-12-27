@@ -146,7 +146,7 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
 | Push | 5 cm | more than a robot shifts by accident, less than any real shove |
 | Pause between two pushes | 1 s without contact | one long shove is one mistake |
-| Clearly apart | 5 cm more room than at the last touch | one crash alone does not get there. We measured 384 with real physics, with all robots and from many sides: the two bounced at most 9 mm before they touched again, and rolled at most 4 cm apart when the driver let go of the keys. Once two robots that both drove on slid past each other |
+| Clearly apart | 5 cm more room than at the last touch | one crash alone does not get there. In 384 crashes the two bounced at most 9 mm before they touched again, and rolled at most 4 cm apart when the driver let go of the keys. Once two that both drove on slid past each other |
 | Shoved along | faster than 0.05 m/s while its own wheels do nothing | its own arm moves a parked robot at most half as fast: 0.026 m/s, measured with all robots |
 | Free to leave | 0.5 s without contact | until then, whoever did not start it may push itself free |
 | A claw closes on the other robot | it touches within 0.5 s after the order | then its robot has started it |
@@ -208,22 +208,27 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 
 **Keeping its distance.** As long as it holds a driving key, the bot asks where the robot would stop if it let go now. When that is less than 4 cm away from the other robot, it lets go. Three things make this way longer: the speed, the power that the motors still have while the robot is getting faster, and in a fast turn the wheels that slip. For a robot that comes here anyway it does not stop far ahead, because that would not help. And whoever is being pushed may push itself free.
 
-**Which rules earn their place.** A rule that nobody can notice makes the bot harder to read. So we took the doubtful rules out, one at a time, and let the Champion bot play against robots that push and ram it: 72 matches each, with the same pieces. With all rules it got -165 points on average.
+**Pushed at a wall,** it looks for a way out first, and pushes itself free only when it finds none.
 
-| Rule | Points without it | What we did |
+**With a whole tree in its claw,** Tree Lifter holds the slow key over the bumper, as the app tells you to. Alone on the field that costs it about 60 points, because it often lacks the seconds for the eighth tree. It does it all the same: the bot should show what the app teaches.
+
+### How we chose its rules
+
+You need this only when you want to change the bot. A rule that nobody can notice makes it harder to read. So we took the doubtful ones out, one at a time, and let the Champion bot play 72 matches each against robots that push and ram it, always with the same pieces. With all rules it got -165 points on average.
+
+| Rule | Difference without it | What we did |
 |---|---|---|
-| It sees beforehand where the other robot could shove pieces onto its side | -111 ± 60 | It stays. It probably helps |
-| It looks for a moment at the start before it drives across the field | -103 ± 83 | It stays. It probably helps |
-| With a robot after it, it expects more loose pieces | -87 ± 48 | It stays. It probably helps |
+| It sees beforehand where the other robot could shove pieces onto its side | -111 ± 60 | It stays |
+| It looks for a moment at the start before it drives across the field | -103 ± 83 | It stays |
+| With a robot after it, it expects more loose pieces | -87 ± 48 | It stays |
 | It pushes back when the other robot holds it | -21 ± 60 | It stays: without it there were 108 rescues instead of 57 |
 | It leaves pieces alone that the other robot is about to take | -10 ± 50 | It is gone |
-| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone. In two later trials it was -2 ± 14 and -35 ± 24, and all tests pass without it |
+| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone |
 
-The number behind ± is the standard error. No difference here is twice as large as that, so none of them is proven. These matches ran on commit 04faa3f, with the seeds 301 to 312. The bot and the physics have changed since.
-
-A robot that the other one holds at a wall may push itself free. The bot looks for a way out first. We tried a bot that pushes at once: it got 63 ± 43 points less, in 144 matches with the seeds 365 to 388, half of them pushed and half rammed. So it still looks first.
-
-With a whole tree in its claw, Tree Lifter holds the slow key over the bumper, as the app tells you to. Alone on the field this costs it 60 ± 17 points (24 matches, seeds 401 to 424): it often lacks the seconds for the eighth tree. The bot does it all the same, because it should show what the app teaches. In the same 24 matches the bot of version 0.5 got 1093 points, and the one of 0.6 got 990. The slow key explains 60 of these 103 points. For the other 43 ± 20 we have found no reason.
+- **None of this is proven.** The number behind ± is the standard error, and no difference here is twice as large as that.
+- **The bot has changed since.** The table came with [pull request 144](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/144), in December 2026. How the bot plays today is [in the robots](../robots/robots.md#the-bot).
+- **Pushing itself free at once** brought 63 ± 43 points less in 144 matches ([pull request 205](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/205)). So it looks for a way out first.
+- **One riddle is left.** Alone with Tree Lifter the bot of version 0.5 got 1093 points in 24 matches, and the one of 0.6 got 990. The slow key explains 60 ± 17 of them. For the others we have found no reason.
 
 ## Modes
 
@@ -281,7 +286,7 @@ A drill has one number that can get better. It ends as soon as that number is fi
 - Every loose piece is in the first picture of the camera "Driver", and the robot hides none that lies in the nursery. A test checks that.
 - The match has gone on before, so what happened then costs nothing now.
 - A piece that ends on the side of the other team wins nothing, and such a run gets two stars at most. The result says that a real referee may send the team out for it. The score of a match does not do that, because our referee cannot see what somebody wants ([reading 37](../competition/rule-interpretations.md)). But here it would be the cheapest way out of a full field, and nobody should learn that.
-- Signs stand over the field. Red ones say what a place costs now, white ones what one more piece would earn there. They show what is at stake and never what to do. The stars stay away until the end, because they would give the answer.
+- Signs stand over the field. Red ones say what a place costs now, white ones what one more piece would earn there. They show what is at stake and never what to do. The stars stay away until the end, because they would give the answer. Where loose pieces lie so close that their signs would cover each other, one sign speaks for all of them: "3 × −50". A sign that finds no room near its place is left out until there is room again, because farther away it would speak of something else. The one next to the robot goes first.
 - The robot may start with a piece in its claw. Before the clock starts it closes the open hand around the piece and goes up, so the claw really holds it (`src/modes/start-holding.ts`).
 - The points are always those that would count if the match ended now. So a piece in the claw costs its 50 from the first moment. To lift a loose piece wins nothing, only a good place for it does. A sign and a sound tell that the 50 are saved when the piece is in its place, and not when the claw lifts it, as in a match.
 - The clock is the only end. Whoever has decided to do nothing more can end the run in the pause menu.
@@ -359,13 +364,13 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 | The wrong team, the wrong rule, or something that did not happen | wrong |
 | The right one, but later | missed, not wrong as well |
 | The same one again | wrong, because it was called already |
-| One of two robots that drove into each other | right, and nothing is missed. Whoever calls the other one, too, is right twice |
+| One of two robots that drove into each other | right, and nothing is missed. The answer says that both teams pay, and whoever calls the other one, too, is right twice |
 | Something that the official rules leave open | nothing, and the desk says "Rule not clear" |
 | Something that another referee could see differently | nothing, and the desk says "Hard to say" |
 
 **"Rule not clear"** is for the questions in `src/spec/readings.ts`: a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. **"Hard to say"** is for what lies close to a limit, whether our referee counted it or not: a robot on the second tape of the border, a touch in which both robots are slow, anything but a hit that can be seen for less than a second, a gap of less than 4 mm between two trees. `src/modes/judging/truth.ts` and `final.ts` have the list.
 
-**The mark** is the share of right calls in all that were right, wrong or missed. The page keeps the best one of each match. The next match is always the first without a mark, and later the one that went worst.
+**The mark** is the share of right calls in all that were right, wrong or missed. The page keeps the best one of each match, under a fingerprint of what there was to call. When a new measurement changes a match, its old mark no longer counts. The next match is always the first without a mark, and later the one that went worst.
 
 **Where the mistakes come from.** `BotOptions.careless` names the rules that a bot breaks. Each mistake is a short job for the same hands that build the trees, such as a run into the other robot or a fourth piece below a full load. Both bots drive with the same orders as a player, so our referee knows every answer.
 
@@ -444,7 +449,7 @@ Where the room is short, a page may say something in fewer words, but it should 
 
 ## The hall
 
-A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on.
+A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on. A match that you judge has no full hall either: the scoreboard would tell you the answers.
 
 - **The pieces come first.** The field has the strongest colours in every picture. Clothes, banners and tables are calm, and behind the containers the floor stays free.
 - **Nobody is in the way.** Whoever comes between your camera and the field fades away.
@@ -454,7 +459,7 @@ A match against another robot should feel like the day of the match. So the hall
 
 **How it is made.** Everything comes from code, so nothing is downloaded. The light is worked out once, when the hall is built, and is then part of the colours. The menu builds the hall last, in small steps after each picture, so it answers as fast as without it.
 
-**What it may cost.** At most 1.5 ms for each picture. The hall has six parts, from the most important to the least, and each [says what it costs](physics-notes.md#drawing). The quality of the picture decides which ones there is time for. When pictures come late, the automatic quality empties the hall first, and only then makes the picture coarser.
+**What it may cost.** At most 1.5 ms for each picture. The hall has six parts, from the most important to the least, and each [says what it costs](physics-notes.md#the-speed-of-the-picture). The quality of the picture decides which ones there is time for. When pictures come late, the automatic quality empties the hall first, and only then makes the picture coarser.
 
 ## Phases
 

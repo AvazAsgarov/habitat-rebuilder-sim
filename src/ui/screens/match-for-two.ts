@@ -15,6 +15,7 @@ import { robotOf } from '../logic/catalogue';
 import { edgesBehind } from '../logic/display-edges';
 import { firstOf, hintsNow, NO_HINT } from '../logic/hints';
 import { friendSigns, nameOf, type KeySigns } from '../logic/key-names';
+import { CAMERA_NAMES } from '../logic/names';
 import { spokenWords } from '../logic/spoken';
 import { SIDE_NAMES } from '../logic/team-words';
 import { createCountdown } from '../parts/countdown';
@@ -26,7 +27,6 @@ import { friendKeyList, keycaps } from '../parts/keycaps';
 import { createMatchNews } from '../parts/match-news';
 import { pauseButton } from '../parts/pause-button';
 import { createPenaltyList } from '../parts/penalty-list';
-import { CAMERA_NAMES } from '../parts/settings';
 import type { MatchScreen, StartedMatch } from './match';
 
 const FRIENDS = { team: 'blue', isFriends: true } as const;

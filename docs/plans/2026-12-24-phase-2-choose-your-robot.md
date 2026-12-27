@@ -1,6 +1,6 @@
 # Phase 2, "Choose your robot": implementation plan
 
-Finished on 2026-12-24 and released as v0.2.0. What is still open is in [the status page](../status.md).
+Finished with v0.2 on 2026-12-24. History: the documents under [docs/design](../design) say how it is today.
 
 **Goal:** a student swipes through three robots, drives each one, and sees measured numbers that show what each design is good and bad at.
 
@@ -33,7 +33,7 @@ Finished on 2026-12-24 and released as v0.2.0. What is still open is in [the sta
 For every robot:
 
 - [x] Starts inside the 0.508 m cube, keeps the kit's motor and servo limits.
-- [x] Crosses the bumper both ways, at full and half speed, empty and with its full load. The frame never touches, nothing falls out.
+- [x] Crosses the bumper both ways, at full and half speed, empty and with its full load. The frame never touches. Nothing falls out, with one exception: above calm speed Tree Lifter [can lose its cone](../robots/robots.md#over-the-bumper-with-a-load).
 - [x] Holds a block and a cone, or its whole load, through three turns on the spot.
 - [x] Every ready position ends within 4 mm of the height it is made for.
 - [x] Builds a whole tree in a container by commands alone.

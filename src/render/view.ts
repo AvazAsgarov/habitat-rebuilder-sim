@@ -93,6 +93,7 @@ export class View implements GameView {
   /** The result is on the screen: nobody aims any more, and nobody looks for a robot. */
   private isOver = false;
   private lastMs = NaN;
+  private leftOutMs = -Infinity;
   private frameMs = 1000 / 60;
   private width = 1;
   private height = 1;
@@ -292,11 +293,16 @@ export class View implements GameView {
     this.applySize();
   }
 
+  leaveOut(nowMs: number): void {
+    this.leftOutMs = nowMs;
+  }
+
   render(nowMs: number): void {
     const passed = Number.isNaN(this.lastMs) ? 1000 / 60 : Math.max(0, nowMs - this.lastMs);
     this.lastMs = nowMs;
     if (passed > 0 && passed < 1000) this.frameMs += (passed - this.frameMs) * 0.05;
-    if (this.governor.update(passed, this.venue.isFull)) this.applyLevel();
+    const waited = Math.min(passed, nowMs - this.leftOutMs);
+    if (this.governor.update(waited, this.venue.isFull)) this.applyLevel();
 
     const { match, menu, blender, replay } = this;
     const dt = Math.min(passed / 1000, 0.1);

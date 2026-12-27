@@ -23,7 +23,7 @@ import { el, onChange } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import { keycaps } from '../../parts/keycaps';
 import { createKeyboard } from '../../parts/keyboard';
-import { createReady } from '../../parts/ready';
+import { createBothReady } from '../../parts/ready';
 import { robotDrawings } from '../../parts/robot-drawing';
 import { choiceRow, createRows, robotRow, type Rows } from '../../parts/rows';
 import { mainButton } from '../../parts/sheet';
@@ -34,9 +34,6 @@ export interface TwoPlayersActions {
   start(modeId: string, crew: boolean): void;
   checkKeys(): void;
 }
-
-/** Long enough to see that both are ready. */
-const START_MS = 450;
 
 const JOBS: Record<Owner, string> = {
   blue: 'has the left half of the picture',
@@ -52,7 +49,6 @@ export function createTwoPlayersPage(
   { change, start, checkKeys }: TwoPlayersActions,
 ) {
   let settings: Settings;
-  let starting = 0;
   const friendMode = modes.find(({ opponent }) => opponent === 'friend');
   const crewModes = modes.filter((mode) => allowsCrew(mode) && !mode.isTournament);
   const crewMode = (): ModeDefinition => modeOf({ modes: crewModes }, settings.modeId);
@@ -127,7 +123,7 @@ export function createTwoPlayersPage(
 
   const heads = { left: createHead(), right: createHead() };
   const swapPeople = (): void => {
-    calm();
+    ready.calm();
     change(settings.crew ? swapJobs(settings) : swapSides(settings));
   };
   const swap = button('button two-swap', swapPeople, icon('swap'), el('span', {}, 'Swap'));
@@ -152,12 +148,12 @@ export function createTwoPlayersPage(
     el('section', { class: 'two-calls' }, el('h2', {}, 'Say it out loud'), callList()),
   );
 
-  const ready = { left: createReady(), right: createReady() };
+  const ready = createBothReady(() => startNow());
   const go = mainButton('Start');
   const tooNarrow = el('p', { class: 'too-narrow', role: 'status' }, TOO_NARROW);
   const fits = (): boolean => settings.crew || fitsTwo(window.innerWidth);
   const startNow = (): void => {
-    calm();
+    ready.calm();
     if (fits()) start(settings.crew ? crewMode().id : friendMode!.id, settings.crew);
   };
   go.addEventListener('click', startNow);
@@ -175,32 +171,17 @@ export function createTwoPlayersPage(
       together,
     ),
     tooNarrow,
-    el('div', { class: 'two-go' }, ready.left.element, go, ready.right.element),
+    el('div', { class: 'two-go' }, ready.left, go, ready.right),
   );
-
-  /** Nobody is ready any more. */
-  function calm(): void {
-    clearTimeout(starting);
-    for (const side of SIDES) ready[side].set(false);
-  }
-  function setReady(side: Side, isReady: boolean): void {
-    clearTimeout(starting);
-    ready[side].set(isReady);
-    if (SIDES.every((one) => ready[one].isOn())) starting = window.setTimeout(startNow, START_MS);
-  }
-  for (const side of SIDES) {
-    ready[side].element.addEventListener('click', () => setReady(side, !ready[side].isOn()));
-  }
 
   const isOpen = (): boolean => element.offsetParent !== null;
   /** What the keys of a robot do on this page. */
   const press = (side: Side, action: Action): void => {
     const rows = settings.crew ? sharedRows : ownRows[side];
-    if (action === 'grip') return setReady(side, !ready[side].isOn());
+    if (action === 'grip') return ready.toggle(side);
     if (action === 'forward') return rows.move(-1);
     if (action === 'back') return rows.move(1);
-    // Whoever changes the robot was not ready.
-    setReady(side, false);
+    ready.takeBack(side);
     rows.step(action === 'right' ? 1 : -1);
   };
   window.addEventListener('keydown', (event) => {
@@ -234,7 +215,7 @@ export function createTwoPlayersPage(
 
   return {
     element,
-    calm,
+    calm: ready.calm,
     show(next: Settings) {
       settings = next;
       const { crew } = settings;
@@ -252,7 +233,7 @@ export function createTwoPlayersPage(
       for (const side of SIDES) {
         const { owner } = people[side];
         heads[side].show(owner);
-        ready[side].show(owner, codeOf(set, side, 'grip'));
+        ready.show(side, owner, codeOf(set, side, 'grip'));
         ownKeys[side].show(set, [side]);
       }
       sharedKeys.show(set, SIDES);

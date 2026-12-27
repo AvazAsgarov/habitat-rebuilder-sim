@@ -141,6 +141,8 @@ export interface Ruling {
   readonly call: Call | null;
   /** Null when nothing is wrong, or when the student may still find it. */
   readonly violation: Violation | null;
+  /** The other team pays for the same hit. */
+  readonly doBothPay?: boolean;
 }
 
 /** One side when the match is over. */
@@ -242,7 +244,7 @@ export interface JudgedResult {
 }
 
 /** Why the picture or the match is slow, as far as the page can tell. */
-export type SpeedHelp = 'no-card' | 'slow-motion' | 'slow' | 'slow-at-lowest';
+export type SpeedHelp = 'no-card' | 'slow-motion' | 'fewer-pictures' | 'slow' | 'slow-at-lowest';
 
 /** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {

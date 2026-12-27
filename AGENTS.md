@@ -18,7 +18,7 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 | `npm run measure:bot` | Lets the bot play on every level with every robot and writes the results into `src/control/bot/measured.json` and the documents. Many matches: push a branch `measure/<anything>` and [GitHub plays them](.github/workflows/measure.yml) in about 5 minutes |
 | `npm run measure:tournament` | Lets the teams of the tournament play each other and writes the results into `src/modes/tournament/match-book.json`. Many matches: push a branch `measure-tournament/<anything>` and [GitHub plays them](.github/workflows/measure-tournament.yml) |
 | `npm run measure:lab` | Plays the matches of the strategy lab without a page and prints the result. `-- --robots tree-lifter --pace calm --rival regular --seeds 8` chooses which |
-| `npm run measure:judged -- --seeds 1-8` | Plays the ten matches of "Be the referee" with eight seeds each, takes the best seed and writes `seeds.json` and `measured.json` in `src/modes/judging`. Run it when bots, physics or that list have changed. Many matches: push a branch `measure-judged/<anything>` and [GitHub plays them](.github/workflows/measure-judged.yml). Without `--seeds` it keeps the seeds |
+| `npm run measure:judged -- --seeds 1-8` | Plays the ten matches of "Be the referee" with eight seeds each, takes the best seed and writes `seeds.json`, `measured.json` and `fingerprints.json` in `src/modes/judging`. Run it when bots, physics or that list have changed. Many matches: push a branch `measure-judged/<anything>` and [GitHub plays them](.github/workflows/measure-judged.yml). Without `--seeds` it keeps the seeds |
 | `npm run films` | Films the trailer, the tutorial and the loops of the README anew. See [films](docs/design/films.md) |
 | `npm run build` | Type check and production build |
 | `npm run format` | Formats the code |
@@ -105,7 +105,7 @@ Whoever follows one key through the code has seen the middle of it. `src/main.ts
 - **A situation for the last 30 seconds:** one entry in `src/modes/last-seconds/situations.ts`, the best choice first, and `npm run measure -- --only last-seconds/<its id>`. The tests then check that the best choice is the best with every robot.
 - **A step of the learning path:** one entry in `SKILLS`, in `src/progress/path.ts`.
 - **A robot:** see below.
-- **A setting:** its type in `src/progress/types.ts`, its answers in `choices.ts` and its first value in `settings.ts` beside it. The question is in `src/ui/parts/settings.ts`, and the home screen asks it. The pause menu asks it too if it can change during a match. What happens when it changes is in `Game.changeSettings`, in `src/app/game.ts`.
+- **A setting:** its type in `src/progress/types.ts`, its answers in `choices.ts` and its first value in `settings.ts` beside it. Its question is one entry in the list of `src/ui/logic/questions.ts`: the settings page asks the whole list. The pause menu asks it too if it can change during a match. What happens when it changes is in `Game.changeSettings`, in `src/app/game.ts`.
 
 - **A driver** (bot, gamepad, code): anything that returns a `RobotCommand`.
 - **A rule change:** the number in `src/spec`, the text in `docs/competition`, the test in `src/rules`.
@@ -145,7 +145,7 @@ The ramp run in `src/modes/ramp-run` is a good example. `<id>` stands for the sh
 - Count time in physics steps. No `Math.random`, no clock time in `src/sim` to `src/modes`.
 - Do not weaken a test to make it pass.
 - Tune the bot on one set of seeds, and judge it on seeds that nobody has used yet. On the seeds of the tuning it always looks better than it is.
-- A change is finished only when the documents that describe it changed in the same pull request. Before an area is merged, somebody who did not build it reviews it and tries to break it. Every finding is fixed or written down as a [known gap](docs/status.md#known-gaps).
+- A change is finished only when the documents that describe it changed in the same pull request. Before an area is merged, somebody who did not build it reviews it and tries to break it: a person, or a separate AI session. The pull request says which of the two it was, and what came of it. Every finding is fixed or written down as a [known gap](docs/status.md#known-gaps).
 - Public text is in English, in short sentences a 13-year-old can follow.
 - No personal data of any kind, no GENIUS logo or poster art.
 - The root folder holds only what has to be there: README, licence, notes for AI sessions and tool settings. Other documents live in `docs`.

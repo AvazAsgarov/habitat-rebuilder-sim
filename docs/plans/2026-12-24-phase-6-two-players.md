@@ -1,5 +1,7 @@
 # Phase 6, "Two players": implementation plan
 
+Finished with v0.6 on 2026-12-27. History: the documents under [docs/design](../design) say how it is today.
+
 **Goal:** two students play on one laptop: against each other, or as the driver and the operator of one robot, which the official rules allow.
 
 **Architecture:** a match has seats. A seat is a team and the part of the robot it commands: all of it, only the wheels, or only the arm and the claw. The keyboard sends one input for each seat. The picture is split when the two sit in different robots.

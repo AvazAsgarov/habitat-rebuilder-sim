@@ -1,8 +1,8 @@
 name: Measure the matches to judge
 
 # What there is to call in each match of "Be the referee", with the best of eight seeds. Push a branch
-# named measure-judged/anything, and take seeds.json and measured.json from the artifact
-# measured-judged.
+# named measure-judged/anything, and take seeds.json, measured.json and fingerprints.json from the
+# artifact measured-judged.
 on:
   push:
     branches: ['measure-judged/**']
@@ -26,3 +26,4 @@ jobs:
       files: |
         src/modes/judging/seeds.json
         src/modes/judging/measured.json
+        src/modes/judging/fingerprints.json

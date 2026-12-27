@@ -1,5 +1,7 @@
 # Phase 7, "Think like a team": implementation plan
 
+Finished with v0.7 on 2026-12-27. History: the documents under [docs/design](../design) say how it is today.
+
 **Goal:** students compare plans with numbers, practise the last half minute, and learn the rules by judging a match themselves.
 
 **Architecture:** all three modes use what exists. The strategy lab lets the bot play the same field with different plans, faster than real time, in workers next to the page. The last 30 seconds is a drill that starts from a prepared situation. Be the referee shows a match between two bots and compares the student's calls with the referee's log.

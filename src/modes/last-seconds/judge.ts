@@ -63,7 +63,9 @@ export class LastSecondsJudge implements DrillJudge {
   get status(): DrillStatus {
     const { final } = this;
     const isOver = final !== null;
-    const marks = isOver ? [] : [...this.marks, ...this.costly.now.map(stakeOf)];
+    const { now, held } = this.costly;
+    const costs = now.map((piece) => stakeOf(piece, held.includes(piece.id)));
+    const marks = isOver ? [] : [...this.marks, ...costs];
     const value = final ?? this.total - this.before;
     return { task: isOver ? '' : this.situation.title, done: 0, of: 0, value, marks };
   }

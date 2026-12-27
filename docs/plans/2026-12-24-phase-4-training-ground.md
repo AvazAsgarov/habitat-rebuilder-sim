@@ -1,16 +1,18 @@
 # Phase 4, "Training ground": implementation plan
 
+Finished with v0.4 on 2026-12-25. History: the documents under [docs/design](../design) say how it is today.
+
 **Goal:** a student practises one skill at a time in short drills, sees an exact measure of it, beats the own best, and follows a learning path from the first drive to a full match.
 
 **Architecture:** a drill is a mode with a judge. The judge watches the same world state as the referee, tells the display what is measured now, and ends the drill with a value and one to three stars. The learning path is data: a list of skills, each with the drill or match that proves it and the target to reach.
 
 **Read first:** [design](../design/simulator-design.md), [rules](../competition/rules.md), [phase 3 plan](2026-12-24-phase-3-the-opponent.md).
 
-## Where it stands
+## What came of it
 
-Three drills work from start to result: **Precision**, **Ramp run** and **Nursery rush** ([#69](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/69)). A student can choose them on the home screen, play them with every robot, race against the own best run, start again with `Backspace`, and see the number, the stars and what to do better. The home screen offers the next step of the learning path, and the page Path shows the whole way.
-
-Two people who did not build the drills have reviewed them. What they found is fixed or stands under the [known gaps](../status.md#known-gaps). **Still missing:** a real beginner who tries them.
+- **Three drills** came with version 0.4: Precision, Ramp run and Nursery rush ([#69](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/69)). A fourth one, Last 30 seconds, came with 0.7. [How they work today](../design/simulator-design.md#drills).
+- **Two reviews.** Separate AI sessions, which had not built the drills, looked for faults. They found that the course of the ramp run led beginners over the border, that the first step of the path told somebody who had done it right that it was wrong, and that "Let go" came while the hand was still 19 cm up. It is repaired in [#89](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/89), [#91](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/91), [#105](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/105) and [#108](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/108).
+- **Still missing:** [a real beginner](../status.md#not-tried-yet) who tries them.
 
 After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. Each of them comes from 48 runs of the learner and one run of the exact driver from every different start: 2 starts in the ramp run, 4 in Precision and 48 in the nursery rush. With 16 runs a few lucky ones could move a star in Precision. The exact driver makes no mistakes of its own, so a second run from the same start would give the same number again.
 
@@ -103,7 +105,7 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 - [x] Every drill can be finished with every robot by the autopilot, and can be failed.
 - [x] The measured room matches the geometry to a tenth of a millimetre, for blocks, cones and leaning pieces.
 - [x] A run that cuts the course, drops a piece or needs a rescue does not count as a best run.
-- [ ] The ghost follows exactly the run that was recorded, and a stored ghost survives a reload. The first half is tested in `src/replay/track.test.ts`, and that the picture shows it at the right moment in `src/render/view.test.ts`.
+- [x] The ghost follows exactly the run that was recorded ([test](../../src/replay/track.test.ts)), the picture shows it at the right moment ([test](../../src/render/view.test.ts)), and the browser keeps it ([test](../../src/progress/best-runs.test.ts)).
 - [x] The path moves on only when a target is reached, and shows the right next step for old and new players.
 - [x] For each of the twelve steps, a match that ends without it says what was missing, exactly when it does not count.
 - [x] Stars: the learner autopilot gets at least one, the expert three, for every robot, or the reason is written down.
