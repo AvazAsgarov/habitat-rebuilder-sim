@@ -65,7 +65,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **In "Be the referee"**
 
 - The mistakes of the bots are clear ones. A real match has more that is hard to see, and a real referee sees it from one side only.
-- A careless bot finds the time for a mistake between two jobs. So there are breaks without anything to call, the longest one of 35 seconds. The key for faster makes them shorter.
+- A careless bot finds the time for a mistake between two jobs. So there are breaks without anything to call, the longest one of 42 seconds. The key for faster makes them shorter.
 - On a computer that needs longer than three minutes to compute a match, the picture has to wait in between.
 
 **With two players**
