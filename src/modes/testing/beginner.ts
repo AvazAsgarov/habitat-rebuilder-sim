@@ -45,7 +45,7 @@ type Keys = Generator<readonly Action[], void, void>;
 export class Beginner implements DrillPilot {
   readonly wantsRescue = false;
   private readonly course: Course;
-  /** Takes the load and brings it to the start line. */
+  /** Drives it to the start line. */
   private readonly loader: DrillPilot;
   private keys: Keys | null = null;
   /** What happened within its reaction time, the oldest moment first. */

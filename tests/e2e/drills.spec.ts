@@ -39,15 +39,59 @@ for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
   });
 }
 
+const REASON = 'In the claw it costs 50, in the nursery nothing.';
+
+test('Last 30 seconds shows what is at stake, and afterwards what each choice brings', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('group', { name: 'What to do' }).getByText('Train').click();
+  await page.getByRole('group', { name: 'Mode' }).getByText('Last 30 seconds').click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  const clock = page.getByRole('timer');
+  await expect(clock).toHaveText('0:30', { timeout: 30_000 });
+  await expect(clock).not.toHaveText('0:30', { timeout: 30_000 });
+  const result = resultPage(page);
+  const end = async (): Promise<void> => {
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^end/i }).click();
+    await expect(result).toBeVisible({ timeout: 20_000 });
+  };
+  await end();
+  // Whoever does nothing leaves the loose block where it is.
+  await expect(result.getByRole('heading', { name: 'Beside the container' })).toBeVisible();
+  await expect(result.getByRole('img', { name: '0 of 3 stars' }).first()).toBeVisible();
+  const choices = result.getByRole('list', { name: 'What each choice brings with this robot' });
+  await expect(choices.getByRole('listitem').first()).toContainText('Onto the block');
+  await expect(choices.getByRole('listitem').filter({ hasText: 'You' })).toBeVisible();
+
+  await result.getByRole('button', { name: 'Next situation' }).click();
+  await expect(clock).not.toHaveText('0:30', { timeout: 30_000 });
+  await end();
+  await expect(result.getByRole('heading', { name: 'One cone is missing' })).toBeVisible();
+
+  // In a small window the list is far below, and the next result begins at its top again.
+  await page.setViewportSize({ width: 640, height: 360 });
+  await result.getByRole('button', { name: 'All situations' }).click();
+  await page.getByRole('button', { name: 'Everything is full' }).click();
+  await expect(clock).not.toHaveText('0:30', { timeout: 30_000 });
+  await end();
+  const title = result.getByRole('heading', { name: 'Everything is full' });
+  await expect(title).toBeInViewport({ ratio: 1 });
+  // The robot began with a block in the claw, and keeping it brings nothing.
+  await expect(result.getByRole('img', { name: '0 of 3 stars' }).first()).toBeVisible();
+  await expect(result.getByText(REASON)).toBeInViewport({ ratio: 1 });
+});
+
 const robotId = ROBOTS[0]!.id;
-// Loaded at 3, over the line at 4, at the turn 6 seconds later, back at 16.
-const best = bestRun('ramp-run', 12, { stars: 1, mostStars: 1, steps: [3, 4, 10, 16] });
+// Over the line at 4, at the turn 6 seconds later, back at 16.
+const best = bestRun('ramp-run', 12, { stars: 1, mostStars: 1, steps: [4, 10, 16] });
 
 type Drill = NonNullable<SessionStatus['drill']>;
 const running: Drill = {
   task: 'Over the bumper to the turn line!',
-  done: 2,
-  of: 4,
+  done: 1,
+  of: 3,
   value: 3.41,
   marks: [],
 };
@@ -73,14 +117,14 @@ test('a drill shows its number, the stars in reach and the own best run', async 
   const say = await play(page);
   const board = display(page);
   await expect(board.getByText('Over the bumper to the turn line!').first()).toBeVisible();
-  await expect(board.getByText('2 of 4')).toBeVisible();
+  await expect(board.locator('.drill-board').getByText('1 of 3')).toBeVisible();
   await expect(board.getByText('3.5', { exact: true })).toBeVisible();
   await expect(board.getByRole('img', { name: '3 of 3 stars in reach' })).toBeVisible();
   await expect(board.getByText('Best 12.00 s')).toBeVisible();
 
-  await say({ status: { drill: { ...running, done: 3, value: 6.52 } } });
+  await say({ status: { drill: { ...running, done: 2, value: 6.52 } } });
   await expect(board.getByText('0.5 s behind')).toBeVisible();
-  await say({ status: { drill: { ...running, done: 4, value: 11 } } });
+  await say({ status: { drill: { ...running, done: 3, value: 11 } } });
   await expect(board.getByText('1.0 s ahead')).toBeVisible();
   await say({ status: { drill: { ...running, value: 80 } } });
   await expect(board.getByRole('img', { name: '0 of 3 stars in reach' })).toBeVisible();
@@ -93,8 +137,21 @@ test('a drill shows its number, the stars in reach and the own best run', async 
   await expect(lostPoints(page)).toContainText('300');
 });
 
+test('in a small window the reason stays in view, also when the run finished a step', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const say = await play(page, 'last-seconds', { task: 'Everything is full', of: 0, done: 0 });
+  const decided = { value: 50, stars: 3, situation: 'all-full', because: REASON } as const;
+  await say({ result: { ...finished(decided), modeId: 'last-seconds', seed: 8 } });
+  const result = resultPage(page);
+  await expect(result.getByText(/^Step \d+ of \d+ done$/)).toBeAttached();
+  await expect(result.getByRole('img', { name: '3 of 3 stars' }).first()).toBeVisible();
+  await expect(result.getByText(REASON)).toBeInViewport({ ratio: 1 });
+});
+
 test('in a drill against the bot both show their steps', async ({ page }) => {
-  await play(page, 'ramp-run', { rival: { done: 3, of: 4 } });
+  await play(page, 'nursery-rush', { done: 2, of: 4, rival: { done: 3, of: 4 } });
   const filled = (name: string) =>
     display(page).locator('.drill-row', { hasText: name }).locator('.is-filled');
   await expect(filled('You')).toHaveCount(2);
@@ -309,7 +366,7 @@ test('the pause menu of a drill speaks of the run and not of points', async ({ p
   await play(page);
   await page.keyboard.press('Escape');
   const pause = pauseMenu(page);
-  await expect(pause.getByText('Steps 2 of 4')).toBeVisible();
+  await expect(pause.getByText('Steps 1 of 3')).toBeVisible();
   await expect(pause.getByText('Time 3.5 s')).toBeVisible();
   await expect(pause.getByRole('button', { name: 'Again' })).toBeVisible();
   await expect(pause.getByText('Start the drill again')).toBeVisible();

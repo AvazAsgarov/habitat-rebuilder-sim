@@ -1,5 +1,5 @@
 import { realpathSync } from 'node:fs';
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
   // Relative paths, so the build works under any GitHub Pages sub-path.
@@ -8,5 +8,4 @@ export default defineConfig({
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
   // node_modules may be a link to a folder outside the project.
   server: { fs: { allow: ['.', realpathSync('node_modules')] } },
-  test: { include: ['{src,tests,tools}/**/*.test.ts'], testTimeout: 60_000 },
 });

@@ -100,7 +100,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   });
 
   const openRules = (place?: RulePlace): void => {
-    if (current === 'match' || current === 'judging') actions.pause();
+    // A match to judge stands still already wherever it has a link to the rules.
+    if (current === 'match') actions.pause();
     rules.open(home.treeValue(), place);
   };
   listenToRuleLinks(root, openRules);

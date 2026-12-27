@@ -4,6 +4,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 ## 0.8.0 Tournament day, not released yet
 
+Five matches in a row, as on the day of the finals, in a hall that looks and sounds like it.
+
 **New**
 
 - Tournament: five matches against five other teams, and one table. The teams get stronger, and each has a robot and a way to play of its own.
@@ -13,7 +15,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - You can stop after any match and go on another day. A match that you leave begins again with other pieces, and the table says so.
 - In the end you see how steady your five matches were, and a button leads to the mode that trains your most expensive mistake.
 - A crew of two on one robot can play a tournament, too.
-- The learning path ends with a tournament, as its thirteenth step.
+- The learning path ends with a tournament, as its fourteenth step.
 - Sound. Motors sing as fast as they turn and get louder when they work hard. Arm, lift, claw and rollers each have a voice of their own.
 - You hear the bumper under your wheels, foam that falls, a grip with and without a piece, a wall and another robot, each as loud as it was hard.
 - Short signals for the countdown, the start, the last ten seconds, the end, every placed piece, a finished tree, lost points, a penalty and a new leader.
@@ -22,6 +24,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - People in the hall murmur when two robots play against each other, and they get louder after a finished tree.
 - Replays can be heard, too, and so can the match that you judge. In slow motion everything sounds lower.
 - Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause and while another window is in front.
+- A full hall when you play against a bot or a friend, and in a tournament: barriers, a referee, tables of other teams and people who watch. They look round, and some of them lift their arms for a finished tree. A practice still has the hall to itself.
+- A scoreboard on a stand shows the time and both scores. In a replay it shows those of the moment that you see.
 - Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too.
 
 **Better**
@@ -42,11 +46,16 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - Style sheets ask for room with `@container page (width <= 71rem)` and not with a media query in pixels. [Why](design/simulator-design.md#for-everybody).
 - Matches of a bot that nobody watches go through the same `Session` as those in the app. So the numbers of the bot and of the other teams in a tournament have the same end: everything comes to rest first, for three seconds at most. The player for them is `src/modes/testing/play-bot.ts`.
 - `src/sound` is a new layer beside `src/render`. The page makes all sounds itself with the Web Audio API, without sound files and without packages. [How and why](design/simulator-design.md#sound).
+- GitHub shares the tests out by the seconds they take, so every group needs about the same time. `tests/groups` does it, and `node tools/checks/times.ts <runs>` reads the seconds anew from finished checks.
 
 ## 0.7.0 Think like a team, not released yet
 
 **New**
 
+- Last 30 seconds: a new drill about deciding. Half a minute is left, and one thing is worth the most. A loose piece, a missing cone, a claw that holds the wrong piece: signs over the field show what costs points now and what one more piece would earn. You decide, and you do it.
+- The result shows every choice with its points for your robot, where you stand among them, and one sentence that says why the best one is the best. Sometimes that is to bring a piece back.
+- Eight situations with up to three stars each. The next one is always the one where you have the fewest stars. After three stars in all of them you get new ones, as many as you like. "All situations" lets you choose.
+- The learning path has a new step for it, after the first win against Rookie. What you have done stays done.
 - Strategy lab: compare three plans. One tree after the other, all blocks first, or always the nearest piece? A bot plays whole matches with your robot and each plan, alone or against a rival, and you see the points grow.
 - Move the slider to any second and see how many points each plan has there.
 - The page says which plan earned the most, by how much and why. When it was only luck, it says that nobody can tell.
@@ -68,11 +77,19 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - A browser that is too old for the simulator says so. The page stayed empty before.
 - The ring under the hand changes its size as calmly on a fast screen as on a slow one.
 
+**Changed**
+
+- The ramp run begins with the full load in the claw, right behind the start line. Before, you fetched it anew for every run, and that took three times as long as the run itself. A piece that you let go ends the run, also before the line.
+- The ramp run has new stars, because its course begins somewhere else. Your best runs from before stay visible, and your next one takes their place. The most stars that you ever earned stay.
+
 **For contributors**
 
 - `npm run measure:lab` plays the matches of the strategy lab without a page.
 - When GitHub measures drills or judged matches and a command fails, it stops. A test compares the robots, drills and matches in these workflows with the code, so a new robot is not forgotten.
 - A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
+- A match can begin in the middle: with pieces in the containers, one to three pieces in the claw, and what was charged before. The claw takes them before the clock starts, so the physics holds them.
+- A test finds a drill that has no step in the learning path.
+- A drill can have several situations, each with its own stars and its own best run. `npm run measure -- --only last-seconds` plays every choice in every one of them.
 - The 3D view loads after the menu. A test fails when the page loads more than 300 kB before the menu, or more than 3 MB in all.
 
 ## 0.6.0 Two players, 2026-12-27

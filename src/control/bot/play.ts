@@ -107,8 +107,6 @@ export class Play {
   *match(): Keys {
     const { player, guard, escape } = this;
     const isOpening = player.time < OPENING && rivalOf(player);
-    // A bot that takes over in the middle of a match may already have something in its hand.
-    if (player.own.gripClosed) yield* player.press('grip');
     yield* pressAll(player, ['carry']);
     if (isOpening) yield* this.open();
     for (;;) {
