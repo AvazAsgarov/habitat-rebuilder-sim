@@ -103,11 +103,8 @@ export function isShut(view: StateView, team: Team): boolean {
   const robot = view.state.robots.find((candidate) => candidate.team === team);
   if (!robot?.gripClosed) return false;
   const { joints, closed } = getRobot(robot.robotId).gripper;
-  const hasMet = joints.some((id) => {
-    const { position = Infinity, speed = 0 } = robot.joints[id] ?? {};
-    return position < closed + SHUT && Math.abs(speed) < STILL;
-  });
-  return hasMet && graspedBy(view, team).size === 0;
+  const isClosed = joints.some((id) => (robot.joints[id]?.position ?? Infinity) < closed + SHUT);
+  return isClosed && graspedBy(view, team).size === 0;
 }
 
 /** Pieces that the robot carries and that nothing else carries. */

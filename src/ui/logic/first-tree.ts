@@ -30,14 +30,10 @@ export function treeMove(
   const { ready, blocks } = robot.building;
   // Its hand may be round them already, but they still stand there.
   if (ready > 0 && ready < definition.capacity) {
-    const text = ready === 1 ? 'both pieces' : 'all three pieces';
-    const take = by(
-      isAcross(robot) ? `Go back for ${text}` : `Take ${text} together`,
-      TAKE_BLOCK,
-      level,
-    );
     if (robot.isHandShut) return openAgain(robot, 'block', level);
-    return { ...take, takes: 'block' };
+    const pieces = ready === 1 ? 'both pieces' : 'all three pieces';
+    const text = isAcross(robot) ? `Go back for ${pieces}` : `Take ${pieces} together`;
+    return { ...by(text, TAKE_BLOCK, level), takes: 'block' };
   }
   if (robot.carrying === 0) return emptyHanded(robot, definition, level);
   const load = { blocks: robot.carrying - robot.cones, cones: robot.cones };

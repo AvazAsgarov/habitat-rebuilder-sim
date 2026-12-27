@@ -82,6 +82,7 @@ export function createGuide({
     goalAt ??= elapsed;
     const move = goalLine(skill, status, robot, level);
     const isNew = elapsed - goalAt < GOAL_SECONDS;
+    // The goal waits until the hand is out of the container.
     if (isNew && move.isUrgent) goalAt = elapsed;
     const goal = isNew && !move.isUrgent ? goalOf(skill, status.robot.team) : null;
     const line = steady(goal ?? move, now);
@@ -119,6 +120,8 @@ export function createGuide({
       // What going back has changed shows at once.
       steady = createSteadyLine();
       slips = new SlipWatch(robot, level);
+      // Whoever goes back has read the goal.
+      goalAt = -Infinity;
       if (reachedAt !== null) reachedAt = Math.min(reachedAt, time);
     },
   };

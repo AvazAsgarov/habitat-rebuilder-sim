@@ -21,7 +21,8 @@ describe('blocks that wait in a container', () => {
   test('do not count below a cone, and not in a hand', () => {
     expect(building(scene().tree([0, 1, 2], 'blue', 0)).blocks).toBe(0);
     expect(building(scene().block(0).inContainer('blue', 0).cone(1).on(0)).blocks).toBe(0);
-    expect(building(two().grip('blue', 1)).blocks).toBe(1);
+    // The hand is still at the upper one, so nothing can come on top.
+    expect(building(two().grip('blue', 1)).blocks).toBe(0);
   });
 });
 
@@ -47,7 +48,7 @@ describe('a cone on blocks in the nursery', () => {
 });
 
 test('stray pieces lie between the bumper and the own containers', () => {
-  const built = scene().block(0).onMat(20, 30).cone(1).onMat(40, 30).tilt(1, 1.5);
+  const built = scene().block(0).onMat(20, 30).cone(1).onMat(40, 30).tilt(1, 90);
   // One beside the nursery costs as much, but it lies on the way of nobody who comes back.
   built.block(2).onMat(15, 100).block(3).onMat(100, 30).block(4).inContainer('blue', 0);
   expect(building(built).strays).toEqual([

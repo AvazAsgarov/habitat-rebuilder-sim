@@ -4,7 +4,7 @@
  */
 import type { AssistLevel } from '../../control/types';
 import type { RobotStatus } from '../../modes/types';
-import { mouthRadius } from '../../render/reach';
+import { mouthRadius } from '../../robots/placing';
 import type { RobotDefinition } from '../../robots/types';
 import { pieceHeight, type PieceKind } from '../../spec/pieces';
 import { isLow, liftHand, say, type GoalLine } from './move';

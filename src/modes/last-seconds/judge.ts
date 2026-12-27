@@ -116,7 +116,7 @@ export class LastSecondsJudge implements DrillJudge {
 }
 
 /** Nobody gives away what to do. But that there is something to decide has to stand there. */
-export const taskOf = ({ title }: Pick<Situation, 'title'>): string =>
+const taskOf = ({ title }: Pick<Situation, 'title'>): string =>
   `${title}${title.endsWith('?') ? '' : '.'} Decide what brings most.`;
 
 const isLoose = ({ rule }: TeamScore['items'][number]): boolean => rule === 'P-LOOSE';

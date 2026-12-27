@@ -152,7 +152,7 @@ describe.each(ROBOTS)('$name closes its hand', (robot) => {
     return { open, closed, openAgain };
   };
 
-  test('and it is shut once it stands still with nothing in it', async () => {
+  test('and it is shut once nothing has stopped its fingers', async () => {
     const { open, closed, openAgain } = await closesOver(null);
     expect(open).not.toContain(true);
     expect(closed[0]).toBe(false);
