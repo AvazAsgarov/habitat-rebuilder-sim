@@ -407,7 +407,7 @@ test('in the pause both find their keys and their speed, and one window is wide 
   await expect(pause.getByRole('button', { name: /5 seconds back/ })).toBeHidden();
 
   await page.setViewportSize({ width: 800, height: 600 });
-  await expect(pause.getByText('Two halves need a wider window')).toBeVisible();
+  await expect(pause.getByText('Make the window wider, or zoom out')).toBeVisible();
   await expect(pause.getByRole('button', { name: 'Continue' })).toBeDisabled();
   await page.setViewportSize(WIDE);
   await pause.getByRole('button', { name: 'Continue' }).click();

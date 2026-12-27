@@ -59,7 +59,7 @@
 }
 
 /* Never against the line above. In a low window the buttons have their own room. */
-@media (min-height: 561px) {
+@container page (height > 40rem) {
   .step-done ~ .total ~ .menu {
     padding-top: 1.25rem;
   }
@@ -82,7 +82,7 @@
 }
 
 /* Room for a step below a defeat with its reason. The words say themselves what they are about. */
-@media (max-height: 800px) and (min-height: 561px) {
+@container page (height <= 47rem) and (height > 40rem) {
   .decided:has(~ .step-done) {
     margin-block: 0.7rem 0;
   }
@@ -92,7 +92,7 @@
   }
 }
 
-@media (max-height: 700px) {
+@container page (height <= 44.3rem) {
   .step-done {
     margin-top: 0.7rem;
   }
@@ -107,7 +107,7 @@
 }
 
 /* A low window: score, step and buttons are in view. What explains the score is one scroll away. */
-@media (max-height: 560px) {
+@container page (height <= 40rem) {
   .column-main:has(> :is(.step-done, .not-yet))
     > :is(
       .compare:not(.is-practice),

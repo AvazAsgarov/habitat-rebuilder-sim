@@ -3,7 +3,7 @@ import { REPLAY_SPEEDS, type ReplaySpeed } from '../../../control';
 import type { ReplayCamera } from '../../../render/types';
 import { pageKey, replayKey, SPEED_LABELS, SPEED_NAMES, speedKey } from '../../logic/key-names';
 import { button, withoutFocus } from '../../parts/button';
-import { el, liveText, onChange } from '../../parts/dom';
+import { el, onChange } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
 import { CAMERA_NAMES } from '../../parts/settings';
 import type { ReplayState, UiActions } from '../../types';
@@ -25,13 +25,18 @@ function deckButton({ name, kind, label, key, act }: DeckButton): HTMLButtonElem
   );
 }
 
+/** What stands on a button can change, and then a screen reader has to say the new words. */
+function rename(element: HTMLButtonElement, name: string): void {
+  element.setAttribute('aria-label', name);
+  element.title = name;
+}
+
 const NAMES: Record<ReplayCamera, string> = { ...CAMERA_NAMES, spot: 'Close-up' };
 
 export function createDeck(actions: UiActions) {
   const playing = el('strong', {});
-  const setPlaying = liveText(playing);
   const play = deckButton({
-    name: 'Play or stop',
+    name: 'Play',
     kind: 'play',
     label: playing,
     key: replayKey('play'),
@@ -63,8 +68,22 @@ export function createDeck(actions: UiActions) {
     }
   });
   const word = (text: string): HTMLElement => el('span', { class: 'deck-word' }, text);
+  const setPlaying = onChange((label: string) => {
+    playing.textContent = label;
+    rename(play, label);
+  });
   const camera = el('strong', {});
-  const setCamera = liveText(camera);
+  const nextCamera = deckButton({
+    name: 'Camera',
+    kind: 'camera',
+    label: el('span', {}, el('span', { class: 'deck-what' }, 'Camera: '), camera),
+    key: pageKey('camera'),
+    act: () => actions.nextCamera(),
+  });
+  const setCamera = onChange((name: string) => {
+    camera.textContent = name;
+    rename(nextCamera, `Camera: ${name}, next`);
+  });
 
   return {
     element: el(
@@ -81,13 +100,7 @@ export function createDeck(actions: UiActions) {
       el(
         'div',
         { class: 'deck-end' },
-        deckButton({
-          name: 'Next camera',
-          kind: 'camera',
-          label: el('span', { class: 'deck-word' }, 'Camera: ', camera),
-          key: pageKey('camera'),
-          act: () => actions.nextCamera(),
-        }),
+        nextCamera,
         deckButton({
           name: 'Close the replay',
           label: word('Close'),

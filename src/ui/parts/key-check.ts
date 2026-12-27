@@ -84,8 +84,8 @@ export function createKeyCheck(
       el(
         'p',
         {},
-        el('strong', {}, 'Sticky Keys? '),
-        'If Windows asks, say No. Off for good: Settings, Accessibility, Keyboard.',
+        el('strong', {}, 'Does Windows ask about Sticky Keys? '),
+        'Click No. To turn the question off, open Windows Settings, Accessibility, Keyboard.',
       ),
     ),
   );

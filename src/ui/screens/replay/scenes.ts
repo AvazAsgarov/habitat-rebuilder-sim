@@ -73,15 +73,20 @@ export function createScenes(replay: () => ReplayActions) {
         const title = withName(words, rival);
         const points = clipPoints(clip);
         const clock = clockAt(clip.time, seconds);
-        const who = isDuel ? `${withName(SIDE_NAMES[side], rival)}: ` : '';
-        // A small window shows no titles, and the edge of a row says whose it is by colour only.
-        const all = `${who}${title}, ${points}, ${clock}`;
+        const who = isDuel ? withName(SIDE_NAMES[side], rival) : null;
+        const all = `${who ? `${who}: ` : ''}${title}, ${points}, ${clock}`;
         return withoutFocus(
           button(
             { class: `scene scene-${clip.team}`, 'aria-label': all, title: all },
             () => replay().show(clip),
             el('strong', { class: clip.points < 0 ? false : 'is-gain' }, points),
-            el('span', {}, title),
+            // The colour of the edge alone would not say it to everybody.
+            el(
+              'span',
+              {},
+              who ? el('b', { class: 'scene-side' }, who) : null,
+              el('span', { class: 'scene-title' }, title),
+            ),
             el('time', {}, clock),
           ),
         );

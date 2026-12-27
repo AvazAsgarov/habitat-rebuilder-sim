@@ -25,7 +25,13 @@ import { SKILL_NAMES } from '../parts/opponent-choice';
 import { ruleLink } from '../parts/rule-link';
 import { quietButtons } from '../parts/quiet-buttons';
 import { treeRecipe } from '../parts/recipe';
-import { cameraChoice, paceChoice, qualityChoice, volumeChoice } from '../parts/settings';
+import {
+  cameraChoice,
+  paceChoice,
+  qualityChoice,
+  textChoice,
+  volumeChoice,
+} from '../parts/settings';
 import { mainButton, sheet } from '../parts/sheet';
 import { tabs } from '../parts/tabs';
 import { twoKeys, twoRecipes } from '../parts/two-help';
@@ -88,6 +94,7 @@ export function createPause(
   friendPace.element.dataset.owner = 'red';
   const quality = qualityChoice('pause', change);
   const volume = volumeChoice('pause', change);
+  const text = textChoice('pause', change);
   const camera = cameraChoice('pause', ({ camera }) => {
     settings = { ...settings, camera: camera! };
     actions.chooseCamera(camera!);
@@ -176,7 +183,9 @@ export function createPause(
         el(
           'div',
           { class: 'settings in-rows' },
-          ...[pace, ownPace, friendPace, camera, quality, volume].map(({ element }) => element),
+          ...[pace, ownPace, friendPace, camera, volume, text, quality].map(
+            ({ element }) => element,
+          ),
         ),
       ),
       el('div', { class: 'column-side' }, pages.element),
@@ -261,6 +270,7 @@ export function createPause(
       camera.element.hidden = areFriends;
       quality.set(settings.quality);
       volume.set(settings.volume);
+      text.set(settings.textSize);
       camera.set(paused.isFree ? null : settings.camera);
       const left = status?.remaining ?? null;
       const isBotThere = mode?.opponent !== undefined && !areFriends;

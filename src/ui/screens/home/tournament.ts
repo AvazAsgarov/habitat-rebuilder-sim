@@ -50,7 +50,8 @@ export interface TournamentPageActions {
   train(modeId: string, isCrew: boolean): void;
 }
 
-const UNPUBLISHED = 'The sum decides here. How GENIUS adds up the games is not published.';
+const UNPUBLISHED =
+  'Here the sum of all matches decides. We do not know yet how GENIUS will count.';
 const MOVE_MS = 700;
 
 export function createTournamentPage(data: UiData, actions: TournamentPageActions) {
@@ -65,7 +66,8 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
 
   // Before the first match: who plays
   const robot = createStepper({
-    ...{ title: 'Robot', thing: 'your robot', names: data.robots, inTabOrder: true },
+    ...{ title: 'Robot', thing: 'robot', label: 'Your robot' },
+    ...{ names: data.robots, inTabOrder: true },
     onChoose: (robotId) => actions.change({ robotId }),
   });
   const players = choice<'one' | 'two'>({
@@ -231,6 +233,8 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
         `${rivalOf(one.team)!.name} `,
         el('b', {}, formatPoints(one.points)),
         ` to ${formatPoints(other.points)} ${rivalOf(other.team)!.name}`,
+        // A pause for the ear, where the eye sees a gap
+        el('span', { class: 'only-spoken' }, '.'),
       );
     others.replaceChildren(...(last ? ['Also played: ', ...last.others.map(teams)] : []));
   }
@@ -294,7 +298,6 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
     open() {
       renew.stopAsking();
       if (state) moveRows(state.day);
-      focus();
     },
   };
 }

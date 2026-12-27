@@ -14,12 +14,15 @@ export function createStepper(options: {
   readonly title: string;
   /** What the names are, for whoever only hears the page: "robot of the bot". */
   readonly thing: string;
+  /** The name of the question, where it is not simply the thing. */
+  readonly label?: string;
   readonly names: readonly { readonly id: string; readonly name: string }[];
   onChoose(id: string): void;
   /** False where the keys of a player walk through the names. */
   readonly inTabOrder: boolean;
 }): Stepper {
   const { title, thing, names, onChoose, inTabOrder } = options;
+  const { label = thing[0]!.toUpperCase() + thing.slice(1) } = options;
   let at = 0;
   const step = (by: 1 | -1): void => onChoose(names[walk(at, by, names.length)]!.id);
   const arrow = (side: 'left' | 'right', which: string, by: 1 | -1): HTMLElement =>
@@ -36,7 +39,7 @@ export function createStepper(options: {
       {
         class: 'choice stepper',
         role: 'group',
-        'aria-label': thing[0]!.toUpperCase() + thing.slice(1),
+        'aria-label': label,
       },
       el('span', { class: 'row-title' }, title),
       el(

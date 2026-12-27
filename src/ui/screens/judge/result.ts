@@ -3,6 +3,7 @@ import { END_RULES, markOf, PLAY_RULES } from '../../../modes/judging';
 import type { Judgement, Violation } from '../../../modes/judging';
 import { MATCH_SECONDS, RULES, type PenaltyId } from '../../../spec/rules';
 import { missedMost, percentOf, seenLine, wrongLine } from '../../logic/judge-words';
+import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { button } from '../../parts/button';
 import { el, walkWithArrows } from '../../parts/dom';
@@ -57,6 +58,7 @@ export function createJudgedResult(actions: UiActions) {
           actions.judge.watch(one);
         },
         signOf(isMissed ? 'missed' : 'right'),
+        el('b', {}, SIDE_NAMES[one.team]),
         clockAt(one.time, MATCH_SECONDS),
       );
       return scene;
