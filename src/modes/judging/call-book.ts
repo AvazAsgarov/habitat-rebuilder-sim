@@ -14,6 +14,14 @@ export interface EndAnswer {
   readonly violation: Violation | null;
 }
 
+/** Every message from the computer brings a new copy of the whole log. */
+const isCopy = (one: Violation, other: Violation): boolean =>
+  one.rule === other.rule &&
+  one.team === other.team &&
+  one.time === other.time &&
+  one.until === other.until &&
+  one.isOpen === other.isOpen;
+
 const isOfEnd = ({ rule }: Violation): boolean => (END_RULES as readonly string[]).includes(rule);
 
 export class CallBook {
@@ -37,9 +45,9 @@ export class CallBook {
     return this.known.filter(({ isOpen, time }) => !isOpen && time <= this.now);
   }
 
-  /** The match has been played on: its log is longer now. */
+  /** The match has been played on: its log is longer now. What was judged stays the same object. */
   learn(log: readonly Violation[]): void {
-    this.log = log;
+    this.log = log.map((one) => this.log.find((known) => isCopy(known, one)) ?? one);
   }
 
   /** The student has seen the match up to here. What cannot be called any more is missed. */
