@@ -60,6 +60,9 @@ const open = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true }).first().click();
 
 const NO_ROOM = 'Larger text needs a larger window.';
+const MORE_COVERED = 'Penalty cards cover more of the field.';
+/** The hidden pause menu asks for the text size too. */
+const note = (page: Page, words: string) => page.getByRole('main').getByText(words);
 
 /** Every page that the menu leads to, one after the other. */
 async function lookAtAllPages(page: Page): Promise<void> {
@@ -95,9 +98,16 @@ test('very large text: chosen in the settings, every page still shows everything
   await page.getByRole('button', { name: 'Settings' }).click();
   const larger = page.getByRole('main').getByText('Very large');
   await expect(larger, 'nobody has to look for it').toBeInViewport({ ratio: 1 });
-  await expect(page.getByText(NO_ROOM)).toBeHidden();
+  await expect(note(page, NO_ROOM)).toBeHidden();
+  await expect(note(page, MORE_COVERED)).toBeHidden();
+  await page.getByRole('main').getByText('Large', { exact: true }).click();
+  await expect(note(page, MORE_COVERED), 'what it costs').toBeInViewport({ ratio: 1 });
+  await expect(note(page, NO_ROOM)).toBeHidden();
+  await allInReach(page, 'Settings with large text');
   await larger.click();
   await expect.poll(() => textSize(page)).toBeGreaterThan(1.6 * normal);
+  await expect(note(page, NO_ROOM), 'never two notes').toBeVisible();
+  await expect(note(page, MORE_COVERED)).toBeHidden();
   await expect(page.getByRole('radio', { name: 'Very large' })).toBeInViewport();
   await allInReach(page, 'Settings');
 
@@ -118,7 +128,7 @@ test('in the smallest window every page still shows everything', async ({ page }
   });
   await allInReach(page, 'home');
   await open(page, 'Settings');
-  await expect(page.getByText(NO_ROOM), 'why the choice changes nothing').toBeInViewport();
+  await expect(note(page, NO_ROOM), 'why the choice changes nothing').toBeInViewport();
   await allInReach(page, 'Settings');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await lookAtAllPages(page);
