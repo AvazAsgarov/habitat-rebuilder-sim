@@ -3,7 +3,8 @@ import { fromAxisAngle, rotate, type Vec3 } from '../../../shared/math';
 import type { Sculpt } from '../../shade/sculpt';
 import type { Casting, Person } from './crowd';
 import type { Spot } from './ground-shade';
-import type { PoseId } from './poses';
+import { isOnFloor, type PoseId } from './poses';
+import { MODELS } from './wardrobe';
 
 /** A thing with a place in the hall. `facing` is 0 towards the drivers. */
 export interface Thing {
@@ -80,18 +81,20 @@ export class Corner implements Scene {
     at: Vec3,
     turn: number,
     poses: readonly PoseId[],
-    more: Pick<Person, 'isStaff' | 'team'> = {},
+    { isChild, ...more }: Pick<Person, 'isStaff' | 'team'> & { readonly isChild?: true } = {},
   ): this {
     const { cast } = this;
     const [place, facing] = [this.place(at), this.frame.facing + turn];
     // Who belongs to a table goes with it, or somebody would sit there without a chair.
     const [x, , z] = this.frame.isGroup ? this.frame.at : place;
     const home = [x, z] as const;
-    const [model, height] = [cast.find(poses), cast.between(1.52, 1.84)];
+    const model = cast.find(poses);
+    const height = isChild ? cast.between(1.3, 1.48) : cast.between(1.52, 1.84);
     this.people.push({ at: place, facing, model, height, home, ...more });
     if (at[1] > 0) return this;
+    const [width, depth] = isOnFloor(MODELS[model]!.pose) ? [0.26, 0.34] : [0.16, 0.1];
     this.spots.push({
-      ...{ x: place[0], z: place[2], width: 0.16, depth: 0.1 },
+      ...{ x: place[0], z: place[2], width, depth },
       ...{ turn: facing, blur: 0.3, strength: 0.5, home },
       ...(more.team ? { team: more.team } : {}),
     });

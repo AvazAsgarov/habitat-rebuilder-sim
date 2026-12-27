@@ -81,6 +81,18 @@ export const POSES = {
     elbows: both([0.9, -0.6, 0]),
     nod: -0.25,
   },
+  /** On the floor, the arms around the knees. */
+  sitsLow: {
+    hips: [0, 0.105, 0],
+    lean: 0.22,
+    feet: feet([0.1, 0.5], [-0.11, 0.46]),
+    hands: [
+      [-0.05, 0.36, 0.5],
+      [0.05, 0.33, 0.49],
+    ],
+    elbows: both([1, -0.2, 0]),
+    nod: 0.02,
+  },
   /** At a table, with a computer. */
   types: {
     ...seated,
@@ -116,10 +128,14 @@ export const POSES = {
 
 export type PoseId = keyof typeof POSES;
 
+/** Whoever sits there needs no seat. */
+export const isOnFloor = (pose: PoseId): boolean => POSES[pose].hips[1] < 0.3;
+
 /** Who has free hands can lift them for a finished tree: up to this angle. */
 export const CHEER: Partial<Record<PoseId, number>> = {
   waits: 2.75,
   rests: 2.5,
   sits: 2.2,
   sitsForward: 1.9,
+  sitsLow: 2.1,
 };

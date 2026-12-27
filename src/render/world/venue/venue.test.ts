@@ -12,7 +12,7 @@ import { BOARD } from './furniture';
 import { Venue } from './index';
 import { PARTS } from './parts';
 import { BOARD_PLACE, crewsOf, pitsOf, ringOf, sittersOf, stepsOf, watchersOf } from './plan';
-import { POSES } from './poses';
+import { isOnFloor, POSES } from './poses';
 import { MOST } from './scenery';
 import { MODELS } from './wardrobe';
 
@@ -117,7 +117,11 @@ describe('whoever sits', () => {
     ['at the tables of the teams', crewsOf(), pitsOf()],
     ['on the steps', sittersOf(), stepsOf()],
   ])('leaves the picture together with the seat: %s', (_, { people }, { things }) => {
-    const seated = people.filter(({ model }) => POSES[MODELS[model]!.pose].hips[1] < 0.7);
+    // The floor needs no seat.
+    const seated = people.filter(({ model }) => {
+      const { pose } = MODELS[model]!;
+      return POSES[pose].hips[1] < 0.7 && !isOnFloor(pose);
+    });
     expect(seated.length).toBeGreaterThan(0);
     const seats = things.filter(({ name }) => name === 'chair' || name === 'steps');
     for (const { at, home } of seated) {
