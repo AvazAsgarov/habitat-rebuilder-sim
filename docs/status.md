@@ -2,7 +2,7 @@
 
 Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 6 (v0.6, two players) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 7, think like a team, is being built on the branch `v0.7`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 7 (v0.7, think like a team) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 8, tournament day, is being built on the branch `v0.8`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -14,12 +14,13 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Referee | Every rule has a test that triggers it and one that comes close. It judges two robots and who started a meeting. Reviewed four times by someone who did not write it |
 | Solo match, free practice | Complete, with countdown, pause, result and your best score for each robot |
 | Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level. After a defeat it says why the bot had more trees |
-| Blue or red | One player can take either side in every mode |
+| Blue or red, and where the robot looks at the start | One player can take either side in every mode. In a match the robot looks at its containers or at the nursery, as the player chooses |
 | Two players on one keyboard | Against each other, with half of the picture each, or one robot together: one drives, the other one has the arm and the claw. A keyboard check before the first match. Played to the end by a script, not yet by two people |
 | Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. A close-up camera shows the spot where things touched. Going back works in free practice and in the solo match. Reviewed by someone who did not build it |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Two more help a robot that hangs on a fallen cone or that other pieces hold. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass, and every run begins with the full load in the claw |
 | Drill: Last 30 seconds | Eight prepared situations and new ones from a seed. The result shows what every choice brings with this robot, and why the best one is the best |
+| Strategy lab | A bot plays whole matches with the student's robot and three plans, on the same fields. The page shows the points of every second, says which plan earns more and why, and says so when it can be luck |
 | Be the referee | Ten matches between two bots that break rules on purpose. The student calls them, the scene of the replay answers, and the result says which rules were seen. The laptop of the row "Speed" shows it with 60 pictures per second at 1366 x 768, and computes a match about three times as fast as it is played. Not yet reviewed by someone who did not build it |
 | The rules | One page with the tree and every penalty, drawn from the numbers that the referee uses, and eight questions that the official rules leave open. A penalty that rests on a decision of ours says so on its card. No beginner has read it yet |
 | Learning path | Thirteen steps from the way over the bumper to a win against Champion. Whatever a match shows counts, whichever mode it was. The home screen starts the next step, and the result says when one is done |
@@ -61,6 +62,8 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The stars come from automatic drivers, and no real beginner has tried them yet. A modelled beginner earns the first star of the ramp run with every robot at every speed, whichever way it turns.
 - Behind the bumper of the ramp run there is room for a turn on the spot, not for a curve. A modelled driver in a curve never came home at Normal or Full, and at Normal it could cross the border. The display asks for a turn on the spot, but only once the robot is behind the line.
 - In the last 30 seconds a choice is worth what the learner reaches in three of four runs. A student who drives better can do more than one thing, and the list does not say what that would bring.
+- In the eight prepared situations the learner won less than the list says with the best choice in 7 of 384 runs with Roller Tube, and in 1 of 768 with the other two robots. We have not looked at each of these runs.
+- In a new situation of the last 30 seconds the points come from the rules, and only the best choice was tried. The learner got less than that in 2 of 432 runs, and the exact driver in 1 of 432.
 
 **In "Be the referee"**
 
@@ -118,8 +121,8 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
 - Phones and tablets cannot play yet: there are no touch controls. They get a page that says so, with the film and a button that copies the link. When you press a key on a tablet with a keyboard, the game starts.
 
-## Now: phase 7, think like a team
+## Now: phase 8, tournament day
 
-A page that compares plans with real matches, a drill for the last 30 seconds, "Be the referee" and the rules as pages with drawings. The parts are built and come together on the branch `v0.7`. What is missing is one last measurement with the physics and the rules of 0.6, and a review of the whole.
+Five matches in a row against five other teams with one table, sound, and a hall with people. It comes together on the branch `v0.8`. [The plans](plans) say what is decided for every phase and how it is tested.
 
-Phase 8 (tournament day) comes together on the branch `v0.8`: a tournament of ten matches, sound, the hall with its people. [The plans](plans) say what is decided for every phase and how it is tested.
+Phase 9 makes the same game lighter and faster for version 1.0.

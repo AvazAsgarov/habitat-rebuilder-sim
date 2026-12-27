@@ -42,7 +42,7 @@ Two people, one keyboard: drive against each other, or share a robot. Then one o
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/penalty.jpg"><img src="docs/media/penalty.webp" alt="The blue robot runs into the red one. A red card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%"></picture>
 
-The referee says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone.
+The referee says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone. From every penalty a link leads to a page with all rules in pictures. It also shows what the official rules leave open, and what we count there.
 
 Or be the referee yourself. Two bots break the rules on purpose. You stop the match, say who did what, and see at once whether you were right.
 
@@ -171,7 +171,7 @@ Then open `http://localhost:8080`, or the address of that computer from any othe
 
 ## Join in
 
-You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next you plan a match, train the last 30 seconds, and judge as the referee yourself.
+You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next comes a tournament day: five matches in a row, with sound and people in the hall.
 
 Did it help your team? A star helps the next team find it.
 

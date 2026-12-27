@@ -2,7 +2,9 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
-## 0.7.0 Think like a team, not released yet
+## 0.7.0 Think like a team, 2026-12-27
+
+Compare plans, decide in the last 30 seconds, and judge a match yourself.
 
 **New**
 
@@ -14,9 +16,9 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - Move the slider to any second and see how many points each plan has there.
 - The page says which plan earned the most, by how much and why. When it was only luck, it says that nobody can tell.
 - Watch one match with each plan in the replay, from the moment you choose.
-- Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. `→` makes the quiet parts faster.
+- Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. Hold `→`, and the quiet parts go by faster.
 - When time is up, you judge the last picture: loose pieces, pieces still in a hand, trees at the wall, trees that touch.
-- Ten matches, from a quiet one to one with every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
+- Ten matches. In the first one you find three kinds of mistakes, in the last one seven. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
 - A page with all rules: the finished tree with its numbers, and every penalty with a small picture. It opens from Think on the home screen, from the pause and from every penalty card.
 - "Not clear yet" is the second half of that page. The official rules leave eight questions open that change how you play, and there you see what we count. Is a tree worth 140 or 90? May a robot stack in the nursery? A penalty that rests on such a decision says "Rule not clear" on its card, also in the replay.
 - Start direction: before a match you choose whether your robot looks at the containers or at the nursery. The official rules allow both, and toward the nursery you save the first turn. You find it in the settings. When you play against a friend, each of you chooses on the page for two. The bot and the drills start as always.
@@ -28,7 +30,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
 - Safari: the choices on the home screen and in the pause menu stand in line again, `Backspace` can no longer leave the page, and `Enter` starts what you clicked last.
-- A browser that is too old for the simulator says so. The page stayed empty before.
+- A browser that is too old for the simulator now shows what you can do. The page stayed empty before.
 - The ring under the hand changes its size as calmly on a fast screen as on a slow one.
 
 **Changed**
@@ -38,7 +40,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **For contributors**
 
-- `npm run measure:lab` plays the matches of the strategy lab without a page.
+- `npm run measure:lab` plays the matches of the strategy lab without a page. `npm run measure:judged` chooses the matches to judge and writes down what there is to call.
 - When GitHub measures drills or judged matches and a command fails, it stops. A test compares the robots, drills and matches in these workflows with the code, so a new robot is not forgotten.
 - A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
 - A match can begin in the middle: with pieces in the containers, one to three pieces in the claw, and what was charged before. The claw takes them before the clock starts, so the physics holds them.
