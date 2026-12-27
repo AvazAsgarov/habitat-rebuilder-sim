@@ -49,7 +49,7 @@ export {
   type Mark,
   type Marks,
 } from './marks';
-export { CAMERAS, PACES, paceOf } from './choices';
+export { CAMERAS, LEVELS, PACES, paceOf } from './choices';
 export { isKnown, markKnown, type Hint } from './hints';
 export { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings';
 export type * from './types';

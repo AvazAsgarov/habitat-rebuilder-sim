@@ -10,7 +10,7 @@ import { damageNow, type Driving } from './damage';
 import type { GoalLine } from './goal';
 import { inWords, type KeySigns } from './key-names';
 import { isOver } from './phase';
-import { coneHint, handHint, holdHint, rescueHint } from './warnings';
+import { coneHint, containerHint, handHint, holdHint, rescueHint } from './warnings';
 
 export interface Hint extends GoalLine {
   /** Whose hands can do something about it, when two people share the robot. */
@@ -32,7 +32,7 @@ export function warningNow(status: SessionStatus, driving: Driving, keys: KeySig
   const { robot, drill } = status;
   const damage = status.damage?.[robot.team];
   // The task of a drill that is over says why.
-  if (isOver(status)) return line(drill?.task ?? 'Robots off. The pieces come to rest.');
+  if (isOver(status)) return line(drill?.task || 'Robots off. The pieces come to rest.');
   if (robot.rescueIn !== null) {
     const help = damage?.broken.length ? 'Repair' : 'Rescue';
     return line(`${help}: your robot drives again in ${Math.ceil(robot.rescueIn)}`);
@@ -44,6 +44,7 @@ export function warningNow(status: SessionStatus, driving: Driving, keys: KeySig
   // Hints for getting free come first, as long as the robot can still build.
   if (damage && needsRepair(damage.broken)) return line(hits);
   if (robot.isHandAtBumper) return move(handHint(driving.level, keys));
+  if (robot.isHandInContainer) return move(containerHint(driving.level, keys));
   if (robot.isStuckOnBumper) return drive(BUMPER_HINT);
   if (robot.wayFree) return drive(holdHint(robot.wayFree, keys));
   return robot.wayOffCone

@@ -104,7 +104,7 @@ test.each(ROBOTS)('$name at full power drives through a block of cones', async (
     const cones = heap(4, [-0.08 + aside, aside, 0.08 + aside], i < 12 ? -0.75 : -0.74);
     lost.push(1 - (await speed(cones)) / alone);
   }
-  // In 96 tries each robot lost 9 to 11 % on average, and up to 45 % once. Before it was half.
+  // In 96 tries each robot lost 4 to 5 % on average, and up to 44 % once. In version 0.5.0 it was half.
   expect(Math.max(...lost)).toBeLessThan(0.5);
   expect(lost.reduce((sum, share) => sum + share, 0) / lost.length).toBeLessThan(0.2);
 });

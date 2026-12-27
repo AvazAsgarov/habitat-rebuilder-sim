@@ -32,7 +32,7 @@
 }
 
 /* A small window: one column that scrolls as a whole. */
-@media (max-width: 860px) {
+@container page (width <= 61.4rem) {
   .sheet-wide {
     flex-direction: column;
     gap: 1.6rem;

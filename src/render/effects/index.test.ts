@@ -1,4 +1,4 @@
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Moment } from '../../modes/types';
 import type { Vec3 } from '../../shared/math';
@@ -58,6 +58,52 @@ beforeEach(() => {
   effects = new Effects(() => calm, painter);
   effects.reset('blue');
   after(0.1);
+});
+
+describe('what is at stake', () => {
+  const at = (index: number): Vec3 => container(blues[index]!);
+  const drawn = (places: { at: Vec3; points: number }[], camera = driver) => {
+    const stakes = places.map((place) => ({ kind: 'stake' as const, ...place }));
+    effects.update(STEP, camera, WIDTH, HEIGHT, robots, { rooms: [], keepClear: [], stakes });
+    return painter.stakes.map((stake) => ({
+      ...stake,
+      ...painter.stakeExtent(stake.points, stake.height),
+    }));
+  };
+
+  it('stands over its place, the nearest first', () => {
+    const [far, near] = [at(1), [-1, 0, 0.4] as Vec3];
+    const signs = drawn([
+      { at: far, points: 30 },
+      { at: near, points: -50 },
+    ]);
+    expect(signs.map(({ points }) => points)).toEqual([-50, 30]);
+    for (const [i, place] of [near, far].entries()) {
+      const { x, y } = new Vector3(...place).project(driver);
+      expect(signs[i]!.x).toBeCloseTo(((x + 1) / 2) * WIDTH, 0);
+      expect(signs[i]!.y + signs[i]!.halfHeight).toBeLessThan(((1 - y) / 2) * HEIGHT);
+    }
+  });
+
+  it('no sign covers another one, also where two stacks share a container', () => {
+    const [x, y, z] = at(1);
+    const places = [x - 0.055, x + 0.055, x].map((beside): Vec3 => [beside, y, z]);
+    for (const camera of [driver, top]) {
+      const signs = drawn(
+        places.map((place) => ({ at: place, points: -20 })),
+        camera,
+      );
+      expect(signs).toHaveLength(3);
+      for (const [i, sign] of signs.entries()) {
+        for (const other of signs.slice(i + 1)) expect(overlap(sign, other)).toBe(false);
+      }
+    }
+  });
+
+  it('is gone when nothing is at stake any more', () => {
+    drawn([{ at: at(0), points: -50 }]);
+    expect(drawn([])).toEqual([]);
+  });
 });
 
 describe('effects', () => {

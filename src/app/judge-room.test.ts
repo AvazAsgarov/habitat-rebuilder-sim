@@ -71,8 +71,8 @@ beforeEach(() => {
 });
 
 /** The worker has played the match up to here. */
-const play = (known = Infinity, end: number | null = END): void =>
-  room.learn({ type: 'truth', log: LOG, known, end });
+const play = (known = Infinity, end: number | null = END, log = LOG): void =>
+  room.learn({ type: 'truth', log, known, end });
 /** It answers whatever was asked for last. */
 function answer(): void {
   const asked = send.mock.lastCall?.[0];
@@ -191,13 +191,16 @@ test('what was missed can be watched while the match waits', () => {
   draw(24);
   press(JUDGE_KEYS.again);
   expect(draw()).toMatchObject({ stage: 'ruled', ruling: { kind: 'missed', violation: hit } });
+  // The clock belongs to the picture, and the scene begins before the hit.
+  expect(draw().shown).toBeLessThan(hit.time);
   press(JUDGE_KEYS.whistle);
   expect(draw().time).toBeCloseTo(24, 0);
+  expect(draw().shown).toBeCloseTo(24, 0);
 });
 
 describe('when time is up', () => {
-  const finish = (): JudgeState => {
-    play();
+  const finish = (log = LOG): JudgeState => {
+    play(Infinity, END, log);
     press(JUDGE_KEYS.faster);
     return draw(END / 4 + 1);
   };
@@ -220,6 +223,30 @@ describe('when time is up', () => {
     expect(draw().stage).toBe('over');
   });
 
+  test('what only we count costs nobody anything, and its scene is shown', () => {
+    const held: Violation = {
+      ...{ rule: 'P-HELD', team: 'blue', time: END, until: END },
+      ...{ isOpen: true, isOurs: true },
+    };
+    finish([held]);
+    send.mockClear();
+    press(JUDGE_KEYS.done);
+    expect(send).toHaveBeenCalledWith({ type: 'review' });
+    expect(draw()).toMatchObject({ ruling: { kind: 'open', violation: held } });
+    for (let i = 0; i < 3; i++) press(JUDGE_KEYS.done);
+    expect(marks).toEqual({ 3: { right: 0, wrong: 0, missed: 0 } });
+  });
+
+  test('of what nobody has decided there is no scene', () => {
+    const { rule, team, time, until } = wall;
+    finish([{ rule, team, time, until, isOpen: true }]);
+    send.mockClear();
+    press(JUDGE_KEYS.done);
+    press(RULE_KEYS[END_RULES.indexOf('P-WALL')]!);
+    expect(send).not.toHaveBeenCalledWith({ type: 'review' });
+    expect(draw().ruling).toBeNull();
+  });
+
   test('the mark is kept under the number of the match, and the next one is offered', () => {
     finish();
     for (let i = 0; i < 4; i++) press(JUDGE_KEYS.done);
@@ -234,9 +261,19 @@ describe('when time is up', () => {
     finish();
     for (let i = 0; i < 4; i++) press(JUDGE_KEYS.done);
     room.watch(cross);
-    expect(draw()).toMatchObject({ stage: 'ruled', ruling: { violation: cross } });
+    expect(draw()).toMatchObject({ stage: 'ruled', ruling: { kind: 'missed', violation: cross } });
     press(JUDGE_KEYS.whistle);
     expect(draw().stage).toBe('over');
+  });
+
+  test('the scene of a right call says so again', () => {
+    play();
+    draw(21);
+    press(JUDGE_KEYS.whistle);
+    call('red', 'P-HIT');
+    press(JUDGE_KEYS.whistle);
+    room.watch(hit);
+    expect(draw()).toMatchObject({ stage: 'ruled', ruling: { kind: 'right', violation: hit } });
   });
 });
 

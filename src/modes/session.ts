@@ -120,9 +120,11 @@ export class Session {
     // Without a clock there is nothing to count down to.
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
-    this.board = new Scoreboard(this.state, options.treeValue, !mode.drill);
+    const goesOn = world.setup.robots.some(({ before }) => before !== undefined);
+    const pointsDecide = !mode.drill || mode.drill.measure.unit === 'points';
+    this.board = new Scoreboard(this.state, options.treeValue, pointsDecide, goesOn);
     this.rest = new RestWatcher(this.state, world.rate);
-    this.judge = mode.drill?.createJudge(options) ?? null;
+    this.judge = mode.drill?.createJudge(options, this.state, this.board.scores) ?? null;
     this.truth = mode.isJudged ? new Truth() : null;
     const isCompared = !this.judge && !mode.isJudged && options.opponent && isBot(options.opponent);
     this.work = new Map(isCompared ? TEAMS.map((team) => [team, new WorkWatch(WORK_SECONDS)]) : []);
@@ -243,7 +245,7 @@ export class Session {
     this.played += 1;
     const events = this.board.watch(this.state);
     if (this.played % this.stepsIn(WORK_SECONDS) === 0) this.watchWork();
-    this.judge?.update(this.state, events);
+    this.judge?.update(this.state, events, this.board.scores);
     this.truth?.watch(this.state, events, this.board);
     const seconds = this.mode.seconds ?? Infinity;
     if (this.played === this.stepsIn(seconds - LAST_SECONDS)) this.announceLastSeconds();
@@ -267,8 +269,11 @@ export class Session {
     this.advance({});
     const over = this.rest.isReached || this.steps >= this.stepsIn(SETTLE_SECONDS);
     const { seconds } = this.mode;
-    const isTimeUp = seconds !== null && this.played >= this.stepsIn(seconds);
+    // Whoever stops a drill leaves everything as it is, also what is in the hand.
+    const isTimeUp =
+      this.judge !== null || (seconds !== null && this.played >= this.stepsIn(seconds));
     this.board.settle(this.state, this.elapsed, over, isTimeUp);
+    if (over && this.judge?.settle) this.outcome = this.judge.settle(this.board.scores);
     this.record(over);
     if (!over) return;
     this.truth?.finish(this.state, this.board);
@@ -325,11 +330,8 @@ export class Session {
     const { value } = outcome;
     return {
       ...outcome,
-      stars: starsFor(
-        drill,
-        { robotId: this.options.robotId, pace: this.playerOf().fastest },
-        value,
-      ),
+      stars: starsFor(drill, { ...this.options, pace: this.playerOf().fastest }, value),
+      ...(drill.situations && { situation: drill.situations.of(this.options.seed).id }),
       ...(drill.ghost && value !== null && { track: this.trackOf(value) }),
     };
   }
@@ -427,8 +429,9 @@ export class Session {
   private robotStatus(team: Team): RobotStatus {
     const { board, state } = this;
     const { velocity, current, toolPoint, gripClosed, rescueIn } = this.robotOf(team);
-    const { isStuckOnBumper, isHandAtBumper, wayOffCone, wayFree, isRescueAsked } =
-      this.playerOf(team);
+    const player = this.playerOf(team);
+    const { isStuckOnBumper, isHandAtBumper, isHandInContainer } = player;
+    const { wayOffCone, wayFree, isRescueAsked } = player;
     const held = board.held(state, team);
     return {
       team,
@@ -442,6 +445,7 @@ export class Session {
       rescueIn,
       isStuckOnBumper,
       isHandAtBumper,
+      isHandInContainer,
       wayOffCone,
       wayFree,
       isRescueAsked,

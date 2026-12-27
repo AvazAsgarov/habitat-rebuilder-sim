@@ -3,6 +3,7 @@
  * too long for every push, so only the workflow "Play in all browsers" plays it.
  */
 import type { Page } from '@playwright/test';
+import { clock, leaveMatch, lostPoints, replayPage, resultPage, startButton } from './pages';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
 
@@ -13,9 +14,8 @@ const TO_THE_END = 20 * MINUTES;
 /** Short ways around the Starting Plot, so that the robot moves all the time and meets nobody. */
 const ROUND = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Digit1', 'Space', 'Digit3', 'Space'];
 
-const clock = (page: Page) => page.getByRole('timer');
 const scoreOf = (page: Page, team: 'blue' | 'red') =>
-  page.getByLabel('Result', { exact: true }).locator(`.final-${team} strong`);
+  resultPage(page).locator(`.final-${team} strong`);
 
 /** How often the browser draws, measured for ten seconds. */
 const picturesPerSecond = (page: Page): Promise<number> =>
@@ -39,7 +39,7 @@ test('a match against the bot runs to its last second, and the next one follows 
 }) => {
   test.setTimeout(TO_THE_END + 5 * MINUTES);
   await visitWith(page, { settings: { modeId: 'bot-match', quality: 'fast' } });
-  await page.getByRole('button', { name: 'Start' }).click();
+  await startButton(page).click();
   await expect(clock(page)).toHaveText(/2:5\d/, { timeout: MINUTES });
   const start = Date.now();
 
@@ -48,7 +48,7 @@ test('a match against the bot runs to its last second, and the next one follows 
   await expect(clock(page)).toHaveText(/2:(5[0-4]|4\d)/, { timeout: MINUTES });
   await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyT');
-  await expect(page.getByRole('log', { name: 'Lost points' })).toContainText('Robot rescued');
+  await expect(lostPoints(page)).toContainText('Robot rescued');
   const rate = await picturesPerSecond(page);
 
   for (let i = 0; !/^0:0\d/.test(await clock(page).innerText()); i++) {
@@ -59,7 +59,7 @@ test('a match against the bot runs to its last second, and the next one follows 
   // Whoever plays to the last second still holds keys when the result comes.
   const held = ['KeyW', 'Space', 'Enter'];
   for (const key of held) await page.keyboard.down(key);
-  const result = page.getByLabel('Result', { exact: true });
+  const result = resultPage(page);
   await expect(result).toBeVisible({ timeout: 2 * MINUTES });
   const seconds = Math.round((Date.now() - start) / 1000);
   const played = `${rate.toFixed(1)} pictures a second, ${seconds} seconds for the three minutes`;
@@ -77,7 +77,7 @@ test('a match against the bot runs to its last second, and the next one follows 
   const bot = await scoreOf(page, 'red').innerText();
 
   await page.keyboard.press('KeyV');
-  const replay = page.getByRole('dialog', { name: 'Replay' });
+  const replay = replayPage(page);
   await expect(replay).toBeVisible();
   await expect(replay.getByRole('button', { name: /Robot rescued/ })).toBeVisible();
   await expect(replay.getByText('Play', { exact: true })).toBeVisible({ timeout: MINUTES });
@@ -86,8 +86,7 @@ test('a match against the bot runs to its last second, and the next one follows 
 
   await result.getByRole('button', { name: 'Play again' }).click();
   await expect(clock(page)).toHaveText(/2:5\d/, { timeout: MINUTES });
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Leave/ }).click();
+  await leaveMatch(page);
 
   await page.reload();
   await expect(page.getByRole('region', { name: 'Play' }).locator('.best')).toContainText(

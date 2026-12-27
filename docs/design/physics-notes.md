@@ -97,7 +97,7 @@ What does it cost? We let two robots push a heap of 36 pieces against a wall, 2,
 |---|---|---|
 | A foam piece at a robot counts as heavier than it is: 0.25 kg where the robot stands on it, 0.013 kg where the robot pushes it sideways, and 2 kg where it pushes the piece against a wall, the side of the bumper or another robot. [How we count](#how-heavy-is-a-piece-at-a-robot) | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece in the claw keeps its real mass. On the floor a piece presses with its own weight only |
 | When several parts of one robot touch a piece, it counts alike for all of them | With two numbers for one piece the forces no longer fit together, and the robot pushes itself. A cone stuck between two bars of the frame drove robots off at up to 5 m/s, and the claw of Tree Lifter once jumped up at 4 m/s | None that a player can see. We put 720 robots down in the middle of standing pieces, and none got faster than 1 m/s |
-| Standing cones sometimes brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | In the middle of 12 tries one cone takes 0.2 % of the speed and five cones take 1 to 2 %. Twelve cones in one block take 3 to 5 % at full power, in the middle of 96 tries, and 9 to 11 % on average. Real ones would take about 1 %. When a cone falls under the frame it can carry a part of the robot, and the wheels lose grip. In the worst try five cones took 48 % at half power, and twelve took 45 % at full power. Before, twelve cones stopped every robot at a fifth of the power and took half of its speed at full power |
+| Standing cones sometimes brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | In the middle of 12 tries one cone takes 0.1 to 0.2 % of the speed and five cones take 0.5 to 2.7 %. Twelve cones in one block take 2 % at full power, in the middle of 96 tries, and 4 to 5 % on average. Real ones would take about 1 %. When a cone falls under the frame it can carry a part of the robot, and the wheels lose grip. In the worst try five cones took 55 % at full power, and twelve took 44 %. Before, twelve cones stopped every robot at a fifth of the power and took half of its speed at full power |
 | The frame is open between its bars, as on the real robot. Above the bars everything is one box | The parts up there have many small gaps, and a shape for each would cost too much computing time | A cone can stand between two bars, but only as deep as the bars are thick |
 | Only the frame and the wheels dent foam | A claw presses with little force and would leave a mark of a few tenths of a millimetre | See [Foam gives way](#foam-gives-way) |
 | An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate). The hub has a second motor that makes it follow the tread. It is always one step late and brakes a little: robots reach 1.43 m/s instead of the 1.49 m/s of the free motor. Without it they cross the bumper as often, but Roller Tube needs 3.7 s instead of less than 3.5 s to turn off it, and a low hand that rocks on the bumper gets 0.46 J back instead of 0.2 J at most. So we kept it |
@@ -110,7 +110,7 @@ What does it cost? We let two robots push a heap of 36 pieces against a wall, 2,
 | Each wheel has 1 mm of springy travel | Stands in for soft tyres and the foam mat | Without it the robot turns at less than half the right speed |
 | Chains, gears, motors and servos are simple boxes and discs | Their real shapes would cost too much computing time | Nothing passes through them any more. A box can stop a piece up to 1 cm before it reaches the drawn part, and a loose wire can still touch one |
 | Chains and bearings below the frame pass through the bumper | They hang 3 cm above the mat, and the bumper is 5 cm high. When they could touch it, Class Bot Plus got stuck in 10 of 24 tries at half speed or slower, always when it drove along the bumper or nearly so | On a slanted way over the bumper the picture shows a chain up to 15 mm inside it. **A real robot like this needs a guard for its chains, or it can hang on the bumper** |
-| Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 28 of 288 tries. Now it is 99 of 1,776 |
+| Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 28 of 288 tries. Now it is 129 of 1,776, and 109 in version 0.5.0 |
 | Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
 | The mat gives way by 1 mm under a wheel, and not at all under a piece | Too costly to simulate | A cone under a robot stands a little too high, by less than a millimetre |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
@@ -134,22 +134,22 @@ The engine solves all pushes of a step in rounds. It gets lost when a robot of 6
 
 ### When the engine goes wrong
 
-The engine sometimes gets a push wrong. We count that in clumsy matches: two robots drive for 90 seconds without care, press on pieces, and drive into each other. These are the same 200 matches for both versions:
+The engine sometimes gets a push wrong. We count that in clumsy matches: two robots drive for 90 seconds without care, press on pieces, and drive into each other. The first two columns are the same 200 matches:
 
-| In 200 matches | Now | Version 0.5.0 |
-|---|---|---|
-| A robot gets faster than 3 m/s and flies off | in none | in 2, once at 520 m/s |
-| A robot jumps more than 5 cm, or tips by more than 17 degrees, within one step | in 1 | in 2, the same two |
-| A robot stands more than 10 cm above the mat for a while. We have not looked into why | in 3 | in 4 |
-| A robot lies upside down | in none | in 1 |
-| A part of a robot reaches 5 m/s, or 40 rad/s if it is no wheel | in 2, for one step each | in 20, for 1,021 steps together |
-| A part of a robot gets faster than 2.6 m/s | in 46 | in 110 |
+| | Version 0.5.0, 200 matches | Now, the same 200 | Now, 400 others |
+|---|---|---|---|
+| A robot gets faster than 3 m/s and flies off | in 2, once at 520 m/s | in none | in none |
+| A robot jumps more than 5 cm, or tips by more than 17 degrees, within one step | in 2, the same two | in 1 | in 3 |
+| A robot stands more than 10 cm above the mat for a while. We have not looked into why | in 4 | in 3 | in 6 |
+| A robot lies upside down | in 1 | in none | in none |
+| A part of a robot reaches 5 m/s, or 40 rad/s if it is no wheel | in 20, for 1,021 steps together | in 2, for one step each | in 3, for one step each |
+| A part of a robot gets faster than 2.6 m/s | in 110 | in 46 | in 94 |
 
 5 m/s and 40 rad/s are the net. Version 0.5.0 had none.
 
 The net and the other changes do most of the work here. Without rule 6, but with the net, the same matches have one jump too, and no part of a robot reaches the net. So these matches do not show that rule 6 helps. One moment does: in the match in which a robot flew off, we went on from one step before with rule 6 and without it. Without it the robot is gone, with it nothing happens.
 
-The robot that jumped had no foam near it. It stood at a container with its tube down, and the other robot drove into it. The step can be repeated: without the engine's correction of positions the robot moves 1 mm instead of 126 mm. Without the net it moves just as far.
+All four jumps came with a Roller Tube on the field, when two robots touched. Within one step a robot moved by 4 to 13 cm and leaned by 19 to 49 degrees, and then it fell back on its wheels. We looked closely at one of them. The robot had no foam near it. It stood at a container with its tube down, and the other robot drove into it. The step can be repeated: without the engine's correction of positions the robot moves 1 mm instead of 126 mm. Without the net it moves just as far.
 
 ## Foam gives way
 
@@ -197,6 +197,8 @@ How often does that happen? A modelled player drove without care through a full 
 In brackets is the range in which the true number lies with 95 % certainty. So a robot stops about as often as in version 0.2, but it loses less time and almost never hangs for good.
 
 The display says how to get free. It knows two reasons: the bumper, and a fallen cone under the frame. When neither fits, but `W` or `S` is down for three seconds and pieces stop the robot, it says "Something holds the robot" and names the key for the other way. It stays silent while the robot leans on a container, a wall or the other robot, because there a driver may hold the key on purpose.
+
+One more reason has a sentence of its own: the hand is still down in a container. Its wall then holds Tree Lifter and Roller Tube, as a real one would. After two seconds with `S` down the display says "The hand is still in the container" and names the key that lifts it. The slanted wall pushes the light arm of Class Bot Plus up, so that robot gets out by itself.
 
 We counted this with a careless modelled player, one minute in each of 12 nurseries: Class Bot Plus at normal pace, Roller Tube at calm pace, Tree Lifter at both. In 107 stops of three seconds, 89 already had one of the two older hints. The new one came in 14 more, and following it freed the robot in 12. The last 4 stay without a hint: in 3 of them a corner of the robot touched the outer wall, and in 1 the player only held a turn key.
 
@@ -418,6 +420,52 @@ So the hardest crossing of the bumper stays more than a quarter below the first 
 Plain [three.js](https://threejs.org) with its WebGL renderer. At 1920 x 1080 on the integrated GPU a test scene took 7-9 ms per frame, 14-15 ms with ambient shadows and bloom, and 21 ms with the newer WebGPU renderer. Extra effects are therefore a quality setting.
 
 The marks and the ghost of a drill cost the same GPU 0 to 2 ms per frame, at 1920 x 1080 and balanced quality: 6.4 to 9.7 ms with them. The claw camera of the ramp run pays most. The processor needs less than 1 ms more. In the real app, a whole race against the ghost at automatic quality ran at 60 pictures per second, and the slowest single picture took 33 ms.
+
+**The full hall** may take 1.5 ms at most. We measured its parts on 26 December 2026, in turn from picture to picture, on the same GPU with a 1920 x 1080 window at high quality, which draws 2688 x 1512 pixels. The numbers are medians in milliseconds. Each row adds one part to the ones above it.
+
+| In the picture | Driver | Behind | Above | Claw | From the side, all in view | From high up, all in view | Low at the field, all in view |
+|---|---|---|---|---|---|---|---|
+| Empty hall | 6.44 | 6.46 | 5.46 | 5.77 | 6.94 | 5.85 | 7.08 |
+| Barriers, referee's table, scoreboard | 6.50 | 6.43 | 5.68 | 5.75 | 7.10 | 5.93 | 7.16 |
+| People at the barriers | 6.70 | 6.50 | 5.80 | 5.76 | 7.37 | 6.21 | 7.66 |
+| Tables of the teams | 6.73 | 6.57 | 5.88 | 5.80 | 7.41 | 6.45 | 7.76 |
+| The teams | 6.78 | 6.62 | 5.86 | 5.77 | 7.62 | 6.64 | 7.84 |
+| Steps at the wall | 6.80 | 6.70 | 5.93 | 5.80 | 7.83 | 6.78 | 8.07 |
+| People on the steps | 6.79 | 6.73 | 5.89 | 5.78 | 7.91 | 6.88 | 8.14 |
+
+So the full hall costs up to 0.4 ms from the cameras of a match and up to 1.1 ms when all of it is in view. At balanced quality it is 0.3 and 0.7 ms. The processor needed 0.1 to 0.2 ms more. Single numbers differ by up to 0.1 ms from one try to the next. In `src/render/world/venue/parts.ts` each part has the most that it cost from any camera. Together these are 1.5 ms, more than any camera pays at once.
+
+After this table the scoreboard moved from the back wall to the barrier, where it fills more of the picture. We measured again on the same day, and the full hall costs the same: up to 0.4 ms from the cameras of a match and up to 1.1 ms with all of it in view. At balanced quality it was 0.3 and 0.8 ms.
+
+Two halves pay no more than one picture, because each of them shows only half as much. At high quality the hall cost both together 0.3 ms from the cameras of a match and 1.1 ms with all of it in view twice.
+
+In the real page at 1920 x 1080 and automatic quality, with a full hall and with an empty one in turn, two runs each:
+
+| Match | Hall | Pictures per second | Slowest picture | GPU | Start of the match |
+|---|---|---|---|---|---|
+| Against the bot | full | 60 and 60 | 16.8 and 16.9 ms | 7.6 and 8.3 ms | 433 and 318 ms |
+| Against the bot | empty | 60 and 60 | 18.1 and 16.9 ms | 7.4 and 7.7 ms | 303 and 315 ms |
+| Two players | full | 60 and 60 | 16.9 and 16.9 ms | 7.2 and 7.8 ms | 306 and 192 ms |
+| Two players | empty | 60 and 60 | 16.9 and 17.0 ms | 7.0 and 6.8 ms | 273 and 180 ms |
+
+At high quality two players had 60 pictures per second in all four runs, too. The slowest picture took 17.0 ms, and the GPU needed 10.8 and 10.3 ms with a full hall and 9.9 and 8.5 ms with an empty one.
+
+**The menu and the start of a match** pay nothing for the hall, because it is built last, while the menu is open. We measured this on 27 December 2026 in the real page at 1920 x 1080. A script clicked on two modes in turn from the first moment of the menu, and pressed Start a few seconds later. The browser had shown the page once before. There were four starts with a full hall and two with each of the others.
+
+| | Full hall | Empty hall | Version 0.7, which has no hall |
+|---|---|---|---|
+| The menu is there | 0.11 to 0.14 s | 0.14 to 0.15 s | 0.13 to 0.18 s |
+| The first click is answered | 0.13 to 0.18 s | 0.18 s | 0.16 to 0.21 s |
+| Longest wait for the answer to a click | 0.08 to 0.13 s | 0.09 to 0.11 s | 0.09 to 0.15 s |
+| Longest block behind the menu | 0.06 to 0.08 s | 0.07 s | 0.07 to 0.08 s |
+| From Start to the first picture | 0.19 to 0.24 s | 0.23 s | 0.19 to 0.22 s |
+
+- The longest block always came before the field was there. While the hall was being built no block was longer than 0.05 s.
+- No picture in the first 3.5 seconds of these matches took longer than 25 ms.
+- With the processor slowed down six times, the longest wait for the answer to a click was 0.3 s while the hall was being built, and the same with an empty hall.
+- Whoever presses Start in the moment in which the menu appears waits for the hall, too: 1.2 s until the first picture, and 0.7 s with an empty hall. This is one start each.
+
+**Memory.** A full hall needs about 6 MB more: 37 MB instead of 31 MB, counted after the browser had cleaned up. The hall is built once and stays the same through all matches.
 
 **Two halves.** Both pictures are drawn into the same window, one after the other. The shadows are drawn only once for both. The small picture of the hand is a third one, and it is drawn only while a hand is at its container.
 

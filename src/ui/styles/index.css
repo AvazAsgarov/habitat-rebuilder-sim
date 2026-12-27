@@ -29,6 +29,8 @@
 @import './two-result.css';
 @import './drill.css';
 @import './drill-result.css';
+@import './decision.css';
 @import './replay.css';
 @import './judge.css';
 @import './step-done.css';
+@import './forced-colors.css';

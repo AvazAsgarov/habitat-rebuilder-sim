@@ -60,7 +60,10 @@ describe('the stars during a run', () => {
     expect(limitFor(room, ANY, 2)).toBe('from 27 mm');
   });
 
-  const drills = MODES.filter(({ drill }) => drill).map((mode) => [mode.title, mode] as const);
+  // Where every situation has its own stars, the board does not show them.
+  const drills = MODES.filter(({ drill }) => drill && !drill.situations).map(
+    (mode) => [mode.title, mode] as const,
+  );
   test.each<readonly [string, ModeDefinition]>(drills)(
     'in %s every robot has targets that get harder, at every speed',
     (_, { drill }) => {

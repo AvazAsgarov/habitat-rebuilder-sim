@@ -1,7 +1,7 @@
 /** Shows a match again: it asks the worker for one picture of the past after the other. */
 import { REPLAY_KEYS, SPEED_KEYS, type ReplaySpeed } from '../control';
-import { biggest, lastMistake, type Clip } from '../modes/clips';
-import type { ModeDefinition } from '../modes/types';
+import { biggest, lastMistake, scoresAt, type Clip } from '../modes/clips';
+import type { ModeDefinition, Moment } from '../modes/types';
 import { CAMERAS } from '../progress';
 import type { CameraMode } from '../progress/types';
 import type { GameView, ReplayCamera } from '../render/types';
@@ -36,6 +36,7 @@ export interface Audience {
 export class ReplayRoom implements ReplayActions {
   private playback: Playback | null = null;
   private clips: readonly Clip[] = [];
+  private moments: readonly Moment[] = [];
   /** Only the scenes of this team are in the list. */
   private team: Team | null = null;
   private speed: ReplaySpeed = 1;
@@ -62,6 +63,7 @@ export class ReplayRoom implements ReplayActions {
     const { drill, opponent, seconds } = mode;
     // Points decide nothing in a drill. A penalty still matters.
     this.clips = drill ? clips.filter(({ kind }) => kind === 'penalty') : clips;
+    this.moments = moments;
     this.team = null;
     this.playback = new Playback({ start, end });
     this.playback.speed = this.speed;
@@ -176,8 +178,12 @@ export class ReplayRoom implements ReplayActions {
   }
 
   receive(seen: Seen): void {
-    const { playback, projector } = this;
-    if (playback) projector.receive(seen, playback.speed, () => this.clip);
+    const { playback, projector, moments } = this;
+    if (!playback) return;
+    // The scoreboard in the hall changes together with the score of the replay.
+    const scores = scoresAt(seen.status.scores, moments, seen.time);
+    const status = { ...seen.status, scores };
+    projector.receive({ ...seen, status }, playback.speed, () => this.clip);
   }
 
   /** Whose scene it is. Without one it is whoever was chosen, or else the first player. */

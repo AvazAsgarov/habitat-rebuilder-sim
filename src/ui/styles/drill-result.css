@@ -13,7 +13,7 @@
   font-size: 7.5rem;
 }
 
-/* STAR_MS in screens/result/drill.ts. */
+/* STAR_MS in screens/result/page.ts. */
 .result .stars > :nth-child(2) .is-earned {
   animation-delay: 1150ms;
 }
@@ -48,7 +48,7 @@
 }
 
 /* A low window: number and stars side by side, and both buttons always in view. */
-@media (max-height: 560px) {
+@container page (height <= 40rem) {
   .column-main:has(> .drill-score) {
     display: grid;
     grid-template-columns: auto 1fr;

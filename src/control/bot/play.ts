@@ -20,7 +20,7 @@ import { isFallen, isSkewed } from './fallen';
 import type { Guard } from './guard';
 import type { Hunter } from './hunter';
 import { openJobs } from './jobs';
-import { isAboveNursery, looseOnes } from './pieces';
+import { isDeepInNursery, looseOnes } from './pieces';
 import type { Option } from './plan';
 import { rivalOf } from './rival';
 import { canTopOut } from './stacks';
@@ -107,8 +107,6 @@ export class Play {
   *match(): Keys {
     const { player, guard, escape } = this;
     const isOpening = player.time < OPENING && rivalOf(player);
-    // A bot that takes over in the middle of a match may already have something in its hand.
-    if (player.own.gripClosed) yield* player.press('grip');
     yield* pressAll(player, ['carry']);
     if (isOpening) yield* this.open();
     for (;;) {
@@ -231,13 +229,13 @@ export class Play {
 
   /** No load gets into a container any more. In the nursery it may lie anywhere: the hand opens. */
   private get mustLetGo(): boolean {
-    return this.timeLeft < this.delivering.average && isAboveNursery(this.player);
+    return this.timeLeft < this.delivering.average && isDeepInNursery(this.player);
   }
 
   private *letGo(): Keys<Failure | null> {
     const { player } = this;
     while (Math.hypot(player.own.velocity[0], player.own.velocity[2]) > ROLLS) yield* player.hold();
-    if (isAboveNursery(player)) yield* setGrip(player, false);
+    if (isDeepInNursery(player)) yield* setGrip(player, false);
     return null;
   }
 

@@ -109,6 +109,8 @@ export interface RobotStatus {
   readonly isStuckOnBumper: boolean;
   /** Its low hand has met the bumper, and for two seconds it has not got on. True until it is off. */
   readonly isHandAtBumper: boolean;
+  /** It has driven back for two seconds, and a container holds its low hand. True until it is out. */
+  readonly isHandInContainer: boolean;
   /** Set while the robot hangs on a fallen cone: the way it has to drive to get off. */
   readonly wayOffCone: WayOff | null;
   /** Set while anything else holds it, after three seconds with a drive key: the way it came. */
@@ -239,6 +241,8 @@ export interface MatchResult {
 
 export interface DrillResult extends DrillOutcome {
   readonly stars: Stars;
+  /** Only in drills with situations: the id of this one. */
+  readonly situation?: string;
   /** Only in drills with a ghost, and only for a run that counts. */
   readonly track?: Track;
 }

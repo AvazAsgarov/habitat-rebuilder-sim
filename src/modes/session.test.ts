@@ -111,6 +111,18 @@ test('a piece in the hand costs 50 when the clock runs out, and nothing when som
   }
 });
 
+test('in the last 30 seconds it costs 50 as well when somebody stops: that is leaving it as it is', async () => {
+  const loaded = () => atHome().block(1).inClaw('blue', 12, 117);
+  for (const seconds of [30, 10]) {
+    const { session, run } = await start({ modeId: 'last-seconds' }, loaded);
+    run(3 + seconds);
+    session.finish();
+    const { result } = run(4);
+    expect(rulesOf(result!.score.items)).toEqual(['P-HELD']);
+    expect(result!.drill).toMatchObject({ value: 0, stars: 0 });
+  }
+});
+
 test('the stars of a drill count for the fastest pace, so a change on the way earns nothing', async () => {
   /** A ramp run at one speed: out over both lines, and home with the hand first. */
   const drive = (time: number): Scene => {
@@ -153,6 +165,20 @@ test('the player hears that the hand is too low for the bumper, and nothing else
   keys(['forward']);
   expect(run(1.9).status.robot.isHandAtBumper).toBe(false);
   expect(run(3).status.robot).toMatchObject({ isHandAtBumper: true, wayFree: null });
+});
+
+test('the player hears that the hand is still in the container, but only when backing off', async () => {
+  const atContainer = () =>
+    scene().robot('blue', 12, 20).touch('robot:blue:mechanism', 'container:blue:0:wall');
+  const heard = async (held: Action[], seconds: number) => {
+    const { keys, run } = await start({ modeId: 'free-practice' }, atContainer);
+    keys(held);
+    return run(seconds).status.robot.isHandInContainer;
+  };
+  expect(await heard(['back'], 2.1)).toBe(true);
+  expect(await heard(['back'], 1.9)).toBe(false);
+  expect(await heard(['forward'], 4)).toBe(false);
+  expect(await heard([], 4)).toBe(false);
 });
 
 test('the player hears how to get off a cone', async () => {
@@ -899,6 +925,7 @@ describe('modes', () => {
       ['precision', 120, undefined],
       ['ramp-run', 90, undefined],
       ['nursery-rush', 180, 'bot'],
+      ['last-seconds', 30, undefined],
     ]);
     expect(() => getMode('nothing')).toThrow('nothing');
   });
