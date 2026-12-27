@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { MODES, type Driven, type ModeDefinition } from '../../modes';
-import { PACES } from '../../progress';
+import { getMode, MODES, type Driven, type ModeDefinition } from '../../modes';
+import { PACES, type BestRun } from '../../progress';
 import { EDITION } from '../../replay';
 import { ROBOTS } from '../../robots';
 import {
@@ -13,7 +13,9 @@ import {
   runFacts,
   starGoal,
   starsInReach,
+  starSum,
 } from './drill';
+import { bestRun } from './testing';
 
 const ANY: Driven = { robotId: 'any', pace: 'calm' };
 const TIME = { label: 'Time', unit: 's', better: 'lower' } as const;
@@ -60,7 +62,10 @@ describe('the stars during a run', () => {
     expect(limitFor(room, ANY, 2)).toBe('from 27 mm');
   });
 
-  const drills = MODES.filter(({ drill }) => drill).map((mode) => [mode.title, mode] as const);
+  // Where every situation has its own stars, the board does not show them.
+  const drills = MODES.filter(({ drill }) => drill && !drill.situations).map(
+    (mode) => [mode.title, mode] as const,
+  );
   test.each<readonly [string, ModeDefinition]>(drills)(
     'in %s every robot has targets that get harder, at every speed',
     (_, { drill }) => {
@@ -169,4 +174,18 @@ test('a first star for every run that counts needs no number', () => {
   expect(limitFor(rush, ANY, 1)).toBe('Beat the rival');
   expect(starGoal(rush, ANY, 1)).toBe('Beat the rival');
   expect(starGoal(rush, ANY, 2)).toBe('30.0 s or less');
+});
+
+test('the stars of all situations are added up, the most of each at any speed', () => {
+  const { id: modeId, drill } = getMode('last-seconds');
+  const [first, second] = drill!.situations!.prepared;
+  const at = (situation: string, mostStars: 1 | 2 | 3, change: Partial<BestRun> = {}) =>
+    bestRun({ modeId, robotId: 'tree-lifter', value: 100, situation, mostStars, ...change });
+  const sum = (...runs: BestRun[]) =>
+    starSum(drill!.situations!, runs, { modeId, robotId: 'tree-lifter' });
+  expect(sum()).toBe('0 of 24 stars');
+  expect(sum(at(first!.id, 2), at(first!.id, 3, { pace: 'full' }), at(second!.id, 1))).toBe(
+    '4 of 24 stars',
+  );
+  expect(sum(at(first!.id, 3, { robotId: 'roller-tube' }))).toBe('0 of 24 stars');
 });

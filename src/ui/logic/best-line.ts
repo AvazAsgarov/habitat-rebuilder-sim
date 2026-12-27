@@ -2,6 +2,7 @@
 import type { ModeDefinition } from '../../modes/types';
 import { bestResult, drillRecord, nextToJudge, type BestRun, type Marks } from '../../progress';
 import type { SavedResult, Settings } from '../../progress/types';
+import { starSum } from './drill';
 import { formatMeasure, formatPoints } from './format';
 import { percentOf } from './judge-words';
 import { conditionsOf } from './names';
@@ -23,6 +24,10 @@ export function bestLine(
   if (drill) {
     const run = drillRecord(runs, modeId, settings.robotId);
     const { unit } = drill.measure;
+    if (run && drill.situations) {
+      const { robotId } = settings;
+      return { title: starSum(drill.situations, runs, { modeId, robotId }), detail: '' };
+    }
     return (
       run && { title: `Best ${formatMeasure(run.value, unit)} ${unit}`, detail: conditionsOf(run) }
     );

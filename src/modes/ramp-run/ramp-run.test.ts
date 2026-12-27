@@ -72,7 +72,7 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     const { drill, seconds } = await playDrill(options, pilot);
     expect(drill).toMatchObject({ value: null, stars: 0 });
     expect(drill!.because).toMatch(/^You lost a (block|cone)\.$/);
-    expect(seconds).toBeLessThan(25);
+    expect(seconds).toBeLessThan(10);
   });
 });
 
@@ -83,7 +83,7 @@ const BEGINNERS = ROBOTS.flatMap(({ id }) =>
 );
 
 test.each(BEGINNERS)(
-  'a beginner in the %s at %s speed comes home (%s) and stays far from the border',
+  'a beginner in the %s at %s speed comes home (%s) with a star and stays far from the border',
   async (robotId, pace, wayHome) => {
     const options = optionsFor(robotId, { pace });
     let nearest = Infinity;
@@ -94,8 +94,7 @@ test.each(BEGINNERS)(
     expect(drill!.because).not.toMatch(/count/);
     expect(drill!.value).not.toBeNull();
     expect(nearest).toBeGreaterThan(0.5);
-    // At full speed a tap turns the robot too far, and coming home backwards is easier.
-    if (pace !== 'full' || wayHome === 'backwards') expect(drill!.stars).toBeGreaterThanOrEqual(1);
+    expect(drill!.stars).toBeGreaterThanOrEqual(1);
   },
 );
 

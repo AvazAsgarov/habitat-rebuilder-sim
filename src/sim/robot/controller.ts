@@ -5,6 +5,7 @@ import {
   isPowered,
   type Joint,
   type Pose,
+  type PoseName,
   type PoweredJoint,
   type RobotDefinition,
 } from '../../robots/types';
@@ -56,7 +57,7 @@ const STILL: Reading = { position: 0, speed: 0 };
 const LIMP = 0.15;
 
 export class RobotController {
-  /** Joint positions in the start pose. */
+  /** Joint positions in the pose in which it starts. */
   readonly startJoints: JointValues;
   private readonly fingers: readonly PoweredJoint[];
   private readonly fingerReach: number;
@@ -67,13 +68,14 @@ export class RobotController {
   constructor(
     private readonly robot: RobotDefinition,
     private readonly hardware: RobotHardware,
+    from: PoseName = 'start',
   ) {
-    const { start } = robot.poses;
+    const start = robot.poses[from];
     const { gripper, joints } = robot;
     const powered = joints.filter(isPowered);
     this.fingers = powered.filter(({ id }) => gripper.joints.includes(id));
     this.widest = Math.min(...this.fingers.map(({ max }) => max));
-    this.startJoints = posePositions(robot, 'start');
+    this.startJoints = posePositions(robot, from);
     this.arms = new Map(
       powered
         .filter((joint) => !this.fingers.includes(joint))
@@ -96,7 +98,7 @@ export class RobotController {
       off: false,
       grip: false,
       open: start.open,
-      rolls: {},
+      rolls: start.rolls ?? {},
       claw: { position: start.open },
       current: 0,
     };

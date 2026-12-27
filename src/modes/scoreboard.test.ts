@@ -160,7 +160,7 @@ describe('what only the end can say', () => {
     expect(end(loaded(), down)).toEqual({ before: 0, total: 10, news: ['S-BLOCK1 10'] });
   });
 
-  test('in a drill it costs nothing at all', () => {
+  test('where points decide nothing it costs nothing at all', () => {
     expect(end(loaded(), loaded(), false)).toEqual({ before: 0, total: 0, news: [] });
   });
 

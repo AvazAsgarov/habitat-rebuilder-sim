@@ -1,13 +1,15 @@
 /** What the page says about the number of a drill, during the run and after it. */
 import {
+  situationStars,
   starsFor,
   type Driven,
   type DrillStatus,
   type Measure,
   type ModeDefinition,
+  type Situations,
   type Stars,
 } from '../../modes';
-import { isOutdated, type BestRun } from '../../progress';
+import { isOutdated, type BestRun, type Course } from '../../progress';
 import type { Advice } from './advice';
 import { formatMeasure } from './format';
 
@@ -33,8 +35,21 @@ export function limitFor(drill: Drill, driven: Driven, stars: Stars): string {
   return measure.better === 'lower' ? `until ${target}` : `from ${target}`;
 }
 
+const STAR_WORDS = { 1: 'One star', 2: 'Two stars', 3: 'Three stars' } as const;
+
+/** "14 of 24 stars": all prepared situations together, with this robot at any speed. */
+export function starSum(
+  situations: Situations,
+  runs: readonly BestRun[],
+  course: Pick<Course, 'modeId' | 'robotId'>,
+): string {
+  const stars = situationStars(situations, runs, course);
+  return `${stars.reduce<number>((sum, one) => sum + one, 0)} of ${3 * stars.length} stars`;
+}
+
 /** What earns this star: "9.7 s or less". */
 export function starGoal(drill: Drill, driven: Driven, star: Exclude<Stars, 0>): string {
+  if (drill.situations) return `${STAR_WORDS[star]} in one situation`;
   if (star === 1 && drill.firstStar) return drill.firstStar;
   const target = targetText(drill.targets(driven)[star - 1]!, drill.measure);
   return `${target} or ${drill.measure.better === 'lower' ? 'less' : 'more'}`;
@@ -62,7 +77,7 @@ export function nextStar(
 
 /** A tenth of a second is all that somebody can read while driving. The worse side, as at the end. */
 export const formatRunning = (value: number, unit: Measure['unit']): string =>
-  unit === 'mm' ? formatMeasure(value, unit) : (Math.ceil(value * 10 - 1e-6) / 10).toFixed(1);
+  unit === 's' ? (Math.ceil(value * 10 - 1e-6) / 10).toFixed(1) : formatMeasure(value, unit);
 
 export type GapSide = 'ahead' | 'even' | 'behind';
 
@@ -81,10 +96,12 @@ export function runFacts(
 ): [name: string, value: string][] {
   if (!status) return [];
   const { value, done, of } = status;
-  return [
-    ['Steps', `${done} of ${of}`],
-    [label, value === null ? '\u2013' : `${formatRunning(value, unit)} ${unit}`],
+  const number: [string, string] = [
+    label,
+    value === null ? '\u2013' : `${formatRunning(value, unit)} ${unit}`,
   ];
+  // A drill about deciding has no steps.
+  return of === 0 ? [number] : [['Steps', `${done} of ${of}`], number];
 }
 
 type Best = Pick<BestRun, 'value' | 'version' | 'edition'>;

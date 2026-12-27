@@ -72,15 +72,15 @@ export class DrillField {
 
   /** The rules on the field, and what their numbers must not cover: pieces close by and the hand. */
   measured({ pieces: { kinds }, scene }: Match, own: Own | null): Measured {
-    const { rooms } = this.marks;
+    const { rooms, stakes } = this.marks;
     const place = rooms[0]?.to;
-    if (!own || !place) return { rooms: [], keepClear: [] };
+    if (!own || !place) return { rooms: [], stakes, keepClear: [] };
     const near = kinds.flatMap((kind, i) => {
       const { position } = transformAt(scene.pieces, i);
       if (Math.hypot(position[0] - place[0], position[2] - place[2]) > NEAR) return [];
       return [cornersAround(position, pieceRadius(kind), pieceHeight(kind) / 2)];
     });
-    return { rooms, keepClear: [...near, cornersAround(own.tool, HAND, HAND)] };
+    return { rooms, stakes, keepClear: [...near, cornersAround(own.tool, HAND, HAND)] };
   }
 
   dispose(): void {

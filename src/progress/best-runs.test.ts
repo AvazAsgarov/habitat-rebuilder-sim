@@ -115,6 +115,19 @@ describe('the best run', () => {
     expect(loadBestRuns().map(({ value }) => value)).toEqual([12, 12, 12, 10]);
   });
 
+  test('is another one for every situation of a drill', () => {
+    keepBestRun(run(100, { situation: 'cone' }), 'higher', at(1));
+    keepBestRun(run(80, { situation: 'block' }), 'higher', at(2));
+    keepBestRun(run(60, { situation: 'cone' }), 'higher', at(3));
+    const best = (situation?: string) => bestRun(loadBestRuns(), { ...RAMP, situation })?.value;
+    expect([best('cone'), best('block'), best('other'), best()]).toEqual([
+      100,
+      80,
+      undefined,
+      undefined,
+    ]);
+  });
+
   test('a run that does not count, no room at all and a match change nothing', () => {
     keepBestRun(run(null), 'lower');
     keepBestRun(run(0), 'higher');
@@ -208,6 +221,7 @@ describe('a storage that does not play along', () => {
       { ...runs[0], modeId: 'd', date: 'yesterday' },
       { ...runs[0], modeId: 'e', better: 'other' },
       { ...runs[0], modeId: 'f', edition: 'new' },
+      { ...runs[0], modeId: 'g', situation: 7 },
       ...runs,
     ]);
     expect(loadBestRuns()).toMatchObject([{ value: 10 }]);
@@ -318,6 +332,14 @@ describe('a drill among the results', () => {
   test('a broken drill is left out', () => {
     saveResult(drill(9));
     editStored((results) => [{ ...results[0], drill: { value: 'x', stars: 9 } }]);
+    expect(loadResults()).toEqual([]);
+  });
+
+  test('keeps the situation it was about', () => {
+    const about = { value: 100, stars: 3, situation: 'missing-cone' } as const;
+    saveResult({ ...drill(100), drill: about });
+    expect(loadResults()[0]!.drill).toEqual(about);
+    editStored((results) => [{ ...results[0], drill: { ...about, situation: 7 } }]);
     expect(loadResults()).toEqual([]);
   });
 
