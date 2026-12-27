@@ -59,6 +59,22 @@ function cornersOf(world: PhysicsWorld, { native }: SimBody, isAtZero = false): 
   return numbers.flatMap((x, i) => (i % 3 === 0 ? [[x, numbers[i + 1]!, numbers[i + 2]!]] : []));
 }
 
+/**
+ * How far it is from a point to the first surface of a body. Corners alone do not show that a wall is
+ * missing, because its neighbours have the same ones.
+ */
+function wayTo(ref: string, from: Vec3, [x, y, z]: Vec3): number {
+  const { jolt } = world['engine'];
+  const far = 5;
+  const ray = new jolt.RRayCast(new jolt.RVec3(...from), new jolt.Vec3(far * x, far * y, far * z));
+  const hit = new jolt.RayCastResult();
+  bodyOf(ref).native.GetTransformedShape().CastRay(ray, hit);
+  const way = far * hit.mFraction;
+  jolt.destroy(ray);
+  jolt.destroy(hit);
+  return way;
+}
+
 const [X, Y, Z] = [0, 1, 2] as const;
 type Axis = typeof X | typeof Y | typeof Z;
 const highest = (corners: readonly Vec3[], axis: Axis): number =>
@@ -119,29 +135,34 @@ describe('the field', () => {
     expect(lowest(bumper, Z) - minZ).toBeCloseTo(maxZ - highest(bumper, Z), DIGITS);
   });
 
-  test.each(CONTAINER_SPOTS)('container $index of $team', ({ team, index }) => {
-    const wall = corners(`container:${team}:${index}:wall`);
-    expect(sizeOf(wall, Y)).toBeCloseTo(CONTAINER.height, DIGITS);
-    for (const [axis, bottom, top] of [
-      [X, CONTAINER.bottomLength, CONTAINER.topLength],
-      [Z, CONTAINER.bottomWidth, CONTAINER.topWidth],
+  test.each(CONTAINER_SPOTS)('container $index of $team', ({ team, index, position }) => {
+    const [ref, [x, , z]] = [`container:${team}:${index}`, position];
+    expect(sizeOf(corners(`${ref}:wall`), Y)).toBeCloseTo(CONTAINER.height, DIGITS);
+    for (const [side, bottom, top] of [
+      [[1, 0, 0], CONTAINER.bottomLength, CONTAINER.topLength],
+      [[-1, 0, 0], CONTAINER.bottomLength, CONTAINER.topLength],
+      [[0, 0, 1], CONTAINER.bottomWidth, CONTAINER.topWidth],
+      [[0, 0, -1], CONTAINER.bottomWidth, CONTAINER.topWidth],
     ] as const) {
-      const middle = (lowest(wall, axis) + highest(wall, axis)) / 2;
-      /** From there to the inner side of the wall. */
-      const [low, high] = [0, CONTAINER.height].map((height) =>
-        Math.min(...at(wall, height).map((corner) => Math.abs(corner[axis] - middle))),
-      ) as [number, number];
-      expect(2 * low).toBeCloseTo(bottom, DIGITS);
-      expect(2 * high + 2 * CONTAINER.wall).toBeCloseTo(top, DIGITS);
-      const lean = Math.atan((high - low) / CONTAINER.height);
-      expect(lean / degrees(1)).toBeCloseTo(11, 1); // As materials.md says.
-      // The rim is at the back wall, with 2 mm of air.
-      if (axis === Z) expect(middle + FIELD_SIZE / 2 - top / 2).toBeCloseTo(0.002, DIGITS);
+      // Two looks at the wall, 1 cm from its lower edge and 1 cm from its upper one.
+      const [low, high] = [0.01, CONTAINER.height - 0.01];
+      const [near, far] = [low, high].map((y) => wayTo(`${ref}:wall`, [x, y, z], side));
+      const slope = (far! - near!) / (high - low);
+      expect(2 * (near! - 0.01 * slope)).toBeCloseTo(bottom, DIGITS);
+      expect(2 * (far! + 0.01 * slope + CONTAINER.wall)).toBeCloseTo(top, DIGITS);
+      expect(Math.atan(slope) / degrees(1)).toBeCloseTo(11, 1); // As materials.md says.
     }
-    const floor = corners(`container:${team}:${index}:floor`);
+    // The rim is at the back wall, with 2 mm of air.
+    expect(z - CONTAINER.topWidth / 2 + FIELD_SIZE / 2).toBeCloseTo(0.002, DIGITS);
+    const floor = corners(`${ref}:floor`);
     expect(highest(floor, Y)).toBeCloseTo(CONTAINER.floor, DIGITS);
-    expect(sizeOf(floor, X)).toBeCloseTo(CONTAINER.bottomLength, DIGITS);
-    expect(sizeOf(floor, Z)).toBeCloseTo(CONTAINER.bottomWidth, DIGITS);
+    for (const [axis, middle, size] of [
+      [X, x, CONTAINER.bottomLength],
+      [Z, z, CONTAINER.bottomWidth],
+    ] as const) {
+      expect(lowest(floor, axis)).toBeCloseTo(middle - size / 2, DIGITS);
+      expect(highest(floor, axis)).toBeCloseTo(middle + size / 2, DIGITS);
+    }
   });
 
   test.each(TEAMS)(
@@ -181,9 +202,10 @@ describe('the pieces', () => {
     }
   });
 
-  test('all of them wait inside the nursery', () => {
+  test('all of them stand on the mat inside the nursery', () => {
     for (const piece of world['pieces']) {
       const shape = cornersOf(world, piece);
+      expect(lowest(shape, Y)).toBeCloseTo(0, DIGITS);
       expect(lowest(shape, X)).toBeGreaterThan(NURSERY.minX);
       expect(highest(shape, X)).toBeLessThan(NURSERY.maxX);
       expect(lowest(shape, Z)).toBeGreaterThan(NURSERY.minZ);

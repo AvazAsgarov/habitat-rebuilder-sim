@@ -89,7 +89,7 @@ test('after a warning the move of now shows, and not the one from before it', ()
 
 test('a whole tree in the hand needs care on the bumper before anything else is planned', () => {
   const { shown } = guide({ step: BLOCK }).lines(during(WHOLE_TREE), FAST, 0);
-  expect(shown.text).toContain('over the bumper, or the tree falls out');
+  expect(shown.text).toContain('over the bumper, or the tree can fall out');
 });
 
 test('two people hear their call, unless one of them has something to do', () => {
@@ -108,7 +108,7 @@ test('the driver may leave as soon as the operator has it, and hears only then h
   const has = during(WHOLE_TREE, { elapsed: 21 });
   expect(crew.lines(has, FAST, 0).shown.call).toBe(CALLS['got-it']);
   const later = during(WHOLE_TREE, { elapsed: 25 });
-  expect(crew.lines(later, FAST, 0).shown.text).toContain('the tree falls out');
+  expect(crew.lines(later, FAST, 0).shown.text).toContain('the tree can fall out');
 });
 
 test('the other robot is the last thing to speak about', () => {
