@@ -13,6 +13,7 @@ import type { Settings } from '../../../src/progress/types';
 import { DEFAULT_SETTINGS } from '../../../src/progress';
 import type { CameraPose } from '../../../src/render/cameras';
 import type { FrameBlender } from '../../../src/render/frames';
+import { boxOf } from '../../../src/render/inset';
 import type { Covered, Edges, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
 import { blend, blendDents } from '../../../src/replay/blend';
@@ -270,8 +271,9 @@ const matchTime = (): number =>
   last.status.phase === 'countdown' ? -last.status.countdown : play.look().time;
 
 /**
- * Every key, every tree and every step of the path, with its second of the film: the words of a tutorial follow them. And in
- * every picture the place of the aim ring, from 0 to 1 across and down, so that a cut can point at it.
+ * Every key, every tree and every step of the path, with its second of the film: the words of a
+ * tutorial follow them. And in every picture the place of the aim ring, from 0 to 1 across and down,
+ * so that a cut can point at it.
  */
 interface Note {
   readonly at: number;
@@ -282,8 +284,17 @@ let notes: Note[] = [];
 function noteRing(): void {
   const eye = seats.of();
   if (!eye.aim.group.visible) return;
-  const { x, y } = eye.aim['ring'].position.clone().project(eye.camera);
-  const place = [(1 + x) / 2, (1 - y) / 2].map((v) => Number(v.toFixed(4))) as [number, number];
+  // At a container the robot hides the ring. But then the small picture is open and shows it.
+  const isSmall = eye.inset.opened === 1;
+  const { x, y } = eye.aim['ring'].position
+    .clone()
+    .project(isSmall ? eye.inset.camera : eye.camera);
+  const whole = { left: 0, bottom: 0, width: eye.width, height: eye.height };
+  const box = isSmall ? boxOf(eye.team, eye.width, eye.height, eye.edges) : whole;
+  const place = [
+    (box.left + (box.width * (1 + x)) / 2) / eye.width,
+    1 - (box.bottom + (box.height * (1 + y)) / 2) / eye.height,
+  ].map((share) => Number(share.toFixed(4))) as [number, number];
   notes.push({ at: shot / FPS, what: 'ring', place });
 }
 
