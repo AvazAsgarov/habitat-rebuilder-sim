@@ -70,6 +70,8 @@ export const DRILL: Game = {
   mode: 'ramp-run',
   best: { seed: 1, skill: 'teacher' },
 };
+/** The same drill for the trailer, with the robot that has lost its first match there. */
+export const TRAINING: Game = { ...DRILL, robot: 'roller-tube' };
 
 /** A whole tree goes down beside a finished one. With an even seed the free end is on the right. */
 export const PRECISION: Game = { robot: 'tree-lifter', seed: 2, mode: 'precision' };

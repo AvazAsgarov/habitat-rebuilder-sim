@@ -4,7 +4,7 @@
  */
 import { clamp } from '../../../../src/shared/math';
 import { linear, move, settle, smooth } from '../camera';
-import { DRILL, JUDGED, LOST, MATCH } from '../games';
+import { JUDGED, LOST, MATCH, TRAINING } from '../games';
 import { LARGE_PAGE, ONLY_NEWS, ONLY_RULING, ONLY_CALLS, ONLY_CURVES } from '../looks';
 import type { Take } from '../take';
 import { at, by, clear, inShow, near } from '../views';
@@ -150,7 +150,7 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
   // What one does about it
   /** A drill: the robot comes home over the bumper, and the best run so far is behind it. */
   drill: {
-    game: DRILL,
+    game: TRAINING,
     // Until just before the result.
     from: { place: 'bumper', nth: 2, plus: -2.2 },
     seconds: 3.4,

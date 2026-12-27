@@ -125,16 +125,12 @@ export async function record(
   }
 }
 
-/** How much quieter the people in the hall are while the film shows a page. */
-const FAR = 0.35;
-/** People somewhere else in the hall: under the pages of the menu, where no match is heard. */
+/** Only the people in the hall, and calm: under the pages of the menu, where no match is heard. */
 export async function murmur(seconds: number): Promise<AudioBuffer> {
   const tape = new OfflineAudioContext(2, Math.ceil(lengthOf(seconds) * RATE), RATE);
   const kit = emptyKit();
   for (const one of sounds()) if (one.kind === 'crowd') fill(kit, one);
-  const far = new GainNode(tape, { gain: FAR });
-  far.connect(tape.destination);
-  new CrowdVoice(tape, kit.crowd!, far);
+  new CrowdVoice(tape, kit.crowd!, tape.destination);
   return withoutBeginning(await tape.startRendering());
 }
 
