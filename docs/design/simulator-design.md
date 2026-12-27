@@ -37,6 +37,7 @@ Each layer only knows the ones above it in this list.
 
 | Layer | Job |
 |---|---|
+| `shared` | Vector math and random numbers that come out the same for the same seed |
 | `spec` | The official numbers: field, pieces, points, penalties, kit parts. SI units, each with its source |
 | `robots` | Robot definitions as data: chassis, mechanism, motors, ready positions, what each key does, how it builds a tree |
 | `sim` | The physical world: field, pieces, robots, motors. Fixed time step, no graphics, runs in Node for tests. Can save and restore its complete state |
@@ -48,8 +49,37 @@ Each layer only knows the ones above it in this list.
 | `render` | The 3D scene, how each robot looks, cameras, effects |
 | `sound` | Everything that can be heard: motors, wheels, foam, hits, signals, the hall |
 | `ui` | Menus, match display, penalty cards, results |
+| `app` | The page: it connects the keys, the physics, the picture, the sound and the menus |
 
 Because the physical world never touches graphics, the same match can run without a screen. That is how rules are tested, bots are tuned and strategies are compared.
+
+### The way of a key press
+
+Whoever follows one key through the code has seen the middle of it. `src/main.ts` starts `Game` in `src/app/game.ts`, and from there it goes round like this:
+
+1. **The page hears the key.** `src/app/page-keys.ts` knows what a key does on each page. In a match a key for the robot goes on to `people.ts`: who sits at the keyboard, whose key it is, and which keys are held.
+2. **The page asks the physics.** Once for every picture `Game` sends what is held to `src/app/worker.ts`. The physics runs there, beside the page, so that it never holds up the picture. `protocol.ts` has every message between the two.
+3. **The match goes on.** The worker takes as many steps as time has passed. One step is `Session.step` in `src/modes/session.ts`: `drivers.ts` turns the keys into a command for the robot, `src/sim` moves the world, and `scoreboard.ts` lets the referee in `src/rules` look at it. In a drill its judge looks as well.
+4. **The answer comes back.** `src/app/match-room.ts` gives it to the picture (`src/render`), the sound (`src/sound`) and the match display (`src/ui/screens/match.ts`).
+
+`Game` keeps one room for each thing that can go on: the match, the replay (`replay-room.ts`) and a match to judge (`judge-room.ts`). The strategy lab plays its matches in workers of its own (`laboratory.ts`).
+
+### Words that are easy to mix up
+
+| Word in the code | What it means |
+|---|---|
+| referee | `src/rules`. It sees every penalty and counts the points, in every mode |
+| judge | Measures one drill and ends it: `DrillJudge` |
+| judging | The mode "Be the referee", in which the student makes the calls. `Truth` is what there was to call |
+| moment | Something in a match that is worth showing: points won or lost, a penalty, a new leader |
+| clip | A few seconds of the recording around one or more moments. On the screen and in most comments it is called a scene |
+| `SceneFrame` | Where everything is in one picture. It has nothing to do with a clip |
+| situation | One of the starts of a drill about deciding |
+| friend, crew | A friend drives the other robot. A crew is two people who share one robot |
+| bot, pilot, autopilot | A bot plays whole matches. A pilot plays one drill, for measuring and tests. Both steer with the autopilot in `src/control` |
+| room | In `src/app` a part of `Game`, see above. In the Precision drill it is the air around a piece |
+
+### Loading and starting
 
 **What loads first.** The menu. It is there and answers before the field is, because the 3D view is two thirds of the code and has to be built on the graphics card. The page loads it right after the menu, builds it in portions with short breaks, so that a click is answered in between, and shows it when its first picture is done. Whoever presses Start earlier sees "Setting up the field". So nothing that the menu needs may import from `src/render`, only its types. `tests/first-load.test.ts` builds the page and adds up what comes first.
 
