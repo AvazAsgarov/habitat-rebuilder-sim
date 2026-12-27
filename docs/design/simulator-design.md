@@ -209,7 +209,7 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | A claw closes on the other robot | it touches within 0.5 s after the order | then its robot has started it |
 | Who moves a robot | its own keys have to explain half of its way in the last second | over a second, hammering on the keys adds up to nothing. At each single moment it would look like driving |
 | Rolling on | 0.5 s | measured: from full speed our robots stand still after 0.42 to 0.47 s |
-| Turning | a robot's middle may swing round a point 14 cm away | that is how far the front axle is, about which it turns |
+| Turning | a robot's middle may swing round its front axle | a robot turns about the axle with the grip wheels. The referee takes its place from the wheels of each robot: 13.65 cm in front of the middle |
 | What a drive can do | 1.5 m/s and 6.5 radians per second; less when the driver asks for less | measured: 1.43 m/s and 6.3 radians per second. Movement beyond that comes from the other robot |
 | Way back after being pushed over the border | 2 s from the moment when its wheels work, and the front axle at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 
@@ -398,7 +398,7 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 - **The reason comes from these matches,** never from a fixed text. The page names the one thing that made most of the difference: the trees and how fast they were built, the stacks without a cone, or the penalties and their rule. The table shows the rest.
 - **Before the first match** the page shows no empty chart. It draws each plan as three trees, and the numbers on the pieces say in which order they are set.
 - **Whole matches with the real physics.** They run in workers next to the page, up to nine at once, and two processor cores stay free. If "Be the referee" is chosen in the menu, the computer uses one of the two for a while to play that match ahead. A field that would not be over within 100 seconds is not begun, so a slow computer plays fewer matches. The page says how many it was. On our quiet notebook the first answer came after 42 seconds, and the page kept its 60 pictures a second. The three plans always grow side by side: a computer with few cores plays a second of each in turn. Leaving the page stops them at once, and so does the start of a match: the two never share the computer.
-- **One match with each plan can be watched** in the replay, from any second: with its button, or with a click on its curve.
+- **One match with each plan can be watched** in the replay, from any second: with its button, or with a click on its curve. The worker that played it has to stay for that, with a physics engine of its own. When somebody leaves the page or starts a match, these workers go and give their memory back. The numbers stay.
 - **A bot plays, no student.** The page says so. The own best result with the same robot, speed and rival stands in the chart as a line.
 
 `npm run measure:lab` plays the same matches without a page.

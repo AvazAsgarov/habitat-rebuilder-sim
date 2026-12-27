@@ -62,8 +62,6 @@ export const ROLLS_ON = 0.5;
 /** The most that the drive of our robots can do, measured and rounded up: m/s and radians per second. */
 export const FULL_SPEED = 1.5;
 export const FULL_TURN = 6.5;
-/** A robot turns about its front axle, which is 14 cm from its middle. In metres. */
-export const TURNS_ABOUT = 0.14;
 /** A crossing is over when the robot has left and is this far back from its deepest point. */
 export const CROSS_BACK = 0.1;
 /** Seconds that a robot has to drive back after something else moved it over the border. */

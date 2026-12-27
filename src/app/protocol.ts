@@ -51,8 +51,6 @@ export type FromWorker =
   | {
       readonly type: 'update';
       readonly update: SessionUpdate;
-      /** More steps are due already: send the next input at once, not with the next picture. */
-      readonly isBehind: boolean;
       /**
        * For two seconds or longer, this computer has lost more than a tenth of the match time. The
        * match is still fair, but it runs in slow motion, and a quiet note should say so.
