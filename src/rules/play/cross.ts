@@ -2,13 +2,12 @@
  * P-CROSS: the robot is on the opponent's side. Counts again once it has left and has come back by a
  * hand's width. A robot that did not get there by itself has a short time to drive home.
  */
-import { rotate } from '../../shared/math';
 import type { RobotState } from '../../sim/types';
 import { insideRect, otherTeam, type FloorRect } from '../../spec/field';
 import { ruleEvent } from '../event';
 import { CROSS_BACK, CROSS_DEEPER, CROSS_TOLERANCE, CROSS_WAY_BACK } from '../limits';
 import { CLOSED, depthIn, grow, overlaps } from '../zones';
-import { axleOf, drives, isIdle, isShoved, isTouched } from './encounter';
+import { drives, frontAxle, isIdle, isShoved, isTouched } from './encounter';
 import type { PlayRule } from './types';
 
 type Place = 'planting' | 'lane' | 'bumper';
@@ -41,10 +40,8 @@ export const crossRule: PlayRule<Memory> = {
   watch(view, robot, memory, encounter) {
     const { time } = view.state;
     const place = placeAcross(robot);
-    // The front axle stays where it is when the robot turns round to drive home.
-    const [ahead, , aside] = rotate(robot.rotation, [axleOf(robot), 0, 0]);
-    const axle = [robot.position[0] + ahead, robot.position[2] + aside] as const;
-    const depth = depthIn(otherTeam(robot.team), axle);
+    // Not the middle of the robot: that moves when it turns round to drive home.
+    const depth = depthIn(otherTeam(robot.team), frontAxle(robot));
     if (!place) {
       memory.excused = null;
       if (memory.deepest !== null && depth <= memory.deepest - CROSS_BACK) memory.deepest = null;

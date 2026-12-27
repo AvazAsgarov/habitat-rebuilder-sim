@@ -145,6 +145,37 @@ describe('a fourth loose piece', () => {
   });
 });
 
+describe('what is gone within a second is something to argue about', () => {
+  /** So many blocks are in the hand of Red. */
+  const holding = (count: number): Scene => {
+    const built = field().robot('red', 111, 76, DRIVES);
+    for (let id = 0; id < count; id++) built.block(id).inClaw('red', 111, 64, 0.1 + 0.03 * id);
+    return built;
+  };
+  const past = field().robot('blue', 70.5 - HALF_IN + 8, 50, DRIVES);
+
+  test('such as a fourth piece in the hand', () => {
+    expect(what(watch([1, holding(3)], [0.3, holding(4)], [2, holding(3)]).log)).toEqual([
+      'red P-CARRY?',
+    ]);
+    expect(what(watch([1, holding(3)], [1.2, holding(4)], [2, holding(3)]).log)).toEqual([
+      'red P-CARRY',
+    ]);
+  });
+
+  test('or a robot behind the tapes', () => {
+    expect(what(watch([1, field()], [0.8, past], [1, field()]).log)).toEqual(['blue P-CROSS?']);
+    expect(what(watch([1, field()], [1.2, past], [1, field()]).log)).toEqual(['blue P-CROSS']);
+  });
+
+  test('also when the match ends', () => {
+    const truth = watch([1, field()], [0.5, past]);
+    expect(what(truth.log)).toEqual(['blue P-CROSS']);
+    truth.finish(past.state(1.6), new Scoreboard(past.state(0), 140));
+    expect(what(truth.log)[0]).toBe('blue P-CROSS?');
+  });
+});
+
 test('a rescue inside the own Starting Plot is no mistake, and whoever calls it hears why', () => {
   const lifted = field().robot('blue', 12, 129, { rescueIn: 4 });
   const { log, free } = watch([1, field()], [3, lifted], [1, field()], [3, lifted]);

@@ -47,6 +47,11 @@ export interface Judgement {
   /** One for each call, in the same order. */
   readonly verdicts: readonly Verdict[];
   readonly missed: readonly Violation[];
+  /**
+   * Both robots drove into each other, and the student called one of them. Who saw the hit has not
+   * missed it, so the other half counts only when it is called, too.
+   */
+  readonly spared: readonly Violation[];
 }
 
 /** Seconds that a referee has for a call after it can no longer be seen. */
@@ -60,6 +65,10 @@ const isAbout = (call: Pick<Call, 'time'>, { time, since = time }: Violation): b
   call.time >= since - EARLY;
 const isInTime = (call: Pick<Call, 'time'>, one: Violation): boolean =>
   isAbout(call, one) && call.time <= one.until + REACTION;
+
+/** One hit for which both teams pay. */
+const isSameHit = (one: Violation, other: Violation): boolean =>
+  one.rule === 'P-HIT' && other.rule === 'P-HIT' && one.time === other.time;
 
 const newestFirst = (one: Violation, other: Violation): number => other.time - one.time;
 
@@ -100,8 +109,13 @@ export function judgeCalls(
     if (otherRule) return { kind: 'wrong-rule', violation: otherRule };
     return { kind: 'nothing' };
   });
-  const missed = log.filter((one) => !one.isOpen && !called.has(one) && one.until + REACTION < now);
-  return { verdicts, missed };
+  const past = log.filter((one) => !one.isOpen && !called.has(one) && one.until + REACTION < now);
+  const isSpared = (one: Violation): boolean => [...called].some((other) => isSameHit(one, other));
+  return {
+    verdicts,
+    missed: past.filter((one) => !isSpared(one)),
+    spared: past.filter(isSpared),
+  };
 }
 
 const WRONG: readonly Verdict['kind'][] = ['twice', 'wrong-team', 'wrong-rule', 'free', 'nothing'];
