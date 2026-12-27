@@ -353,7 +353,7 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 
 Two bots play a match and break rules on purpose. The student stops the match, names the team and the rule, and sees at once whether that was right.
 
-- **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` held down makes it four times as fast, and `C` follows one robot from near by, so one can count what it holds.
+- **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` makes it four times as fast until it is pressed again, also after a call, and `C` follows one robot from near by, so one can count what it holds.
 - **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast. The desk says that the mouse turns and zooms the picture: from the usual place nobody can count the pieces in a hand.
 - **After a wrong call** the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
 - **A rescue in the own Starting Plot** looks like every other one, but it is free. Whoever calls it is wrong and reads why.
