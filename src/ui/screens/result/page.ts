@@ -1,12 +1,12 @@
 import type { Settings } from '../../../progress/types';
 import type { Advice } from '../../logic/advice';
 
-/** What one kind of result puts on the screen. */
+/** What one kind of result puts on the screen. Null stands for a part that has nothing to say. */
 export interface ResultPage {
   /** What was played, and with what. */
-  readonly title: readonly HTMLElement[];
+  readonly title: readonly (HTMLElement | null)[];
   /** How it went, from the score down. */
-  readonly story: readonly HTMLElement[];
+  readonly story: readonly (HTMLElement | null)[];
   /** A finished step of the path is the news here, and stands above the score. */
   readonly isStepFirst?: true;
   /**
