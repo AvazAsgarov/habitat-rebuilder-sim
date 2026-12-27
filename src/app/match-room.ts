@@ -37,6 +37,7 @@ import type { FromWorker } from './protocol';
 import { RunToBeat } from './run-to-beat';
 import { SpeedWatch } from './speed-watch';
 import type { Stage } from './stage';
+import { Thrift } from './thrift';
 import type { TournamentDesk } from './tournament-desk';
 
 /** What stays when another match begins. */
@@ -109,6 +110,7 @@ export class MatchRoom {
   private readonly pathWatch: PathWatch;
   private readonly runToBeat: RunToBeat;
   private readonly speed = new SpeedWatch();
+  readonly thrift = new Thrift();
   private readonly lastTree = new LastTree();
   /** Whose tree or robot is beside the result. */
   private shown: Pick<MatchResult, 'team' | 'score'> | null = null;
@@ -314,6 +316,7 @@ export class MatchRoom {
     this.showStatus(status);
     this.checkPath(status);
     this.runToBeat.watch(status, scene);
+    this.thrift.hear(isSlow && !isPaused, performance.now());
     ui.showSpeedHelp(isPaused ? null : this.speedHelp(status, isSlow));
     if (events.length > 0) ui.addEvents(events);
     if (moments.length > 0) ui.addMoments(moments);
