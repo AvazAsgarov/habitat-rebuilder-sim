@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { keySet, PAGE_KEYS } from '../control';
 import { version } from '../../package.json';
+import { getMode } from '../modes';
 import type { DrillResult } from '../modes/types';
 import { DEFAULT_SETTINGS, loadResults, loadSettings } from '../progress';
 import { EDITION } from '../replay';
@@ -61,6 +62,24 @@ test('the robot starts as the player has chosen, and the next match as well', ()
   choose({ facing: 'nursery' });
   expect(startedWith()).toMatchObject({ options: { facing: 'nursery' } });
   expect(loadSettings().facing).toBe('nursery');
+});
+
+test('a drill with situations brings another one only when the player asks for it', () => {
+  const { situations } = getMode('last-seconds').drill!;
+  const [one, two, three] = situations!.prepared.map(({ seed }) => seed);
+  const seed = (): unknown =>
+    (worker.sent.at(-1) as unknown as { options: { seed: number } }).options.seed;
+  actions.start('last-seconds');
+  answerReady();
+  expect(seed()).toBe(one);
+  actions.restart();
+  expect(seed()).toBe(one);
+  actions.playSituation();
+  expect(seed()).toBe(two);
+  actions.playSituation(three);
+  expect(seed()).toBe(three);
+  actions.playSituation();
+  expect(seed()).toBe(one);
 });
 
 test('a match starts at the speed of its level, or at the one that the player chose', () => {

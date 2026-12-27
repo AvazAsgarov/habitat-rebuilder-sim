@@ -122,17 +122,6 @@
   }
 }
 
-/* Beside the page of a robot there is even less. */
-@container page (width <= 50rem) {
-  .picker {
-    grid-template-columns: 2.2rem 1fr 2.2rem;
-  }
-
-  .picker .robot-card > span {
-    padding-inline: 0.5rem;
-  }
-}
-
 /* One line of help for a slow picture. On the home screen it stands over the robot. */
 .speed-line {
   position: absolute;

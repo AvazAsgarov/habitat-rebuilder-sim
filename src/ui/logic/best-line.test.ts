@@ -45,6 +45,11 @@ test('a drill has its own number, and never the points of an old result', () => 
   expect(line('precision', [result('precision', 40)], [run])).toBeNull();
 });
 
+test('a drill with situations has the stars of all of them', () => {
+  const cone = { ...run, modeId: 'last-seconds', situation: 'missing-cone', value: 100 };
+  expect(line('last-seconds', [], [cone])).toEqual({ title: '3 of 24 stars', detail: '' });
+});
+
 test('a match against a bot has the matches won', () => {
   const against = (total: number): SavedResult =>
     result('bot-match', 100, {

@@ -28,6 +28,7 @@ const SECOND = 'Place a block';
 const DRILL = 'Two trees in one container';
 const WIDEST = 'Three trees in one match';
 const drills = ['precision', 'ramp-run', 'nursery-rush'];
+const decided = bestRun('last-seconds', 100, { situation: 'missing-cone', date: '2027-01-09' });
 const offer = (page: Page) => page.locator('.next .main-button');
 const link = (page: Page) => page.getByRole('button', { name: /^Path/ });
 const mode = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
@@ -87,7 +88,10 @@ test('the next step against a bot brings the bot along', async ({ page }) => {
 test('whoever has done everything gets the oldest record to beat', async ({ page }) => {
   await visitWith(page, {
     results: [against('champion', 620, 570), result(560, { trees: 4 })],
-    'best-runs': drills.map((id, i) => bestRun(id, 9.7 + i, { date: `2027-01-0${9 - i}` })),
+    'best-runs': [
+      ...drills.map((id, i) => bestRun(id, 9.7 + i, { date: `2027-01-0${8 - i}` })),
+      decided,
+    ],
     steps: ['tournament'],
   });
   await expect(link(page)).toHaveAccessibleName(`Path, ${ALL} of ${ALL} skills`);
@@ -258,7 +262,7 @@ for (const [width, height] of [
     // The step with the widest title.
     await visitWith(page, {
       results: [against('champion', 620, 570), result(280, { trees: 2 })],
-      'best-runs': drills.map((id) => bestRun(id, 11, { stars: 2, mostStars: 2 })),
+      'best-runs': [...drills.map((id) => bestRun(id, 11, { stars: 2, mostStars: 2 })), decided],
     });
     const title = offer(page).locator('strong');
     await expect(title).toHaveText(WIDEST);

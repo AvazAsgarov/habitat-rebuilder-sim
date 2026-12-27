@@ -13,7 +13,7 @@
   font-size: 7.5rem;
 }
 
-/* STAR_MS in screens/result/drill.ts. */
+/* STAR_MS in screens/result/page.ts. */
 .result .stars > :nth-child(2) .is-earned {
   animation-delay: 1150ms;
 }

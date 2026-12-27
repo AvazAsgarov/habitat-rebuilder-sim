@@ -1,7 +1,7 @@
 /** One match, until the next one takes its place: who plays it, what for, and how it stands. */
 import { keySet, TEAM_AT, type Side } from '../control';
 import type { Pace } from '../control/types';
-import { allowsCrew, isBot, MODES } from '../modes';
+import { allowsCrew, isBot, MODES, nextSituation } from '../modes';
 import type { NextMatch } from '../modes/tournament';
 import type {
   MatchResult,
@@ -54,12 +54,19 @@ export interface Plan {
   readonly mode: ModeDefinition;
   /** The first player's. */
   readonly team: Team;
+  /**
+   * People have come to watch. They stay away when only bots play: it is a match to learn from, and a
+   * scoreboard in the hall would tell a referee the answers.
+   */
+  readonly crowd?: boolean;
   /** Two people want to share the robot. */
   readonly crew?: boolean;
   /** The step of the path that the match leads to. */
   readonly step?: Skill | null;
   /** The match of the tournament that it is, and who is on the other side. */
   readonly round?: NextMatch | null;
+  /** The match decides itself when nobody else has. */
+  readonly seed?: number;
 }
 
 /** Played until the clock said 0:00. Free practice has no clock, and a drill is no match. */
@@ -82,9 +89,12 @@ export class MatchRoom {
   readonly mode: ModeDefinition;
   /** The first player's. */
   readonly team: Team;
+  readonly crowd: boolean;
   /** Two people share the robot. */
   readonly isCrew: boolean;
   readonly round: NextMatch | null;
+  /** Where the pieces lie. In a drill with situations it decides which one it is. */
+  readonly seed: number;
   people: People;
   /** When it is done, the next one follows. */
   step: Skill | null;
@@ -105,11 +115,12 @@ export class MatchRoom {
 
   constructor(
     private readonly house: House,
-    { mode, team, crew = false, step = null, round = null }: Plan,
+    { mode, team, crowd = false, crew = false, step = null, round = null, seed }: Plan,
   ) {
     const { ui, logbook } = house;
     this.mode = mode;
     this.team = team;
+    this.crowd = crowd;
     this.isCrew = crew && allowsCrew(mode);
     this.step = this.asked = step;
     this.round = round;
@@ -118,6 +129,7 @@ export class MatchRoom {
     this.stepsBefore = logbook.known.steps;
     this.pathWatch = new PathWatch(mode, logbook.known, step);
     this.runToBeat = new RunToBeat(ui, () => this.view, logbook);
+    this.seed = seed ?? this.nextSeed();
   }
 
   /** None begins before the view is there. */
@@ -145,9 +157,19 @@ export class MatchRoom {
     return this.isAgainstFriend ? friendOn(settings, sideOf(team)) : settings;
   }
 
-  /** What the worker has to know. The tournament has decided some of it. */
-  options(fixed: Partial<SessionOptions>): SessionOptions {
-    const { treeValue, breakdowns } = this.settings;
+  /** In a drill with situations the seed decides which one it is. `after` was played just now. */
+  nextSeed(after?: number): number {
+    const { id: modeId, drill } = this.mode;
+    const { settings } = this;
+    const played = { modeId, robotId: settings.robotId, pace: paceOf(settings) };
+    const { runs } = this.house.logbook.known;
+    const known = drill?.situations && nextSituation(drill.situations, runs, played, after);
+    return known ?? crypto.getRandomValues(new Uint32Array(1))[0]!;
+  }
+
+  /** What the worker has to know. A tournament keeps the value of a tree to its end. */
+  options(treeValue: SessionOptions['treeValue']): SessionOptions {
+    const { breakdowns } = this.settings;
     const { robotId, level, pace, facing } = this.choiceOf();
     return {
       modeId: this.mode.id,
@@ -158,10 +180,9 @@ export class MatchRoom {
       breakdowns,
       team: this.team,
       facing,
-      seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
+      seed: this.seed,
       opponent: this.opponent(),
       crew: this.isCrew,
-      ...fixed,
     };
   }
 
@@ -183,13 +204,14 @@ export class MatchRoom {
 
   /** One picture for each player, but only one behind the menu. */
   viewOptions(isHome: boolean): ViewOptions {
+    const { crowd } = this;
     const { quality, pieceLook } = this.settings;
     const picture = ({ camera, level }: FriendSettings) => ({ camera, aimGuide: level !== 'hard' });
     if (!this.isAgainstFriend || isHome) {
-      return { quality, pieceLook, ...picture(this.settings) };
+      return { quality, pieceLook, crowd, ...picture(this.settings) };
     }
     const friend = picture(this.choiceOf(TEAM_AT.right));
-    return { quality, pieceLook, ...picture(this.choiceOf()), friend };
+    return { quality, pieceLook, crowd, ...picture(this.choiceOf()), friend };
   }
 
   private peopleHere(): People {
@@ -281,8 +303,10 @@ export class MatchRoom {
     }
     this.live = { scene, status };
     this.view.push(scene, status, performance.now());
-    // In a drill nobody counts points. A penalty still matters.
-    const worthy = this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments;
+    const { drill } = this.mode;
+    // In most drills nobody counts points. A penalty still matters.
+    const isAboutPoints = !drill || drill.situations;
+    const worthy = isAboutPoints ? moments : moments.filter(({ kind }) => kind === 'penalty');
     this.view.celebrate(worthy);
     sound.push(scene, status, performance.now());
     sound.celebrate(worthy);

@@ -106,7 +106,7 @@ export const [first, second, third] = ROBOTS.map((robot) => robot.id) as [string
 export const choose = (change: Partial<Settings>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
 export const SETUP = { robots: [{ team: 'red' }, { team: 'blue' }] };
-export const FIRST = { scene: { is: 'the first' }, status: { elapsed: 0 } };
+export const FIRST = { scene: { is: 'the first' }, status: { elapsed: 0, scores: {} } };
 /** Answers with what the game had asked for, or with something else that was still on its way. */
 export const answerReady = (change: object = {}): void => {
   const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };

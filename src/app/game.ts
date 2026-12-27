@@ -6,7 +6,6 @@ import { judging, MATCHES } from '../modes/judging';
 import { modeOf } from '../modes/lab';
 import type { OwnTeam } from '../modes/tournament';
 import { tournamentMatch } from '../modes/tournament/match';
-import type { SessionOptions } from '../modes/types';
 import {
   DEFAULT_SETTINGS,
   SKILLS,
@@ -40,7 +39,7 @@ import { TournamentDesk } from './tournament-desk';
 
 type Ready = Extract<FromWorker, { type: 'ready' }>;
 
-/** Bots drive, so one robot is as loud as the other. It is a match to learn from, without a crowd. */
+/** Bots drive, so one robot is as loud as the other. */
 const onlyWatching = ({ robots }: WorldSetup): Listeners => ({
   players: [TEAM_AT.left, TEAM_AT.right].filter((team) => robots.some((one) => one.team === team)),
 });
@@ -153,7 +152,7 @@ export class Game implements UiActions, KeyActions {
     return this.stage.view!;
   }
 
-  start(modeId: string, stepId?: string, crew = false): void {
+  start(modeId: string, stepId?: string, crew = false, seed?: number): void {
     const mode = getMode(modeId);
     if (mode.isTournament) return this.goHome(true);
     if (mode.isJudged) return this.startJudged(this.nextToJudge);
@@ -161,7 +160,12 @@ export class Game implements UiActions, KeyActions {
     // Against another bot than the one of the step, it is a match like any other.
     const step = SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill);
     // The path is about one person.
-    this.load({ mode, crew: crew && !step, step });
+    this.load({ mode, crew: crew && !step, step, seed });
+  }
+
+  playSituation(seed = this.match.nextSeed(this.match.seed)): void {
+    const { mode, step } = this.match;
+    this.start(mode.id, step?.id, false, seed);
   }
 
   playTournament(crew = false): void {
@@ -171,8 +175,8 @@ export class Game implements UiActions, KeyActions {
     // Another tab may have played the last match meanwhile.
     if (!next) return this.goHome(true);
     if (robotId !== this.settings.robotId) this.changeSettings({ ...this.settings, robotId });
-    const plan = { mode: tournamentMatch, crew: isCrew, round: next };
-    this.load(plan, { treeValue, seed: next.seed });
+    const plan = { mode: tournamentMatch, crew: isCrew, round: next, seed: next.seed };
+    this.load(plan, treeValue);
   }
 
   renewTournament(): void {
@@ -186,13 +190,13 @@ export class Game implements UiActions, KeyActions {
     return { robotId, treeValue, crew };
   }
 
-  private load(plan: Omit<Plan, 'team'>, fixed: Partial<SessionOptions> = {}): void {
+  private load(plan: Omit<Plan, 'team'>, treeValue = this.settings.treeValue): void {
     // A match needs the whole computer, also one that bots play.
     this.lab.stop();
     this.judge.forget();
     const team = plan.mode.opponent === 'friend' ? TEAM_AT.left : this.settings.side;
-    this.enter({ ...plan, team });
-    this.send({ type: 'start', options: this.match.options(fixed) });
+    this.enter({ ...plan, team, crowd: hasSpectators(plan.mode) });
+    this.send({ type: 'start', options: this.match.options(treeValue) });
   }
 
   /** The menu gives way to the note that the match is coming. */
@@ -250,10 +254,11 @@ export class Game implements UiActions, KeyActions {
   }
 
   restart(): void {
-    const { mode, round, step, isCrew } = this.match;
+    const { mode, round, step, isCrew, seed } = this.match;
     if (round) return this.playTournament(isCrew);
     if (mode.isJudged) return this.startJudged(this.judge.current);
-    this.start(mode.id, step?.id, isCrew);
+    // The same situation again. Everywhere else the pieces lie in new places.
+    this.start(mode.id, step?.id, isCrew, mode.drill?.situations && seed);
   }
 
   finish(): void {
@@ -455,12 +460,12 @@ export class Game implements UiActions, KeyActions {
   /** Its field is there. */
   private openMatch(ready: Ready): void {
     const { setup, first } = ready;
-    const { mode, teams } = this.match;
+    const { mode, teams, crowd } = this.match;
     const { isJudged } = mode;
     this.stage.open({
       setup,
       teams,
-      listeners: isJudged ? onlyWatching(setup) : { players: teams, crowd: hasSpectators(mode) },
+      listeners: isJudged ? onlyWatching(setup) : { players: teams, crowd },
       arrange: () => {
         this.view.push(first.scene, first.status, performance.now());
         if (isJudged) this.view.lookOver('field');

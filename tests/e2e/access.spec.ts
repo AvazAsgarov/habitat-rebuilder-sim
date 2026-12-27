@@ -106,7 +106,8 @@ test('in the smallest window every page still shows everything', async ({ page }
   await drawRarely(page);
   await page.setViewportSize(SMALLEST);
   await visitWith(page, {
-    settings: { quality: 'fast', modeId: 'bot-match', robotId: OWN.robotId },
+    // The robot with the longest name
+    settings: { quality: 'fast', modeId: 'bot-match', robotId: ROBOTS[0]!.id },
     results: [result(230), result(-60)],
     tournament: begin(2027, OWN),
   });
