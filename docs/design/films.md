@@ -37,6 +37,16 @@ SIZE=1280x720 EVERY=2 node tools/films/shoot.mjs share
 ffmpeg -sseof -0.1 -i dist-films/takes/share.mp4 -vf crop=1280:672,scale=1200:630 -update 1 -q:v 4 public/share.jpg
 ```
 
+## The picture before the field
+
+The field needs a moment until it is built. Until then the page shows a still picture of it, `src/ui/styles/field-blue.webp`, or `field-red.webp` for those who play on the red side. It has no robot, because the page cannot know yet which one you have chosen. The camera, the light and the pieces are those of the menu, so the field comes without a jump. Draw both pictures anew when the hall, the light or the camera of the menu changes:
+
+```bash
+node tools/films/still.mjs
+```
+
+Each has about 9 kB, and [a test](../../tests/first-load.test.ts) keeps them small.
+
 ## What is real
 
 Every film is played and not drawn: the same physics, the same referee and the same pictures as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.

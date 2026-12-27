@@ -10,6 +10,7 @@ import type { Team } from '../../spec/field';
 import { ARM_GEARS } from '../../spec/kit';
 import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL } from '../shade/palette';
 import { roundedRect, Sculpt } from '../shade/sculpt';
+import type { Steps } from '../steps';
 import {
   chassisOf,
   drawBearingPlate,
@@ -39,7 +40,7 @@ import {
   meshing,
   shaft,
 } from './kit';
-import { draws, type Draw, type RobotLook } from './types';
+import { drawsInSteps, type Draw, type RobotLook } from './types';
 
 const HALF = EXTRUSION / 2;
 const BACKWARDS = fromAxisAngle([0, 1, 0], Math.PI);
@@ -63,7 +64,7 @@ const LINK_END = 0.0062;
 
 /** The parts that both robots share. */
 export const drawLift = (robot: RobotDefinition, team: Team): Record<string, Draw> => ({
-  frame: draws(() => frame(robot, team), {
+  frame: drawsInSteps(() => frame(robot, team), {
     painted: true,
     // All that `frame` reads from a robot.
     key: JSON.stringify(['lift frame', partOf(robot, 'frame').colliders, robot.wheels]),
@@ -72,7 +73,7 @@ export const drawLift = (robot: RobotDefinition, team: Team): Record<string, Dra
     (['lift-lower', 'lift-upper'] as const).map((id) => {
       // All that `bars` reads from a robot.
       const key = JSON.stringify([id, boxOf(robot, id, 0), chassisOf(robot).tower]);
-      return [id, draws(() => bars(robot, id), { key })];
+      return [id, drawsInSteps(() => bars(robot, id), { key })];
     }),
   ),
 });
@@ -90,13 +91,15 @@ export const liftGears = (robot: RobotDefinition): Pick<RobotLook, 'gears' | 'ge
   },
 });
 
-function frame(robot: RobotDefinition, team: Team): BufferGeometry {
+function* frame(robot: RobotDefinition, team: Team): Steps<BufferGeometry> {
   const s = new Sculpt();
   const chassis = chassisOf(robot);
   const upper: Vec3 = [LIFT.pivot[0], LIFT.pivot[1] + LIFT.gap, 0];
-  drawChassis(s, robot, team);
+  yield* drawChassis(s, robot, team);
   drawTower(s, chassis);
+  yield;
   for (const at of [LIFT.pivot, upper]) drawBearingPlate(s, chassis, at, -1);
+  yield;
 
   // On the right one plate carries both shafts and the motor.
   const side = chassis.tower.size[2] / 2;
@@ -128,12 +131,15 @@ function frame(robot: RobotDefinition, team: Team): BufferGeometry {
   for (const dx of [-0.0125, 0.0125]) {
     for (const dy of [-0.0125, 0.0125]) bolt(s, [mx + dx, my + dy, face], 'z');
   }
+  yield;
   // The upper shaft ends behind the large gear.
   for (const at of [LIFT.pivot, upper]) shaft(s, 2 * face + FLANGE, at);
   s.within([mx, my, side], null, () => driveMotor(s, 3));
   const tip = gearZ(chassis) + GEAR_WIDTH / 2 + COLLAR;
   shaft(s, tip + 0.0015 - side, [mx, my, (side + tip + 0.0015) / 2]);
   collar(s, [mx, my, tip - COLLAR / 2]);
+
+  yield;
 
   // Wires: a thick one to the motor, a thin one up the left upright to the hand.
   const { electronics, shelf, tower } = chassis;
@@ -164,6 +170,7 @@ function frame(robot: RobotDefinition, team: Team): BufferGeometry {
   for (const at of [shelf + 0.06, y - 0.045]) {
     s.box([EXTRUSION + 0.0014, 0.0025, EXTRUSION + 0.0046], [post, at, -(side - HALF)], 5e-4);
   }
+  yield;
   return s.build({ occlusion: true, floor: 0 });
 }
 
@@ -174,13 +181,14 @@ const wireZ = (chassis: Chassis): number => -(barZ(chassis) - HALF - LINK - HUB 
 /** Thickness of the clamping hubs on the driven shaft. */
 const HUB = 0.004;
 
-function bars(robot: RobotDefinition, id: 'lift-lower' | 'lift-upper'): BufferGeometry {
+function* bars(robot: RobotDefinition, id: 'lift-lower' | 'lift-upper'): Steps<BufferGeometry> {
   const s = new Sculpt();
   const chassis = chassisOf(robot);
   const length = boxOf(robot, id, 0).size[0];
   const z = barZ(chassis);
   const inset = 0.0125;
   for (const side of [-1, 1] as const) {
+    yield;
     extrusion(s, length - 2 * inset, [length / 2, 0, side * z], 'x', [-1, 1]);
     // Thin plates at both ends hold the shafts, so that no hole weakens the bar.
     for (const [x, turn] of [
@@ -207,7 +215,9 @@ function bars(robot: RobotDefinition, id: 'lift-lower' | 'lift-upper'): BufferGe
     for (const side of [-1, 1]) collar(s, [0, 0, side * (z - HALF - LINK - COLLAR / 2)]);
     return s.build({ occlusion: true });
   }
+  yield;
   lowerShaft(s, chassis, z);
+  yield;
   // The hand's wire, tied to the left bar.
   const top = HALF + WIRE;
   const at = wireZ(chassis);

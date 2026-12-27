@@ -1,8 +1,9 @@
 /** After a match: a slow walk round the last tree, or round the robot, beside the result. */
 import type { Vec3 } from '../shared/math';
 import { degrees } from '../spec/units';
-import { distanceTo, DRUM, liftOver, type CameraPose, type Rig, type Subject } from './cameras';
+import { liftOver, type CameraPose, type Rig, type Subject } from './cameras';
 import { Follow } from './follow';
+import { distanceTo, DRUM } from './menu-view';
 import { placeOn } from './orbit';
 import type { Covered } from './types';
 

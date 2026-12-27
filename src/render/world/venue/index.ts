@@ -8,6 +8,7 @@ import type { Moment, SessionStatus } from '../../../modes/types';
 import type { Vec3 } from '../../../shared/math';
 import { MAT_THICKNESS, type Team } from '../../../spec/field';
 import { LAYERS } from '../../layers';
+import { goOn, type Steps } from '../../steps';
 import { Scoreboard } from './board';
 import type { Scene } from './corner';
 import { Crowd } from './crowd';
@@ -16,7 +17,6 @@ import { furnish } from './furnish';
 import { buildGroundShade, meetTeams, type GroundShade } from './ground-shade';
 import { partsFor, type HallPart } from './parts';
 import { BOARD_PLACE, crewsOf, pitsOf, ringOf, sittersOf, stepsOf, watchersOf } from './plan';
-import { goOn, type Steps } from './steps';
 
 const SCENES: Record<HallPart['id'], () => Scene> = {
   ring: ringOf,

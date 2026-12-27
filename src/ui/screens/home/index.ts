@@ -119,18 +119,35 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
   const element = el('main', { class: 'screen home' });
   const drawer = createDrawer(
     [
-      { name: 'path', title: 'Path', content: pathPage.element },
-      { name: 'two', title: 'Two players', content: twoPlayers.element },
+      { name: 'path', title: 'Path', content: pathPage.element, draw: pathPage.show },
+      {
+        name: 'two',
+        title: 'Two players',
+        content: twoPlayers.element,
+        draw: ({ settings }) => twoPlayers.show(settings),
+      },
       {
         name: 'check',
         title: 'Keyboard check',
         content: el('div', { class: 'scroll' }, keyCheck.element),
+        // Each check begins anew, with `openCheck`.
+        draw: () => {},
       },
-      { name: 'tournament', title: 'Tournament', content: tournament.element },
-      { name: 'robot', title: 'Robot', content: robotPage.element },
-      { name: 'compare', title: 'Compare the robots', content: compare.element },
-      { name: 'lab', title: 'Strategy lab', content: labPage.element },
-      { name: 'results', title: 'My results', content: resultList.element },
+      {
+        name: 'tournament',
+        title: 'Tournament',
+        content: tournament.element,
+        draw: tournament.show,
+      },
+      { name: 'robot', title: 'Robot', content: robotPage.element, draw: robotPage.show },
+      {
+        name: 'compare',
+        title: 'Compare the robots',
+        content: compare.element,
+        draw: compare.show,
+      },
+      { name: 'lab', title: 'Strategy lab', content: labPage.element, draw: labPage.show },
+      { name: 'results', title: 'My results', content: resultList.element, draw: resultList.show },
       {
         name: 'settings',
         title: 'Settings',
@@ -141,8 +158,14 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
           pageLink('Check the keyboard for two players', () => openCheck(null)),
           el('p', { class: 'version' }, `Version ${data.version}`),
         ),
+        draw: ({ settings }) => settingRows.forEach((row) => row.show(settings)),
       },
-      { name: 'keys', title: 'Keys', content: keys },
+      {
+        name: 'keys',
+        title: 'Keys',
+        content: keys,
+        draw: ({ robot, settings }) => keys.replaceChildren(keyOverview(robot, settings.level)),
+      },
     ],
     (page) => {
       element.dataset.page = page ?? 'front';
@@ -221,18 +244,10 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
     const mode = modeOf(offered, settings.modeId);
     const state: HomeState = { settings, robot, mode, results, runs, path, marks, day };
     front.show(state);
-    pathPage.show(state);
-    robotPage.show(state);
     drawer.rename('robot', robot.name);
-    compare.show(state);
-    labPage.show(state);
     stage.show(robot);
-    for (const row of settingRows) row.show(settings);
-    resultList.show(state);
-    twoPlayers.show(settings);
-    tournament.show(state);
+    drawer.show(state);
     measure();
-    keys.replaceChildren(keyOverview(robot, settings.level));
   }
 
   return {
