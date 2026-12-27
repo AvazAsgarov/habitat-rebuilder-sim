@@ -529,6 +529,20 @@ test('the results name both teams of a match of two friends', async ({ page }) =
   await expect(rows.nth(1)).toContainText('Two players, Solo match');
 });
 
+for (const way of ['Back', 'Skip'])
+  test(`after a click on "${way}" in the keyboard check the first ready key means ready`, async ({
+    page,
+  }) => {
+    await visitWith(page, { settings: { quality: 'fast', keysChecked: CHECKED, friend: FRIEND } });
+    await openTwo(page);
+    const ready = page.locator('.ready').first();
+    await page.getByRole('button', { name: 'Check the keyboard' }).click();
+    await page.getByRole('button', { name: way, exact: true }).click();
+    await expect(ready).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(ready).toHaveAttribute('aria-pressed', 'true');
+  });
+
 test('the settings lead to the keyboard check and back', async ({ page }) => {
   await visitWith(page, { settings: { quality: 'fast' } });
   await page.getByRole('button', { name: 'Settings' }).click();
