@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest';
-import { getRobot } from '../../robots';
+import { getRobot, ROBOTS } from '../../robots';
 import { PhysicsWorld } from '../../sim/world';
 import type { StartPose } from '../../spec/field';
 import { wrapAngle } from '../../shared/math';
 import { headingOn } from '../autopilot/driving';
 import { DEFAULTS } from '../autopilot/options';
 import { Player } from '../autopilot/player';
-import type { Action } from '../types';
+import type { Action, Pace } from '../types';
 import { Caution } from './caution';
 import { Contact } from './contact';
 import { openJobs } from './jobs';
@@ -67,6 +67,74 @@ test('counts since when the other robot has been in the way', async () => {
   expect(caution.blockedSince).toBe(player.time);
   press('back');
   expect(caution.blockedSince).toBeNull();
+});
+
+/**
+ * How close a robot comes to one that stands still, when its driver holds one key all the time. From
+ * these distances it is still speeding up when it has to let go.
+ */
+async function closest(robotId: string, pace: Pace, key: Action, other: StartPose) {
+  const own = { x: 1, z: 1.3, heading: key === 'back' ? -TO_CONTAINERS : TO_CONTAINERS };
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: [
+      { team: 'red', robotId, pose: own },
+      { team: 'blue', robotId: ROBOT.id, pose: other },
+    ],
+  });
+  const player = new Player(getRobot(robotId), 'red', { ...DEFAULTS, pace });
+  const contact = new Contact(player);
+  const caution = new Caution(player, contact);
+  let least = Infinity;
+  for (let step = 0; step < 150; step++) {
+    player.see(world.observe());
+    contact.see();
+    least = Math.min(least, gapToRival(player));
+    world.step({ red: player.send(caution.check({ held: new Set([key]), pressed: new Set() })) });
+  }
+  world.dispose();
+  return least;
+}
+
+test.each(
+  ROBOTS.flatMap(({ id }) => (['calm', 'full'] as const).map((pace) => [id, pace] as const)),
+)(
+  '%s at %s pace stops in front of a robot that stands still, from any distance',
+  async (robotId, pace) => {
+    for (const key of ['forward', 'back'] as const) {
+      for (const way of [0.6, 0.75, 0.9]) {
+        const other = { x: 1, z: 1.3 - way, heading: TO_CONTAINERS };
+        expect(await closest(robotId, pace, key, other), `${key}, ${way} m`).toBeGreaterThan(0);
+      }
+    }
+    for (const aside of [0.47, 0.51]) {
+      const other = { x: 1 - aside, z: 1, heading: TO_CONTAINERS };
+      expect(await closest(robotId, pace, 'left', other), `${aside} m aside`).toBeGreaterThan(0);
+    }
+  },
+);
+
+test('does not take a way for blocked while the robot still rolls on', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: [
+      { team: 'red', robotId: ROBOT.id, pose: { x: 1, z: 1.3, heading: TO_CONTAINERS } },
+      { team: 'blue', robotId: ROBOT.id, pose: { x: 1, z: 0.5, heading: TO_CONTAINERS } },
+    ],
+  });
+  const player = new Player(ROBOT, 'red', { ...DEFAULTS, pace: 'full' });
+  const caution = new Caution(player, new Contact(player));
+  let letGoAt: number | null = null;
+  while (caution.blockedSince === null) {
+    player.see(world.observe());
+    expect(player.time).toBeLessThan(3);
+    const keys = caution.check({ held: new Set(['forward']), pressed: new Set() });
+    if (keys.held.size === 0) letGoAt ??= player.time;
+    world.step({ red: player.send(keys) });
+  }
+  world.dispose();
+  expect(caution.blockedSince).toBeGreaterThan(letGoAt! + 0.2);
+  expect(Math.hypot(...player.own.velocity)).toBeLessThan(0.15);
 });
 
 /** Thinks to the end. The time stands still meanwhile. */
