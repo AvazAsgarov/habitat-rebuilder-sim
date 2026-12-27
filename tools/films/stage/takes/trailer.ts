@@ -266,7 +266,8 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
    */
   closing: {
     game: MATCH,
-    from: { moment: 'end', plus: 0.1 },
+    // Not a moment later: the clock of a match stops at its end.
+    from: { moment: 'end' },
     seconds: 6.4,
     labels: false,
     camera: move(

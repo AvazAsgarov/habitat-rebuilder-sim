@@ -469,8 +469,11 @@ const film = {
     step();
     step();
     while (matchTime() < start) {
+      const before = matchTime();
       step();
       step();
+      // Whoever waits for a second after the last one waits forever.
+      if (matchTime() === before) throw new Error(`The match ends before second ${start}`);
       listen(1);
       moments.at(1);
       this.expose(0, 0, 1);
