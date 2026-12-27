@@ -14,7 +14,10 @@
       .tab[aria-selected='true'],
       .scene[aria-current],
       .round.is-next,
-      .day-table .is-own > *
+      .day-table .is-own > *,
+      .rule.is-asked,
+      .call-rule[aria-pressed='true'],
+      .deck-button[aria-pressed='true']
     ) {
     forced-color-adjust: none;
     background: Highlight;
@@ -31,8 +34,14 @@
     background: none;
   }
 
-  #ui :is(.taped input:checked + span, .stop-name, .scene, .round, .is-own) * {
+  #ui :is(.taped input:checked + span, .stop-name, .scene, .round, .is-own, .rule.is-asked) *,
+  #ui .call-rule[aria-pressed='true'] small {
     color: inherit;
+  }
+
+  /* The scene that the picture shows, and what one has marked there keeps its own colour. */
+  #ui .call-rule.is-shown {
+    outline: 0.19rem solid CanvasText;
   }
 
   /* The row in which the keys of a player work */
@@ -55,9 +64,18 @@
     background: CanvasText;
   }
 
-  #ui .round-chart i {
+  #ui :is(.round-chart i, .reel-head) {
     forced-color-adjust: none;
     background: Highlight;
+  }
+
+  /* The drawings have dark lines and dark words, so they stay on light paper. */
+  #ui :is(.tree-plan, .field-map, .chart-picture) {
+    background: #fff;
+  }
+
+  #ui .chart-axis input {
+    forced-color-adjust: none;
   }
 
   /* Both teams keep their colours. Their names stand on them in white. */
@@ -71,6 +89,7 @@
       .final,
       .reel-flag,
       .team-score,
+      .call-team,
       :is(.card-blue, .card-red) .card-points
     ) {
     forced-color-adjust: none;
@@ -95,6 +114,7 @@
   }
 
   #ui .lid * {
+    background: none;
     color: inherit;
   }
 
