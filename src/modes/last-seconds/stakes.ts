@@ -25,11 +25,11 @@ export function stakesOf({ items }: TeamScore, treeValue: TreeValue): readonly S
   });
 }
 
-/** It moves with the robot, so its sign has to follow it at every step. */
-export const stakeOfHeld = ({ kind, position }: PieceState): Stake => ({
+/** For a piece that the score does not show. It can move, so its sign has to follow it at every step. */
+export const stakeOf = ({ kind, position }: PieceState): Stake => ({
   kind: 'stake',
   at: over(position, pieceHeight(kind) / 2),
-  points: RULES['P-HELD'].points,
+  points: RULES['P-LOOSE'].points,
 });
 
 const over = ([x, y, z]: Vec3, up: number): Vec3 => [x, y + up, z];

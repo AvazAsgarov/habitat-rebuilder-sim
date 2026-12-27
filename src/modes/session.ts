@@ -273,7 +273,7 @@ export class Session {
     const isTimeUp =
       this.judge !== null || (seconds !== null && this.played >= this.stepsIn(seconds));
     this.board.settle(this.state, this.elapsed, over, isTimeUp);
-    if (over && this.judge?.settle) this.outcome = this.judge.settle(this.board.scores);
+    if (over && this.judge?.settle) this.outcome = this.judge.settle(this.state, this.board.scores);
     this.record(over);
     if (!over) return;
     this.truth?.finish(this.state, this.board);
@@ -327,10 +327,12 @@ export class Session {
     const { outcome } = this;
     const { drill } = this.mode;
     if (!drill || !outcome) return undefined;
-    const { value } = outcome;
+    const { mostStars = 3, ...rest } = outcome;
+    const { value } = rest;
+    const stars = starsFor(drill, { ...this.options, pace: this.playerOf().fastest }, value);
     return {
-      ...outcome,
-      stars: starsFor(drill, { ...this.options, pace: this.playerOf().fastest }, value),
+      ...rest,
+      stars: stars < mostStars ? stars : mostStars,
       ...(drill.situations && { situation: drill.situations.of(this.options.seed).id }),
       ...(drill.ghost && value !== null && { track: this.trackOf(value) }),
     };
