@@ -7,7 +7,15 @@ import { matchResult, robotStatus, side, trees } from '../../src/ui/logic/testin
 import { drawRarely } from './draw-rarely';
 import { tabTo } from './keyboard';
 import { makeUp } from './made-up';
-import { display, FIRST_PICTURE, hintLine, leaveMatch, matchBegins, resultPage } from './pages';
+import {
+  chooseMode,
+  display,
+  FIRST_PICTURE,
+  hintLine,
+  leaveMatch,
+  matchBegins,
+  resultPage,
+} from './pages';
 import { expect, test } from './problems';
 import { pressUntil } from './quiet-keys';
 import { bestRun, result, visitWith } from './visit';
@@ -39,7 +47,7 @@ test('a new player starts the first skill with one key', async ({ page }) => {
   await page.goto('/');
   await expect(offer(page)).toHaveText(`Next step ${FIRST}`);
   await expect(link(page)).toHaveAccessibleName(`Path, 0 of ${ALL} skills`);
-  await page.getByRole('group', { name: 'Mode' }).getByText('Solo match', { exact: true }).click();
+  await chooseMode(page, 'Solo match');
   await offer(page).focus();
   await page.keyboard.press('Enter');
   await leave(page);

@@ -7,6 +7,7 @@ import { ROBOTS } from '../../src/robots';
 import { side, trees } from '../../src/ui/logic/testing';
 import { drawRarely } from './draw-rarely';
 import { makeUp } from './made-up';
+import { clock, display, FIRST_PICTURE, pauseMenu, startButton, startMatch } from './pages';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
@@ -121,17 +122,15 @@ test('very large text: match and pause show everything, and the pause can change
   await visitWith(page, {
     settings: { quality: 'fast', modeId: 'bot-match', textSize: 'largest' },
   });
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
   await say({ status: { phase: 'running', countdown: 0, elapsed: 60, remaining: 120 } });
-  await expect(page.getByRole('timer')).toHaveText('2:00');
+  await expect(clock(page)).toHaveText('2:00');
   await allInReach(page, 'match');
   await page.keyboard.press('Escape');
-  const pause = page.getByRole('dialog', { name: 'Paused' });
-  await expect(pause).toBeVisible();
+  await expect(pauseMenu(page)).toBeVisible();
   await allInReach(page, 'pause');
   const large = await textSize(page);
-  await pause.getByRole('group', { name: 'Text size' }).getByText('Normal').click();
+  await pauseMenu(page).getByRole('group', { name: 'Text size' }).getByText('Normal').click();
   await expect.poll(() => textSize(page)).toBeLessThan(large / 1.4);
 });
 
@@ -143,9 +142,9 @@ test('very large text and no colours: the referee sees every button, and what is
   await visitWith(page, {
     settings: { quality: 'fast', modeId: 'judging', textSize: 'largest' },
   });
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await startButton(page).click();
   const desk = page.getByRole('region', { name: 'Your calls' });
-  await expect(desk).toBeVisible({ timeout: 30_000 });
+  await expect(desk).toBeVisible(FIRST_PICTURE);
   await allInReach(page, 'the match runs');
   await page.keyboard.press('Space');
   const [hit, carry] = [/^Hitting the opponent/, /^Too many pieces/].map((name) =>
@@ -161,7 +160,7 @@ test('very large text and no colours: the referee sees every button, and what is
   await expect(desk.getByRole('status')).toContainText('Blue did not do that just now.');
   await allInReach(page, 'a wrong call');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect(pauseMenu(page)).toBeVisible();
   await allInReach(page, 'the pause');
 });
 
@@ -235,23 +234,21 @@ test('a solo match speaks its points, its last seconds and what is in the hand',
 }) => {
   const say = await makeUp(page);
   await visitWith(page, { settings: { quality: 'fast', modeId: 'solo-match' } });
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  const display = page.getByLabel('Match display');
-  await expect(display).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
   const own = side('blue', trees(1)).score;
   await say({
     status: { phase: 'running', countdown: 0, elapsed: 60, remaining: 120, scores: { blue: own } },
   });
-  await expect(page.getByRole('timer')).toHaveText('2:00');
+  await expect(clock(page)).toHaveText('2:00');
   const moment = (kind: Moment['kind'], points: number): Moment => ({
     ...{ kind, points, team: 'blue', rule: null, at: null, pieces: [], time: 60, since: 60 },
   });
-  const spoken = display.locator('.only-spoken[role="status"]');
+  const spoken = display(page).locator('.only-spoken[role="status"]');
   await say({ moments: [moment('gain', 50)] });
   await expect(spoken).toHaveText(`+50. You have ${own.total}.`);
   await say({ moments: [moment('last-seconds', 0)] });
   await expect(spoken).toHaveText(`30 seconds left. You have ${own.total}.`);
-  await expect(display.locator('.counter').first()).toMatchAriaSnapshot(
+  await expect(display(page).locator('.counter').first()).toMatchAriaSnapshot(
     `- paragraph: Carrying 0 of 3`,
   );
 });

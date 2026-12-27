@@ -4,6 +4,7 @@ import { ROBOTS } from '../../src/robots';
 import { event, matchResult, robotStatus } from '../../src/ui/logic/testing';
 import { makeUp, type Say } from './made-up';
 import {
+  chooseMode,
   clock,
   display,
   FIRST_PICTURE,
@@ -23,7 +24,7 @@ for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
   test(`${title} starts, runs, and ends with a result @everywhere`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('group', { name: 'What to do' }).getByText('Train').click();
-    await page.getByRole('group', { name: 'Mode' }).getByText(title).click();
+    await chooseMode(page, title);
     await startButton(page).click();
     await expect(clock(page)).toBeVisible(FIRST_PICTURE);
     const full = await clock(page).textContent();
