@@ -9,8 +9,7 @@
 import type { TreeValue } from '../../spec/rules';
 import { RULES } from '../../spec/rules';
 import type { Driven, Explanation, StarTargets } from '../drill';
-import data from '../measured-drills.json' with { type: 'json' };
-import type { Measured } from '../star-targets';
+import { runsOf } from '../star-targets';
 import type { Choice, Situation } from './situation';
 
 /** How many of its runs the learner has to do this well in. */
@@ -36,15 +35,10 @@ function forTreeValue(points: number, choice: Choice, treeValue: TreeValue): num
 export const surely = (runs: readonly (number | null)[]): number =>
   runs.map((run) => run ?? -Infinity).sort((a, b) => b - a)[Math.ceil(SURELY * runs.length) - 1]!;
 
-export function worthOf(
-  situation: Situation,
-  choice: Choice,
-  { robotId, pace, treeValue = 140 }: Driven,
-): number {
-  const measured = (data as Readonly<Record<string, Measured>>)[courseOf(situation.id, choice.id)];
+export function worthOf(situation: Situation, choice: Choice, driven: Driven): number {
   // Worth nothing until it is measured, or the first runs of a new choice could not be played.
-  const runs = measured?.[robotId]?.[pace].learner ?? [0];
-  return forTreeValue(choice.points ?? surely(runs), choice, treeValue);
+  const runs = runsOf(courseOf(situation.id, choice.id), driven)?.learner ?? [0];
+  return forTreeValue(choice.points ?? surely(runs), choice, driven.treeValue ?? 140);
 }
 
 /** Three stars for as much as the best choice brings, two for the second best, one for anything won. */

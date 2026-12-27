@@ -202,7 +202,7 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 
 **What it does next.** `plan.ts` lists what it could do: take a piece, set down what it holds, or carry a loose piece away. `errands.ts` finds the places on the field for it, and `ways.ts` searches the way. One number compares them all, in seconds: the drive, what may go wrong on the way, and how much less a thing brings than the best one.
 
-**When nothing works.** The longer it has no success, the more trouble it accepts: a way through loose pieces is better than no way. When it cannot turn any more, or has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last one it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points.
+**When nothing works.** The longer it has no success, the more trouble it accepts: a way through loose pieces is better than no way. When it cannot turn any more, or has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last one it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points. When it has not moved for 5 seconds, it tells the match why: a rescue comes, it is stuck, or it has finished. The display says that in one line, but a hint for the player's own robot comes first.
 
 **The end of the match.** A piece in the hand costs 50 points when the time is over. So it takes only what it can also deliver in time. When there is no time left for a second try, a load that it cannot set down goes back into the nursery. With nothing left to do the bot drives back to its start.
 
@@ -396,7 +396,7 @@ Five matches against five other teams, as on the day of the finals. The matches 
 
 **Stopping is allowed.** The browser keeps the tournament after every match. A match that was left does not count and begins again with other pieces, and the page says how often that happened. When two tabs play the same match, only the first result counts.
 
-**Between two matches** the page shows the table, the other two matches of this round, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most.
+**Between two matches** the page shows the table, the other two matches of this round, the robot of the next opponent, and one piece of advice. It is about the rule that has cost most points so far. When all its penalties together cost less than a tree, it is one more tree: a team that lost by 440 points learns nothing from 20 points at the wall. After the last match the page shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what the advice says.
 
 ## Sound
 

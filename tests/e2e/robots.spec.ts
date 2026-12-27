@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { ROBOTS as ALL } from '../../src/robots';
 import { drawRarely } from './draw-rarely';
 import { tabTo } from './keyboard';
 import { matchBegins, pauseMenu } from './pages';
@@ -60,8 +61,11 @@ test('a drag turns the picture and keeps the robot; plate and arrow keys change 
   // The focus is still on the button that was clicked.
   await page.keyboard.press('ArrowRight');
   await expect(chosen(page, 'Roller Tube')).toBeChecked();
-  await page.keyboard.press('ArrowRight');
-  await expect(chosen(page, 'Class Bot Plus')).toBeChecked();
+  // After the last one the first comes again.
+  for (const { name } of [...ALL.slice(ROBOTS.length), ALL[0]!]) {
+    await page.keyboard.press('ArrowRight');
+    await expect(chosen(page, name)).toBeChecked();
+  }
   await page.locator('.picker label', { hasText: 'Tree Lifter' }).click();
   // The focus goes along with the arrows, or Space would switch back.
   await page.keyboard.press('ArrowRight');
