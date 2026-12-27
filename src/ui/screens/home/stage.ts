@@ -1,6 +1,7 @@
 /** The picture beside the panel: the chosen robot, the plate to choose another, and a hint. */
 import type { RobotDefinition } from '../../../robots/types';
 import { walk } from '../../logic/walk';
+import { button } from '../../parts/button';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import { robotCards } from '../../parts/robot-choice';
@@ -18,11 +19,8 @@ export function createStage(robots: readonly RobotDefinition[], choose: (robotId
     if (onCards) cards.cards[at]!.querySelector('input')!.focus();
     spoken.textContent = `${next.name}, ${at + 1} of ${robots.length}`;
   };
-  const arrow = (side: 'left' | 'right', label: string, by: 1 | -1): HTMLElement => {
-    const button = el('button', { type: 'button', 'aria-label': label }, icon(side));
-    button.addEventListener('click', () => step(by));
-    return button;
-  };
+  const arrow = (side: 'left' | 'right', label: string, by: 1 | -1): HTMLElement =>
+    button({ 'aria-label': label }, () => step(by), icon(side));
   const plate = el(
     'div',
     { class: 'plate picker' },

@@ -321,10 +321,11 @@ export class MatchRoom {
 
   private speedHelp({ remaining }: SessionStatus, isLate: boolean): SpeedHelp | null {
     const { fps, quality } = this.view.stats();
-    // A match that runs slower than its clock feels like a slow picture, and the same helps.
+    // A match that runs late is slow as well, however quick the picture is.
     const rate = isLate ? 0 : fps;
     if (!this.speed.update(rate, remaining, performance.now())) return null;
     if (this.house.stage.withoutCard) return 'no-card';
+    if (isLate) return 'slow-motion';
     return quality === 'fast' ? 'slow-at-lowest' : 'slow';
   }
 

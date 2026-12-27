@@ -49,7 +49,10 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - While you judge a match, the Tab key stays on the page, and in the break it stays in the menu.
 - After a match of two friends your results say "Blue 230" and "Red 340".
 - A screen reader hears your points and the last 30 seconds in a solo match, and how many pieces you carry.
+- On a slow computer a match keeps up better with its clock. When it still runs in slow motion, the display says so. The clock slows down too, so you lose no time.
+- After you leave the strategy lab, its memory is free again.
 - When a chain is off, the display says which way the robot turns and which way to steer.
+- When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
 - Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
 - Simpler sentences in many places, and places for trees that you can see on the scoreboard while they are empty.
 

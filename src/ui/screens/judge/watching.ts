@@ -6,6 +6,7 @@ import { RULES } from '../../../spec/rules';
 import { judgeKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
+import { button, withoutFocus } from '../../parts/button';
 import { el, liveText, onChange } from '../../parts/dom';
 import { icon, type IconName } from '../../parts/icons';
 import type { JudgeActions, JudgeState } from '../../types';
@@ -94,14 +95,8 @@ export function createWatching(judge: () => JudgeActions) {
       el('time', {}, clockAt(time, seconds)),
     ];
     if (!violation) return el('li', { class: `judged-row judged-${team}` }, ...words);
-    const button = el(
-      'button',
-      { type: 'button', class: `judged-row judged-${team}`, title: 'Watch it again' },
-      ...words,
-    );
-    button.addEventListener('mousedown', (event) => event.preventDefault());
-    button.addEventListener('click', () => judge().watch(violation));
-    return el('li', {}, button);
+    const look = { class: `judged-row judged-${team}`, title: 'Watch it again' };
+    return el('li', {}, withoutFocus(button(look, () => judge().watch(violation), ...words)));
   };
   let calls: readonly Call[] = [];
   const setJudgement = onChange((judgement: Judgement) => {

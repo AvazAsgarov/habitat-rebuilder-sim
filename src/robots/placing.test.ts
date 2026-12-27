@@ -10,6 +10,7 @@ import {
   partTransforms,
   posePositions,
   toolPointIn,
+  turnsAbout,
 } from './placing';
 
 /** The robots with the four-bar lift. */
@@ -35,6 +36,16 @@ test.each(lifting)('both bars of $name stay parallel and its hand level in every
     lower!.rotation.forEach((value, i) => expect(value).toBeCloseTo(upper!.rotation[i]!, 9));
     expect(headingOf(hand!.rotation)).toBeCloseTo(0, 9);
   }
+});
+
+test.each(ROBOTS)('$name turns about its grip wheels, wherever they are', (robot) => {
+  const front = robot.wheels.find(({ id }) => id === 'wheel-front-left')!.at[0];
+  expect(turnsAbout(robot)).toBeCloseTo(front, 9);
+  const swapped = robot.wheels.map((wheel) => ({
+    ...wheel,
+    type: wheel.type === 'grip' ? ('omni' as const) : ('grip' as const),
+  }));
+  expect(turnsAbout({ ...robot, wheels: swapped })).toBeCloseTo(-front, 9);
 });
 
 test('the lift angle puts the lowest point of the hand at the height it was made for', () => {

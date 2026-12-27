@@ -179,8 +179,9 @@ describe('the strategy lab', () => {
     actions.lab.watch('blocks-first', 90);
     const lab = worker;
     actions.start('solo-match');
-    lab.onmessage({ data: LAB_REVIEW });
-    expect(ui.openReplay).not.toHaveBeenCalled();
+    // Its answer may be on the way already, and nobody listens any more.
+    expect(lab.onmessage).toBeNull();
+    expect(lab.terminate).toHaveBeenCalledOnce();
   });
 });
 
@@ -413,22 +414,20 @@ test('a field that comes too late belongs to nobody', () => {
   expect(ui.openJudge).toHaveBeenCalledOnce();
 });
 
-test('the next input goes out with the picture, or at once while the physics is behind', () => {
+test('the next input goes out with the picture, once the last one is answered', () => {
   const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
-  const answer = (isBehind: boolean) => update({}, { isBehind, isSlow: false });
   startMatch();
   picture();
   picture();
   expect(inputs()).toBe(1);
-  answer(false);
+  update();
   expect(inputs()).toBe(1);
   picture();
   expect(inputs()).toBe(2);
-  answer(true);
-  expect(inputs()).toBe(3);
   actions.pause();
-  answer(true);
-  expect(inputs()).toBe(3);
+  update();
+  picture();
+  expect(inputs()).toBe(2);
 });
 
 describe('the sound', () => {

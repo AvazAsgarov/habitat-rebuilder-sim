@@ -17,7 +17,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Blue or red | One player can take either side in every mode |
 | Two players on one keyboard | Against each other, with half of the picture each, or one robot together: one drives, the other one has the arm and the claw. A keyboard check before the first match. Played to the end by a script, not yet by two people |
 | Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. A close-up camera shows the spot where things touched. Going back works in free practice and in the solo match. Reviewed by someone who did not build it |
-| How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Two more help a robot that hangs on a fallen cone or that other pieces hold. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
+| How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Three more help a robot that hangs on a fallen cone, that other pieces hold, or that has fallen over. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass, and every run begins with the full load in the claw |
 | Drill: Last 30 seconds | Eight prepared situations and new ones from a seed. The result shows what every choice brings with this robot, and why the best one is the best |
 | Tournament | Five matches against five teams that get stronger, and one table. The browser keeps it after every match, and two tabs count nothing twice. The results of the other teams come from [matches that our bots really played](design/simulator-design.md#tournament). A script played two tournaments to their end in a browser, alone and as a crew, most of the matches cut short. No person has done it yet |
@@ -104,7 +104,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - It knows three plans, and a bot drives them. Nobody can try a plan of their own there, and nobody has checked yet whether the best plan of the bot is also the best plan of a student.
 - The page is sure only after six matches with each plan. Our quiet notebook had one after 42 seconds and three after 44. When other programs kept it busy, three took about two minutes. Whoever has a slow computer has to press "More matches", perhaps several times. We have not tried one.
 - On a notebook that other programs keep busy, the page stuttered for the first ten seconds of a comparison, while nine matches began at once. After that, and on a quiet notebook all the time, it kept about 60 pictures a second.
-- Only one match with each plan can be watched, and only until the next comparison begins.
+- Only one match with each plan can be watched, and only until the next comparison begins, or until you leave the page or start a match.
 
 **In the measurements**
 
@@ -127,7 +127,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **On other computers**
 
 - On a slow computer the field still takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click. On every computer the first 3D page after the browser was started holds the menu up once, for about a quarter of a second.
-- Tried in Chrome, Edge, Firefox and Safari's engine on GitHub's machines; on a real laptop so far only in Chrome on Windows. Nobody has tried a slower laptop yet.
+- Tried in Chrome, Edge, Firefox and Safari's engine on GitHub's machines; on a real laptop so far only in Chrome on Windows. Nobody has tried a slower laptop yet. When we made ours four times as slow, the clock of a match against Champion ran at 70 to 92 % of its speed, and alone at 89 %. The display then says that the match runs in slow motion. [What we measured](design/physics-notes.md#a-slow-computer).
 - Safari deletes what a page has stored when you do not touch that page for seven days of browsing. Then your results are gone.
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
 - Phones and tablets cannot play yet: there are no touch controls. They get a page that says so, with the film and a button that copies the link. When you press a key on a tablet with a keyboard, the game starts.

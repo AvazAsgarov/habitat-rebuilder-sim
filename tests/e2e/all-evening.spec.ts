@@ -4,6 +4,7 @@
  * Nobody looks at the pictures, so nothing is drawn: without a graphics card that took three minutes.
  */
 import type { Page } from '@playwright/test';
+import { makeUpMatches, openLab } from './made-up-lab';
 import { clock, FIRST_PICTURE, pauseMenu, playMode, replayPage, resultPage } from './pages';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
@@ -70,7 +71,19 @@ async function pause(page: Page): Promise<void> {
   await expect(pauseMenu(page)).toBeVisible();
 }
 
-/** A match, its replay and its result, a drill twice and another robot: an evening, only shorter. */
+/** Every worker of the lab has a physics engine of its own, and three of them stay for watching. */
+async function visitLab(page: Page): Promise<void> {
+  const workers = (): number =>
+    page.workers().filter((worker) => worker.url().includes('/lab-worker')).length;
+  await openLab(page);
+  await press(page, /^(Compare|More matches)$/);
+  await expect(page.getByRole('button', { name: /^Watch tree by tree/ })).toBeVisible();
+  expect(workers()).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect.poll(workers).toBe(0);
+}
+
+/** A match, its replay and its result, a drill twice, the lab and another robot: an evening, only shorter. */
 async function round(page: Page): Promise<void> {
   await start(page, 'Play', 'Full match');
   // Before the clock runs there is nothing to see again.
@@ -89,6 +102,7 @@ async function round(page: Page): Promise<void> {
   await expect(pauseMenu(page)).toBeHidden();
   await pause(page);
   await press(page, /^Leave/);
+  await visitLab(page);
   await press(page, 'Next robot');
   await press(page, 'Previous robot');
 }
@@ -97,6 +111,7 @@ test('round after round the page holds no more than before', async ({ page }) =>
   // It takes almost three minutes on GitHub, and some machines there are half as fast.
   test.slow();
   await watchCard(page);
+  await makeUpMatches(page);
   await visitWith(page, { settings: { quality: 'fast', volume: 0 } });
   // Much is made once and kept: robots that were drawn, programs, words of the menus.
   await round(page);

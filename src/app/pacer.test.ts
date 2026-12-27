@@ -24,8 +24,8 @@ test('runs late instead of jumping after a long gap', () => {
 });
 
 /**
- * Plays for some seconds on a computer that needs `stepMs` for one step. The page sends an input for
- * every picture, or at once while the pacer is behind, but only when the last one is answered.
+ * Plays for some seconds on a computer that needs `stepMs` for one step. An input comes with every
+ * picture. While the pacer is behind, the worker goes on at once.
  */
 function playOn(stepMs: number, seconds = 20) {
   const PICTURE = 1000 / 60;
@@ -37,7 +37,8 @@ function playOn(stepMs: number, seconds = 20) {
     pacer.took(due, due * stepMs);
     steps += due;
     updates += 1;
-    const next = pacer.isBehind ? now + work : Math.ceil((now + work) / PICTURE) * PICTURE;
+    const done = now + work;
+    const next = pacer.isBehind(done) ? done : Math.ceil(done / PICTURE) * PICTURE;
     if (updates > 30) longest = Math.max(longest, next - now);
     if (pacer.isSlow) slowFor += next - now;
     now = next;
