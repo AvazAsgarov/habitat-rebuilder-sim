@@ -1,5 +1,5 @@
 /** Everything the referee says during one match: the scores, the penalties and what is worth showing. */
-import { Referee, type RefereeMemory } from '../rules';
+import { Referee, type Building, type RefereeMemory } from '../rules';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { PieceState, WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
@@ -119,6 +119,14 @@ export class Scoreboard {
 
   loose(state: WorldState, team: Team): number {
     return this.referee.loosePieces(state, team).length;
+  }
+
+  building(state: WorldState, team: Team): Building {
+    return this.referee.building(state, team);
+  }
+
+  isHandShut(state: WorldState, team: Team): boolean {
+    return this.referee.isHandShut(state, team);
   }
 
   private show(

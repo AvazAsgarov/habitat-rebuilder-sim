@@ -98,9 +98,7 @@ describe('a robot that carries one piece', () => {
     expect(steps).toHaveLength(4);
     expect(steps!.at(-1)).toBe(value);
     expect([...steps!].sort((a, b) => a - b)).toEqual(steps);
-    expect(because).toMatch(
-      /^First! The rival had 0 of 3 pieces\. Your longest step: .+, \d+\.\d s\.$/,
-    );
+    expect(because).toMatch(/^First! The rival had 0 of 4\. Your longest step: .+, \d+\.\d s\.$/);
     expect(rush.done).toBe(4);
   });
 
@@ -234,7 +232,7 @@ describe('the rival', () => {
     rush.show(shown);
     expect(rush.judge.outcome).toEqual({
       value: null,
-      because: 'The rival was first. You had 2 of 3 pieces.',
+      because: 'The rival was first. You had 2 of 4: the third piece was missing.',
     });
     expect(rush.judge.status).toMatchObject({ value: null, rival: { done: 4 } });
   });
@@ -288,9 +286,12 @@ describe('what ends a run', () => {
   });
 
   test('the end of the time, with what there is', () => {
-    expect(new Rush().judge.finish()).toEqual({ value: null, because: 'You had 0 of 3 pieces.' });
+    expect(new Rush().judge.finish()).toEqual({
+      value: null,
+      because: 'You had 0 of 4: the first piece was missing.',
+    });
     const rush = new Rush('tree-lifter').show(carry('blue', NURSERY.blue, 'bbc'));
-    expect(rush.judge.finish().because).toBe('You had all 3 pieces, but not at home.');
+    expect(rush.judge.finish().because).toBe('You had 3 of 4: the way home was missing.');
     expect(rush.judge.finish()).toBe(rush.judge.outcome);
   });
 });

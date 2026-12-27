@@ -34,6 +34,9 @@ export interface Situation {
   readonly scene: Scene;
   /** The best one first. Leaving everything as it is changes nothing and is not among them. */
   readonly choices: readonly [Choice, Choice, ...Choice[]];
-  /** Why the first one is the best, in one sentence. */
+  /**
+   * Why the first one is the best, in one sentence. It counts like the choices: what each one brings,
+   * against leaving everything as it is.
+   */
   readonly why: string;
 }

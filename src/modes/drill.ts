@@ -12,6 +12,8 @@ import type { Moment, Scores, SessionOptions } from './types';
 export interface Measure {
   /** Two or three words, such as "Smallest room". */
   readonly label: string;
+  /** Where to look for it, when the label alone does not say so. For whoever has no best run yet. */
+  readonly place?: string;
   readonly unit: 'mm' | 's' | 'points';
   readonly better: Better;
 }

@@ -91,7 +91,8 @@ export const bestRun = (change: Partial<BestRun> = {}): BestRun => ({
 /** It stands in front of the bumper with an open, empty hand, and nothing holds it. */
 export const robotStatus = (change: Partial<RobotStatus> = {}): RobotStatus => ({
   ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9] },
-  ...{ gripClosed: false, isHandOpening: false, carrying: 0, cones: 0, loose: 0 },
+  ...{ gripClosed: false, isHandOpening: false, isHandShut: false, carrying: 0, cones: 0 },
+  ...{ loose: 0, building: { blocks: 0, ready: 0, strays: [] } },
   ...{ hasFallen: false, isStuckOnBumper: false, isHandAtBumper: false, isHandInContainer: false },
   ...{ wayOffCone: null, wayFree: null, isKeepingFree: false },
   ...{ rescueIn: null, isRescueAsked: false, isRescueFree: false },

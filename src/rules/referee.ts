@@ -2,9 +2,10 @@
 import type { WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { RuleId } from '../spec/rules';
+import { buildingOf, type Building } from './building';
 import { ruleEvent } from './event';
 import { judgeState } from './final-state';
-import { heldBy } from './hands';
+import { heldBy, isShut } from './hands';
 import { keptBy, looseOn } from './places';
 import { startMemory, watchRobot, type PlayMemory } from './play';
 import { follow, noEncounter, type Encounter } from './play/encounter';
@@ -131,6 +132,14 @@ export class Referee {
 
   loosePieces(state: WorldState, team: Team): number[] {
     return looseOn(this.view(state), team, this.given(team));
+  }
+
+  building(state: WorldState, team: Team): Building {
+    return buildingOf(this.view(state), team, this.loosePieces(state, team));
+  }
+
+  isHandShut(state: WorldState, team: Team): boolean {
+    return isShut(this.view(state), team);
   }
 
   private given(team: Team): readonly number[] {

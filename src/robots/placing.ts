@@ -97,3 +97,28 @@ export function landingPoint(robot: RobotDefinition): Vec3 {
   const [x, , z] = toolPointIn(robot, 'pickup-block');
   return [x, 0, z];
 }
+
+/**
+ * Radius of an open hand, such as a tube, around its tool point. 0 for a claw, whose hand has
+ * nothing that low.
+ */
+export function mouthRadius({ parts, gripper }: RobotDefinition): number {
+  const hand = parts.find(({ id }) => id === gripper.part)!;
+  let radius = 0;
+  for (const { shape, at, rotation } of hand.colliders) {
+    if (shape.type !== 'box') continue;
+    const [x, y] = [shape.size[0] / 2, shape.size[1] / 2];
+    for (const corner of [
+      [x, -y, 0],
+      [-x, -y, 0],
+    ] as const) {
+      const turned = rotation ? rotate(rotation, corner) : corner;
+      const [dx, dy, dz] = sub(
+        [at[0] + turned[0], at[1] + turned[1], at[2] + turned[2]],
+        gripper.toolPoint,
+      );
+      if (Math.abs(dy) < 0.015) radius = Math.max(radius, Math.hypot(dx, dz));
+    }
+  }
+  return radius;
+}

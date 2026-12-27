@@ -6,6 +6,14 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **Better**
 
+- The first three steps of the learning path lead you by the hand. Each step first says what it wants, also where there is no countdown. Then it names one move at a time, with its keys: to the first piece over the bumper, to the first block in a container, and to the first tree. It looks at what stands in the container and what is in the hand, and it knows the building order of each robot.
+- Whoever crosses the bumper with an empty hand reads what is missing: "Now with a piece."
+- A hand that closes on nothing says so: "Missed. Put the ring on the block." The display also says when the hand was still too high, and when a piece fell out of it.
+- A piece that lies loose on your own side has a line of its own. It costs 50, and pieces near the wheels like to ride along over the bumper.
+- A screen reader first hears what has just happened, such as points or what going back costs, and the next move after that. Before, the next move could push such news away.
+- The last 30 seconds say what the task is: "Decide what brings most." Its result counts in one way. Before, the sentence below the points named prices, and the list gains.
+- The nursery rush counts the same four steps on the board and in the result: "You had 2 of 4: the third piece was missing."
+- Precision says where the smallest room is measured: "to a wall or the other tree".
 - On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
 - You see the field as soon as you see the menu. Until the 3D view is there, a still picture of it stands there, and nothing jumps when your robot appears.
 - On a slow computer the menu answers a click much sooner while the field is still being built.
@@ -42,6 +50,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - The bot takes its patience, its lanes and its distances from the automatic driver, and no longer from copies. The 120 steps of a second and the side of a team have one place each.
 - Whoever changes a size in `src/spec` or in the tables of the documents now sees a red test. Before, five wrong sizes at once went unnoticed. A second test measures the bodies of a real match: field, bumper, containers, pieces and robots.
 - You can play a new drill or a new robot before anybody has measured it. Before, the game stopped with an error, and so did the measuring itself. The place of the stars says "not measured yet".
+- A test plays the first three steps with a driver who knows only what the display says ([`newcomer.ts`](../src/modes/testing/newcomer.ts)). It found places where the line led nowhere, for example back to a fallen cone again and again.
 - A new robot passes the tests as soon as it is measured. Some of them had lists with our three robots. A new test says when an arm is too short to reach into a container.
 - [The notes for contributors](../AGENTS.md#adding-things) say step by step how to add a drill and a robot and how the numbers come back from GitHub. We followed them once, from a fresh copy of the project to a measured drill and a measured robot.
 - [The status page](status.md) has a link to a test, a table or a run for everything that it says works. It also says who has reviewed the project so far, and what they found.

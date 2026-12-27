@@ -45,7 +45,7 @@ export const SITUATIONS: readonly Situation[] = [
       },
       { id: 'hold', title: 'Hold it', plan: [{ take: 0 }] },
     ],
-    why: 'On the mat or in the claw it costs 50, and as a second block it earns 30.',
+    why: 'Off the mat it saves 50, and as a second block it earns 30 more.',
   },
   {
     id: 'missing-cone',
@@ -127,7 +127,7 @@ export const SITUATIONS: readonly Situation[] = [
         plan: [{ take: 1 }, { put: 'block', at: outer(2), on: 0 }],
       },
     ],
-    why: 'The cone goes first: a loose piece costs 50, a piece at the wall only 20.',
+    why: 'The cone goes first: off the mat it saves 50, and the block off the wall only 20.',
   },
   {
     id: 'too-close',
@@ -149,7 +149,7 @@ export const SITUATIONS: readonly Situation[] = [
         plan: [{ put: 'block', at: { container: 1, outwards: NARROW }, on: 0 }],
       },
     ],
-    why: 'As a second block it earns 30. Beside the tree there is hardly room, and a touch costs 20.',
+    why: 'Out of the claw it saves 50, and on the block it earns 30 more. A touch beside the tree costs 20.',
   },
   {
     id: 'wrong-piece',
@@ -237,6 +237,6 @@ export const SITUATIONS: readonly Situation[] = [
       },
       { id: 'mat', title: 'Set it down on the mat', plan: [{ drop: true }] },
     ],
-    why: 'In the claw it costs 50, in the nursery nothing. On the mat it is the fourth loose piece.',
+    why: 'Back in the nursery it saves 50. On the mat it is the fourth loose piece, and that costs 300.',
   },
 ];

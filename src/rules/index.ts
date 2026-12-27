@@ -1,4 +1,5 @@
 /** The referee: it watches a match, sees every penalty and counts the points. */
+export type { Building, Stray } from './building';
 export { mightDisqualify } from './event';
 export { isKeepingFree } from './places';
 export { isTouchFree } from './play/touch';
