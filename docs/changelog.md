@@ -43,7 +43,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - An AI session that did not know the project followed the README and the notes in a fresh folder. It changed two sentences, added a situation and changed the price of a rule. The notes now have what it missed: [all steps of a rule change](competition/rules.md#when-a-rule-changes), where each kind of sentence stands, and how long a measurement takes.
 - Whoever adds a situation no longer has to change three tests that counted them. Until it is measured, its tests name the command for it. The test of the penalties shows the row of the table that it cannot read.
 - `npm run measure` says how far it is, such as "12 of 468".
-- A test says when the reason of a penalty is too long for its card. In the narrowest one, in a match of two, 65 letters fit.
+- A test says when the reason of a penalty is too long for its card. With two players in a window of 960 x 400, 65 letters fit.
 
 ## 0.8.0 Tournament day, 2026-12-27
 

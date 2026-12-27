@@ -109,7 +109,7 @@ Whoever follows one key through the code has seen the middle of it. `src/main.ts
 
 - **A driver** (bot, gamepad, code): anything that returns a `RobotCommand`.
 - **A rule change:** the number in `src/spec`, the text in `docs/competition`, the test in `src/rules`, and what was measured with the old rule. [Step by step](docs/competition/rules.md#when-a-rule-changes).
-- **A sentence:** search for its words first, because a test or a document may repeat them. What is said about one thing stands beside it: a penalty in `src/spec/rules.ts`, an open question in `src/spec/readings.ts`, a mode in its `index.ts`, a situation in `situations.ts`, a robot in `src/robots`. All other words are in `src/ui`: whole sentences mostly in `logic`, titles and buttons in `parts` and `screens`.
+- **A sentence:** search for its words first, because a test or a document may repeat them. What is said about one thing stands beside it: a penalty in `src/spec/rules.ts`, an open question in `src/spec/readings.ts`, a robot in `src/robots`, a mode in its `index.ts`, a step of the learning path in `src/progress/path.ts`, a rival in `src/modes/tournament/rivals.ts`. What a drill says is beside its judge, mostly in `words.ts`, and in `foul.ts` and `out-of-play.ts` in `src/modes`. Nearly all other words are in `src/ui`: whole sentences mostly in `logic`, titles and buttons in `parts` and `screens`.
 
 ### A new drill
 
