@@ -1,3 +1,4 @@
+/** What is left of a match when it is over. */
 import type { Pace } from '../control/types';
 import type { RuleEvent } from '../rules/types';
 import type { Damage } from '../sim/types';
@@ -12,7 +13,6 @@ interface Extras {
   readonly work?: ReadonlyMap<Team, Work>;
 }
 
-/** What is left of a match when it is over. */
 export function makeResult(
   options: SessionOptions & { readonly pace: Pace },
   { seconds, rewinds }: Pick<MatchResult, 'seconds' | 'rewinds'>,

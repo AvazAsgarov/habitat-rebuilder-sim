@@ -1,3 +1,4 @@
+/** Notices a robot that backs off while its hand is still down in a container, which holds it. */
 import type { BodyRef, RobotState, WorldState } from '../../sim/types';
 import { handTouches } from './touching';
 
@@ -17,7 +18,6 @@ export interface ContainerMemory {
 
 const NOTHING: ContainerMemory = { from: null, seconds: 0, apart: 0, needsHelp: false };
 
-/** Notices a robot that backs off while its hand is still down in a container, which holds it. */
 export class ContainerWatch {
   private memory = NOTHING;
 

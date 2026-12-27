@@ -1,3 +1,4 @@
+/** What the referee counts becomes an entry: which rule, who, when, where and which pieces. */
 import type { Vec3 } from '../shared/math';
 import type { Team } from '../spec/field';
 import { RULES, type RuleId } from '../spec/rules';

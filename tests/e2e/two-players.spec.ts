@@ -1,3 +1,4 @@
+/** Two people at one keyboard: their page, the check of the keys, the two halves and the result. */
 import type { Page } from '@playwright/test';
 import type { MatchResult } from '../../src/modes/types';
 import type { Settings } from '../../src/progress/types';

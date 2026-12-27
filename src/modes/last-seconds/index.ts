@@ -14,7 +14,6 @@ export const lastSeconds: ModeDefinition = {
   title: 'Last 30 seconds',
   group: 'train',
   summary: 'What is worth doing now?',
-  teaches: 'Deciding what to do with the last half minute',
   seconds: SECONDS,
   drill: {
     measure: { label: 'Points won', unit: 'points', better: 'higher' },

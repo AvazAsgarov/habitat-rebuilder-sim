@@ -1,3 +1,4 @@
+/** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
 import type { Pace, PlayerInput } from '../control/types';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
 import { isKeepingFree, isTouchFree } from '../rules';
@@ -63,7 +64,6 @@ interface SessionMemory {
   readonly rescues: RescueMemory;
 }
 
-/** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
 export class Session {
   /** Every picture so far, with what the display showed at that moment. */
   readonly recording: Recorder<SessionStatus>;
@@ -218,6 +218,7 @@ export class Session {
     for (const player of this.seats.players.values()) player.forgetPresses();
   }
 
+  /** How it stands, and everything new since the last call: news and result are told only once. */
   update(): SessionUpdate {
     const { result } = this;
     this.result = null;

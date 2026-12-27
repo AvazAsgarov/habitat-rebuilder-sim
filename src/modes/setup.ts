@@ -1,3 +1,4 @@
+/** What stands on the field when a match begins, for one robot and for two. */
 import { createRandom } from '../shared/random';
 import { fillNursery } from '../sim';
 import type { RobotStart, WorldSetup } from '../sim/types';

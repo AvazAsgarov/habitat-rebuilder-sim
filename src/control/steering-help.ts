@@ -1,3 +1,4 @@
+/** A gentle turn to the nearest quarter turn when the robot almost points there, otherwise 0. */
 import { clamp, headingOf, wrapAngle, type Quat } from '../shared/math';
 import { degrees } from '../spec/units';
 
@@ -11,7 +12,6 @@ const STRENGTH = 2;
 
 const QUARTER = Math.PI / 2;
 
-/** A gentle turn to the nearest quarter turn when the robot almost points there, otherwise 0. */
 export function steeringHelp(rotation: Quat): number {
   const heading = headingOf(rotation);
   const error = wrapAngle(Math.round(heading / QUARTER) * QUARTER - heading);

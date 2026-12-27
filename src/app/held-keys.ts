@@ -1,11 +1,11 @@
-import type { KeyMap } from '../control';
-import type { Action } from '../control/types';
-import type { Hands } from './protocol';
-
 /**
  * Remembers which actions are held. Two keys can stand for the same action (W and the up arrow), so
  * it counts keys, not actions.
  */
+import type { KeyMap } from '../control';
+import type { Action } from '../control/types';
+import type { Hands } from './protocol';
+
 export class HeldKeys {
   private readonly down = new Set<string>();
   private pressed = new Set<Action>();

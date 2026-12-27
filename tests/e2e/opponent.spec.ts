@@ -1,3 +1,4 @@
+/** A match against a bot, with the real physics. What the display says in it: two-teams.spec.ts. */
 import type { Locator, Page } from '@playwright/test';
 import { ROBOTS } from '../../src/robots';
 import { drawRarely } from './draw-rarely';
