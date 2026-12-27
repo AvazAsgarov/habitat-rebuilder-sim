@@ -92,6 +92,24 @@ export function graspedBy(view: StateView, team: Team): Set<number> {
   return grasped;
 }
 
+/** So close to its closed place, in metres, a finger has met no piece. */
+const SHUT = 0.004;
+
+/**
+ * The hand has closed, and nothing is in it. A piece beside it can keep one finger open for as long as
+ * the hand is down. Rollers close all the way with a piece above them, so this looks for one, too.
+ */
+export function isShut(view: StateView, team: Team): boolean {
+  const robot = view.state.robots.find((candidate) => candidate.team === team);
+  if (!robot?.gripClosed) return false;
+  const { joints, closed } = getRobot(robot.robotId).gripper;
+  const hasMet = joints.some((id) => {
+    const { position = Infinity, speed = 0 } = robot.joints[id] ?? {};
+    return position < closed + SHUT && Math.abs(speed) < STILL;
+  });
+  return hasMet && graspedBy(view, team).size === 0;
+}
+
 /** Pieces that the robot carries and that nothing else carries. */
 export const heldBy = (view: StateView, team: Team): Set<number> =>
   new Set([...graspedBy(view, team)].filter((id) => !isPutDown(view, id)));

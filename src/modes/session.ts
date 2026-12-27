@@ -458,6 +458,7 @@ export class Session {
       toolPoint,
       gripClosed,
       isHandOpening: isOpening(state, team),
+      isHandShut: board.isHandShut(state, team),
       carrying: held.length,
       cones: held.filter(({ kind }) => kind === 'cone').length,
       rescueIn,
@@ -471,6 +472,7 @@ export class Session {
       isRescueFree: isTouchFree(robot),
       isKeepingFree: this.judge !== null || isKeepingFree(robot),
       loose: board.loose(state, team),
+      building: board.building(state, team),
     };
   }
 }
