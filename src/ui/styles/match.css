@@ -241,9 +241,50 @@
   width: 19rem;
   /* The scoreboard is taller than the plate above the card. */
   margin-top: 0.75rem;
+  --card: 28rem;
+}
+
+/*
+ * A card is low and wide, so that robots and containers stay in view below it. From above the camera
+ * leaves only the column free.
+ */
+.match:not(.is-from-above) .card-column .cards {
+  width: var(--card);
+  margin-left: calc(100% - var(--card));
+}
+
+.card-column .card-words {
+  padding-block: 0.3rem;
+}
+
+/* All that follows the title runs on like one text. */
+.card-column .card-words > p {
+  display: inline;
+  margin: 0 0.35rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The key makes its line no higher, and the link can be hit above and below its own. */
+.card-column :is(.card-again .key, .page-link) {
+  margin-block: -0.3rem;
+}
+
+.card-column .page-link {
+  display: inline-flex;
+}
+
+/* A wide card has room for the link beside the title. */
+@container page (width > 71rem) {
+  .match:not(.is-from-above) .card-column .page-link {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.8rem;
+  }
 }
 
 .card {
+  position: relative;
   display: grid;
   grid-template-columns: 5.25rem 1fr;
   overflow: hidden;
@@ -343,7 +384,7 @@
 }
 
 /* Where the field needs the whole width, a card is one line in the place of the hint. */
-.hint-place:has(.card) .message {
+.hint-place:has(.card, .bot-line) .message {
   visibility: hidden;
 }
 
@@ -436,8 +477,8 @@
   white-space: normal;
 }
 
-.has-news-beside ~ .speed-line {
-  top: 14rem;
+.has-news-beside:not([hidden]) ~ .speed-line {
+  inset: auto 1rem 4.75rem auto;
 }
 
 .has-news-beside .hint-place {
@@ -558,10 +599,6 @@
     font-size: 0.8125rem;
   }
 
-  .match.has-news-beside:not([hidden]):has(.rewinds:not([hidden])) ~ .speed-line {
-    margin-top: 1.75rem;
-  }
-
   .counters .counter {
     grid-template-columns: 7rem 3.6rem;
     gap: 0.35rem;
@@ -578,16 +615,37 @@
   }
 
   .card-column {
+    --card: max(15rem, 50cqw - 12.5rem);
     width: 15rem;
     font-size: 0.875rem;
+  }
+
+  /* Every penalty in one line. Even so the list needs all the room above the keys. */
+  .card-column .log {
+    width: 22rem;
+    margin-left: -7rem;
+  }
+
+  .match:has(.log:not([hidden])) .hint-place,
+  .match.has-news-beside:not([hidden]):has(.log:not([hidden])) ~ .speed-line {
+    visibility: hidden;
   }
 
   .card {
     grid-template-columns: 4.25rem 1fr;
   }
 
+  /* Then the longest title fits into one line of the narrowest card. */
+  .card-column .card {
+    grid-template-columns: 4rem 1fr;
+  }
+
+  .card-column .card-words {
+    padding-inline: 0.7rem;
+  }
+
   /* The longest card would reach the keys, and there this key has its name already. */
-  .card .card-again {
+  .card-column .card-words > .card-again {
     display: none;
   }
 

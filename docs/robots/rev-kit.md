@@ -49,7 +49,7 @@ Two HD Hex drive motors at 20:1 on 90 mm wheels, robot mass about 6 kg (estimate
 | Top speed in the simulator, reached after about 1 second | 1.43 m/s | simulated |
 | Top speed of a real robot | 1.2-1.3 m/s | estimate: chain and axles drag, and the simulator leaves that out |
 | Acceleration for a beginner | 3-4 m/s2 | estimate |
-| Turn rate in place, grip wheels in front and omni wheels behind | 5 rad/s at full power | simulated |
+| Turn rate in place, grip wheels in front and omni wheels behind | [5.2 to 5.6 rad/s](../design/physics-notes.md#how-fast-the-robots-are) at full power | simulated |
 | Speed up a 30 deg slope at 6 kg | 0.9 m/s | computed |
 | Wheel friction needed for a 30 deg slope | 0.58 | computed; the 13 mm toe needs more for a moment |
 
