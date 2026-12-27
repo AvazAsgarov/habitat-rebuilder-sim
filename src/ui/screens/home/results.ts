@@ -18,6 +18,10 @@ import type { HomeState } from './state';
 /** What fits next to the best scores without scrolling. */
 const SHOWN_AT_FIRST = 7;
 
+/** Every browser with the engine of Safari does it. Their maker stands in `navigator.vendor`. */
+const FORGETS = 'Safari deletes your results when you do not open this page for 7 days.';
+const isForgetful = (): boolean => navigator.vendor.startsWith('Apple');
+
 export function createResultList(data: UiData, clear: () => void) {
   const bests = createBests(data);
   const rows = el('tbody', {});
@@ -36,6 +40,7 @@ export function createResultList(data: UiData, clear: () => void) {
     el('h2', {}, 'Played last'),
     el('table', { class: 'matches' }, headRow('When', 'What', 'Trees', 'Penalties', 'Score'), rows),
     more,
+    isForgetful() ? el('p', { class: 'choice-note' }, FORGETS) : null,
   );
   const empty = el(
     'p',

@@ -36,9 +36,9 @@ Each layer may use only itself and the layers above it in this table. `tests/lay
 | `src/robots` | Robots as data |
 | `src/sim` | The physical world (Jolt, 120 steps per second) |
 | `src/rules` | The referee |
-| `src/control` | Keyboard actions to robot commands |
+| `src/control` | What drives a robot: keys, the bot, and the programs that help a driver |
 | `src/replay` | Records every match |
-| `src/progress` | Settings and results in the browser's storage |
+| `src/progress` | Settings, results and the learning path, in the browser's storage |
 | `src/modes` | Game modes and the match session |
 | `src/render` | The 3D picture (three.js) |
 | `src/sound` | Everything that can be heard, made in the page without sound files |
@@ -108,4 +108,4 @@ Do not install the packages again: link them in. And give every folder its own p
 
 ## Finishing a phase
 
-Work goes phase by phase; the list is in [the design](docs/design/simulator-design.md#phases), and each phase starts with a plan in [docs/plans](docs/plans). A phase is finished when all checks pass, someone has played it in a browser with every robot, the status page, [the changelog](docs/changelog.md), README.md and the other documents match the code, the site is updated and a release is published. [CONTRIBUTING.md](.github/CONTRIBUTING.md#from-an-issue-to-a-release) has the steps.
+Work goes [phase by phase](docs/design/simulator-design.md#phases), and each phase starts with a plan in [docs/plans](docs/plans). It is finished when its release is published. [CONTRIBUTING.md](.github/CONTRIBUTING.md#from-an-issue-to-a-release) has the steps for that.
