@@ -72,11 +72,23 @@ describe('the look at one robot', () => {
       [0.4, 0.1, -0.9],
     ];
     const before = project(watch(here), ASPECT, here);
-    // At once it is still where it was, and soon the robot is back at its place in the picture.
-    const jump = project(watch(there), ASPECT, here);
-    expect(Math.hypot(jump.x - before.x, jump.y - before.y)).toBeLessThan(0.05);
     const after = project(watch(there, 3), ASPECT, there);
     expect(after.x).toBeCloseTo(before.x, 2);
     expect(after.y).toBeCloseTo(before.y, 2);
+    // A small step moves the robot in the picture, and not the picture.
+    const near: Vec3 = [there[0] + 0.1, there[1], there[2]];
+    const still = project(watch(near), ASPECT, there);
+    expect(Math.hypot(still.x - before.x, still.y - before.y)).toBeLessThan(0.02);
+  });
+
+  test('never loses it, also at four times the speed', () => {
+    const watch = look({ team: 'blue', part: 'robot' });
+    for (let z = 1.2; z > -1.2; z -= (4 * 1.5) / 60) {
+      const at: Vec3 = [-1, 0.1, z];
+      const { x, y } = project(watch(at), ASPECT, at);
+      expect((1 + x) / 2).toBeLessThan(1 - covered.right);
+      expect((1 - y) / 2).toBeGreaterThan(0.15);
+      expect((1 - y) / 2).toBeLessThan(1 - covered.bottom - 0.1);
+    }
   });
 });

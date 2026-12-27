@@ -15,6 +15,8 @@ const PACE = { round: 1.5, up: 0.9, nearer: 0.9 } as const;
 const STANDS: SpotWalk = { right: 0, up: 0, nearer: 0 };
 /** Seconds in which the picture catches up with a robot. */
 const CALM = 0.6;
+/** So far from the middle of the picture a robot may get, in metres, also when time runs faster. */
+const ROOM = 0.25;
 const STAYS: Vec3 = [0, 0, 0];
 
 export class LookRig implements Rig {
@@ -96,9 +98,11 @@ export class LookRig implements Rig {
     };
   }
 
-  /** How far the robot is from where `extent` lies. The picture goes along calmly. */
+  /** How far the picture has gone with the robot from where `extent` lies. */
   private goWith([x, , z]: Vec3, dt: number): Vec3 {
     const [across, along] = this.withRobot;
-    return [across.update(x, dt), 0, along.update(z, dt)];
+    const [behindX, behindZ] = [x - across.update(x, dt), z - along.update(z, dt)];
+    const share = Math.min(1, ROOM / Math.hypot(behindX, behindZ));
+    return [x - share * behindX, 0, z - share * behindZ];
   }
 }
