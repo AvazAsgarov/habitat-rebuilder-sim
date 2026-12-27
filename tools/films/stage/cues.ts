@@ -5,7 +5,7 @@
 import type { Action } from '../../../src/control/types';
 import { headingOf, type Vec3 } from '../../../src/shared/math';
 import { POSTER_COLORS } from '../../../src/render/shade/palette';
-import { MATCH_SECONDS, type RuleId } from '../../../src/spec/rules';
+import { MATCH_SECONDS, RULES, type RuleId } from '../../../src/spec/rules';
 import { BUMPER, type Team } from '../../../src/spec/field';
 import { BLOCK, CONE } from '../../../src/spec/pieces';
 import { Play, type Game, type Wish } from './play';
@@ -102,11 +102,7 @@ export class Rehearsal {
   /** Does this match tell what the film wants to tell? */
   brings(wish: Wish): boolean {
     if (wish === 'late win') return (this.wonAt() ?? 0) > MATCH_SECONDS - 14;
-    if (wish === 'a hit') {
-      this.playTo(this.play.game.keys!.at(-1)![1] + 2);
-      const first = this.entries.find(({ what }) => what.startsWith('P-'));
-      return first?.what === 'P-HIT' && first.team === 'blue';
-    }
+    if ('lostThrough' in wish) return this.isLostThrough(wish.lostThrough);
     if ('together' in wish) {
       const { together } = wish;
       this.playTo(40 * together);
@@ -154,6 +150,18 @@ export class Rehearsal {
       .filter(({ what, team }) => what === 'S-TREE' && team === 'blue')
       .at(-1);
     return last && last.ahead <= 0 && this.ahead > 0 ? last.seen.time : null;
+  }
+
+  /** Plays to the end. Did one penalty decide the match, some time after a first tree? */
+  private isLostThrough(rule: RuleId): boolean {
+    while (!this.play.isOver) this.advance();
+    const own = this.entries.filter(({ team }) => team === 'blue');
+    const mistakes = own.filter(({ what }) => what.startsWith('P-'));
+    const [first] = own.filter(({ what }) => what === 'S-TREE');
+    const [mistake] = mistakes;
+    if (mistakes.length !== 1 || mistake!.what !== rule || !first) return false;
+    const isLater = mistake!.seen.time > first.seen.time;
+    return isLater && this.ahead < 0 && this.ahead >= RULES[rule].points;
   }
 
   private advance(): void {

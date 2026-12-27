@@ -4,7 +4,9 @@ import type { Team } from '../../../src/spec/field';
 import type { RuleId } from '../../../src/spec/rules';
 import type { Shot } from './camera';
 import type { Cue, Seen } from './cues';
+import type { PageName } from './pages';
 import type { Game } from './play';
+import type { Presses } from './referee';
 
 /** Pictures in a second of the film. */
 export const FPS = 60;
@@ -12,8 +14,14 @@ export const FPS = 60;
 export const USUAL = 16;
 
 export interface Take {
-  /** A match, or the robots behind the menu, each until the second in which the next one comes. */
-  readonly game: Game | { readonly show: readonly (readonly [from: number, robot: string])[] };
+  /**
+   * A match, or the robots behind the menu, each until the second in which the next one comes. Or a
+   * page of the menu, on which something happens.
+   */
+  readonly game:
+    | Game
+    | { readonly show: readonly (readonly [from: number, robot: string])[] }
+    | { readonly page: PageName };
   /** The first picture: a time in seconds, negative before the start, or something that happens. */
   readonly from: number | Cue;
   /** Length on the screen, or for a film in real time what happens at its end. */
@@ -37,6 +45,8 @@ export interface Take {
    * strip that opens a replay comes again at the end, so that a loop can begin again under it.
    */
   readonly replay?: RuleId;
+  /** Judges the match: what the referee presses, and when. The match has to be one to judge. */
+  readonly judge?: Presses;
   /** Shows the menu, the display of the match and the result, as the player sees them. */
   readonly display?: boolean;
   /** Shows which keys are pressed. */

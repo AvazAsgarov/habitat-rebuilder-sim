@@ -32,10 +32,10 @@ describe('a film out of shots', () => {
 });
 
 describe('the trailer', () => {
-  test('is 25 to 40 seconds long and shows takes that exist and are long enough', () => {
+  test('is about a minute long and shows takes that exist and are long enough', () => {
     const total = shots.reduce((all, { seconds }) => all + seconds, 0);
-    expect(total).toBeGreaterThan(25);
-    expect(total).toBeLessThan(40);
+    expect(total).toBeGreaterThan(50);
+    expect(total).toBeLessThan(65);
     for (const { take, seconds } of shots)
       expect(SCENES[take]?.seconds, take).toBeGreaterThanOrEqual(seconds);
   });

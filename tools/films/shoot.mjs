@@ -126,7 +126,7 @@ try {
     const [, name, part, parts] = /^([^@]+)(?:@(\d+)\/(\d+))?$/.exec(wanted);
     const { pictures, display, hasWords } = await page.evaluate(
       (take) => window.film.begin(...take),
-      [name, EXPOSURES, (isPlanned && plan.takes[name]) || null],
+      [name, EXPOSURES, (isPlanned && plan.takes[name]) || null, (isPlanned && plan.lab) || []],
     );
     const [first, end] = part
       ? [part - 1, part].map((n) => Math.round((pictures * n) / parts / EVERY) * EVERY)
