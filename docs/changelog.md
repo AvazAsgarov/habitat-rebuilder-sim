@@ -57,6 +57,8 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
 - Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
 - Be the referee: `C` follows one robot from near by. Before, it only moved the field aside.
+- Be the referee: a mark belongs to the match that you judged. Nine of the ten matches are new, so a mark from version 0.7.0 counts for the first match only.
+- Be the referee: when two robots drive into each other, the answer says that both teams pay.
 - Be the referee: at the end you look into the containers from far above. So a gap between two trees or beside a wall is one in the picture, too.
 - Be the referee: a mistake that lasted less than a second is "Hard to say". When two robots drive into each other and you call one of them, you have missed nothing.
 - In a replay a piece that lies in the light no longer has dark streaks.

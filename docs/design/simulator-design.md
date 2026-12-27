@@ -359,13 +359,13 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 | The wrong team, the wrong rule, or something that did not happen | wrong |
 | The right one, but later | missed, not wrong as well |
 | The same one again | wrong, because it was called already |
-| One of two robots that drove into each other | right, and nothing is missed. Whoever calls the other one, too, is right twice |
+| One of two robots that drove into each other | right, and nothing is missed. The answer says that both teams pay, and whoever calls the other one, too, is right twice |
 | Something that the official rules leave open | nothing, and the desk says "Rule not clear" |
 | Something that another referee could see differently | nothing, and the desk says "Hard to say" |
 
 **"Rule not clear"** is for the questions in `src/spec/readings.ts`: a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. **"Hard to say"** is for what lies close to a limit, whether our referee counted it or not: a robot on the second tape of the border, a touch in which both robots are slow, anything but a hit that can be seen for less than a second, a gap of less than 4 mm between two trees. `src/modes/judging/truth.ts` and `final.ts` have the list.
 
-**The mark** is the share of right calls in all that were right, wrong or missed. The page keeps the best one of each match. The next match is always the first without a mark, and later the one that went worst.
+**The mark** is the share of right calls in all that were right, wrong or missed. The page keeps the best one of each match, under a fingerprint of what there was to call. When a new measurement changes a match, its old mark no longer counts. The next match is always the first without a mark, and later the one that went worst.
 
 **Where the mistakes come from.** `BotOptions.careless` names the rules that a bot breaks. Each mistake is a short job for the same hands that build the trees, such as a run into the other robot or a fourth piece below a full load. Both bots drive with the same orders as a player, so our referee knows every answer.
 
