@@ -21,14 +21,15 @@ concurrency:
 
 jobs:
   alone:
-    name: ${{ matrix.skill }}, ${{ matrix.robot }}
+    name: ${{ matrix.skill }} (${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         skill: [rookie, regular, champion]
-        robot: [class-bot-plus, tree-lifter, roller-tube]
+        # Parts and not robots, so that a new robot is measured without a change here.
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,10 +39,10 @@ jobs:
       - run: npm ci
       - run: >
           npm run measure:bot -- --processes 3 --save part.json
-          --skills ${{ matrix.skill }} --robots ${{ matrix.robot }}
+          --skills ${{ matrix.skill }} --part ${{ matrix.part }}/3
       - uses: actions/upload-artifact@v7
         with:
-          name: part-alone-${{ matrix.skill }}-${{ matrix.robot }}
+          name: part-alone-${{ matrix.skill }}-${{ matrix.part }}
           path: part.json
 
   duels:
