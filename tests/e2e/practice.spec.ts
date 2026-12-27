@@ -1,9 +1,9 @@
 /** Going back makes a match practice. The player is told before, at the press and on the result. */
-import type { Page } from '@playwright/test';
 import type { MatchResult } from '../../src/modes/types';
 import { SKILLS } from '../../src/progress/path';
 import { matchResult, side, trees } from '../../src/ui/logic/testing';
 import { makeUp } from './made-up';
+import { overlaps } from './overlaps';
 import { display, expectAboveButtons, hintLine, pauseMenu, resultPage, startMatch } from './pages';
 import { playFor } from './play-for';
 import { expect, test } from './problems';
@@ -60,24 +60,6 @@ for (const [width, height] of [
     await expect(plate).toBeHidden();
   });
 }
-
-/** Pairs of plates that lie on each other. */
-const overlaps = (page: Page) =>
-  page.evaluate(() => {
-    const plates = [...document.querySelectorAll('.match .plate, .match .message, .speed-line')]
-      .map((plate) => ({ name: plate.className, box: plate.getBoundingClientRect() }))
-      .filter(({ box }) => box.width > 0);
-    return plates.flatMap(({ name, box }, i) =>
-      plates
-        .slice(i + 1)
-        .filter(
-          (other) =>
-            Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left) > 1 &&
-            Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top) > 1,
-        )
-        .map((other) => `${name} and ${other.name}`),
-    );
-  });
 
 for (const [width, height] of [
   [1280, 720],
