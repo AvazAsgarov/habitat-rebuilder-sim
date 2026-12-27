@@ -2,7 +2,7 @@
 import { judgeKey, pageKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
-import { el, liveText, onChange } from '../../parts/dom';
+import { el, keepTabIn, liveText, onChange } from '../../parts/dom';
 import type { Overview } from '../../../render/types';
 import type { JudgedMatchInfo, JudgedResult, JudgeState, UiActions } from '../../types';
 import { createCalling } from './calling';
@@ -89,6 +89,7 @@ export function createJudge(actions: UiActions): JudgeScreen {
     pause.element,
     result.element,
   );
+  keepTabIn(element);
 
   const setStage = onChange((stage: JudgeState['stage']) => {
     const isOver = stage === 'over';

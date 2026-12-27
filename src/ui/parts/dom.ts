@@ -47,10 +47,13 @@ export const liveText = (node: Node): ((text: string) => void) =>
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const reducedMotion = (): boolean => calm.matches;
 
-/** While this page is shown, Tab goes round in it, and never out of it to the browser. */
+/**
+ * While this page is shown, Tab goes round in it, and never out of it to the browser. A dialog in a page
+ * that does the same has to be made first.
+ */
 export function keepTabIn(page: HTMLElement): void {
   window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab' || !page.checkVisibility()) return;
+    if (event.key !== 'Tab' || event.defaultPrevented || !page.checkVisibility()) return;
     const stops = [...page.querySelectorAll('button')].filter(
       (button) => button.tabIndex >= 0 && !button.disabled && button.checkVisibility(),
     );
