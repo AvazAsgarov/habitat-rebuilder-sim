@@ -91,7 +91,9 @@ test('very large text: chosen in the settings, every page still shows everything
   });
   const normal = await textSize(page);
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('main').getByText('Very large').click();
+  const larger = page.getByRole('main').getByText('Very large');
+  await expect(larger, 'nobody has to look for it').toBeInViewport({ ratio: 1 });
+  await larger.click();
   await expect.poll(() => textSize(page)).toBeGreaterThan(1.6 * normal);
   await expect(page.getByRole('radio', { name: 'Very large' })).toBeInViewport();
   await allInReach(page, 'Settings');
