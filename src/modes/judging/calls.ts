@@ -1,7 +1,8 @@
 /** Compares the calls of a student with what the real referee saw. */
 import type { Mark } from '../../progress/marks';
 import type { Team } from '../../spec/field';
-import type { PenaltyId } from '../../spec/rules';
+import type { Offence } from '../../spec/readings';
+import type { CrossedAt, PenaltyId } from '../../spec/rules';
 
 /** What a student has called. */
 export interface Call {
@@ -12,7 +13,7 @@ export interface Call {
 }
 
 /** Something that the referee counted, or that another one might count. */
-export interface Violation {
+export interface Violation extends Offence, CrossedAt {
   readonly rule: PenaltyId;
   readonly team: Team;
   /** Match time in seconds. */
@@ -23,7 +24,12 @@ export interface Violation {
   readonly until: number;
   /** Nobody can be sure: the rules leave it open, or it can hardly be seen. It never counts. */
   readonly isOpen?: true;
+  /** It is open only because of the rules: the referee of the simulator has counted it. */
+  readonly isOurs?: true;
 }
+
+/** The referee of the simulator has decided it, so there is a scene of it. */
+export const isDecided = ({ isOpen, isOurs }: Violation): boolean => !isOpen || isOurs === true;
 
 export type Verdict =
   | { readonly kind: 'right' | 'open'; readonly violation: Violation }

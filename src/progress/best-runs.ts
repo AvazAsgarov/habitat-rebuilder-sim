@@ -1,7 +1,7 @@
 /**
  * The best run of every drill, with every robot and at every robot speed. How to use it:
  *
- * - `Game` holds the list. It comes from `loadBestRuns()`, grows with `keepBestRun(...)`, and
+ * - `Logbook` holds the list. It comes from `loadBestRuns()`, grows with `keepBestRun(...)`, and
  *   reaches the menus with `showHome` and the result with `AboutResult.bestRun`.
  * - `bestRun(runs, { modeId, robotId, pace })` is the one to beat, or null.
  * - `isOutdated(run)`: the robots drove differently then. Show it and say from which version it is

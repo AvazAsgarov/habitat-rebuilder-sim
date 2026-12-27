@@ -16,7 +16,7 @@ test.each([
   ['tree-lifter', 'champion', 'regular'],
   ['class-bot-plus', 'regular', 'rookie'],
 ] as const)(
-  '%s: a %s is ahead of a %s after a minute, and both keep the rules',
+  '%s: a %s is ahead of a %s after a minute, with one penalty in two matches at most',
   { timeout: 240_000 },
   async (robotId, skill, other) => {
     let [ahead, penalties, rescues] = [0, 0, 0];

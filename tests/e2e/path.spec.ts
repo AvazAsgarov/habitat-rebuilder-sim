@@ -120,6 +120,7 @@ test('the second step leads to a block in a container, and says so at once', asy
       rescueIn: null,
       isStuckOnBumper: false,
       isHandAtBumper: false,
+      isHandInContainer: false,
       wayOffCone: null,
       wayFree: null,
       isRescueAsked: false,

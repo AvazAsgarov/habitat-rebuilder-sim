@@ -31,13 +31,32 @@ describe('a robot at the line in the middle', () => {
   /** Its edge, in inches past the line between the two tapes. */
   const past = (gap: number) => field().robot('blue', 70.5 - HALF_IN + gap, 50, DRIVES);
 
-  test('is one crossing behind both tapes, and can be called as soon as it is on the second', () => {
-    const { log } = watch([1, field()], [1, past(0.5)], [2, past(8)], [0.5, past(0.5)]);
+  test('is one crossing, from behind both tapes to the way back', () => {
+    const { log } = watch([1, field()], [0.3, past(0.5)], [2, past(8)], [0.5, past(0.5)]);
     expect(what(log)).toEqual(['blue P-CROSS']);
-    expect(log[0]!.time).toBeCloseTo(2, 1);
-    expect(log[0]!.until).toBeCloseTo(4.5, 1);
-    const { verdicts } = judgeCalls([{ rule: 'P-CROSS', team: 'blue', time: 1.1 }], log);
-    expect(verdicts[0]!.kind).toBe('right');
+    expect(log[0]!.time).toBeCloseTo(1.3, 1);
+    expect(log[0]!.until).toBeCloseTo(3.8, 1);
+  });
+
+  test('may stand on both tapes, and a call there is not right because it drives on later', () => {
+    const { log } = watch([1, field()], [2, past(2.9)], [2, past(8)]);
+    expect(what(log)).toEqual(['blue P-CROSS?', 'blue P-CROSS']);
+    const called = (time: number) =>
+      judgeCalls([{ rule: 'P-CROSS', team: 'blue', time }], log).verdicts[0]!.kind;
+    expect([called(1.5), called(3.5)]).toEqual(['open', 'right']);
+  });
+
+  test('is hard to see as long as only a finger is behind the tapes', () => {
+    expect(what(watch([1, field()], [0.3, past(3.4)]).log)).toEqual(['blue P-CROSS?']);
+    expect(what(watch([1, field()], [0.3, past(4)]).log)).toEqual(['blue P-CROSS']);
+  });
+
+  test('has words of its own beside the nursery and on the bumper', () => {
+    const at = (x: number, y: number) =>
+      watch([1, field()], [1, field().robot('blue', x, y, DRIVES)]).log.at(-1);
+    expect(at(104, 100)).toMatchObject({ rule: 'P-CROSS', inLane: true });
+    expect(at(104, 100)).not.toHaveProperty('isOpen');
+    expect(at(82, 79)).toMatchObject({ onBumper: true, isOpen: true, isOurs: true });
   });
 
   test('on the second tape is something to argue about', () => {
@@ -74,7 +93,18 @@ describe('robots that meet', () => {
         .touch('robot:blue:drivetrain', 'robot:red:drivetrain');
       return [0.05, both] as const;
     });
-    expect(what(watch([0.5, meet(0)], ...pushed).log)).toContain('blue P-HIT?');
+    const { log } = watch([0.5, meet(0)], ...pushed);
+    expect(log.at(-1)).toMatchObject({ team: 'blue', byPush: true, isOpen: true, isOurs: true });
+  });
+
+  test('every ram is one to call', () => {
+    const away = meet(-0.8).robot('blue', 56, 110, { heading: 0, ...DRIVES });
+    const ram = [
+      [0.1, touch(0.8)],
+      [0.2, away],
+      [0.2, meet(0.8)],
+    ] as const;
+    expect(what(watch([0.5, meet(0.8)], ...ram, ...ram).log)).toEqual(['blue P-HIT', 'blue P-HIT']);
   });
 
   test('a slow touch could be a hit of either', () => {
@@ -104,6 +134,10 @@ describe('a fourth loose piece', () => {
     ]);
   });
 
+  test('in the last second is too late for a call, so it stays open', () => {
+    expect(what(watch([1, strewn(3)], [0.5, strewn(4)]).log)).toEqual(['blue P-FIELD?']);
+  });
+
   test('that is gone for a moment is no second mistake', () => {
     const { log } = watch([1, strewn(3)], [2, strewn(4)], [0.8, strewn(3)], [2, strewn(4)]);
     expect(what(log)).toEqual(['blue P-FIELD']);
@@ -127,29 +161,34 @@ test('what is still going on is known only when it is over', () => {
 });
 
 describe('the picture of the end', () => {
-  const finish = (last: Scene): string[] => {
+  const lookAt = (last: Scene): readonly Violation[] => {
     const state = last.state(180);
     const board = new Scoreboard(state, 140);
     board.settle(state, 180, true);
     const truth = new Truth();
     truth.finish(state, board);
     expect(truth.known).toBe(Infinity);
-    return what(truth.log);
+    return truth.log;
   };
+  const finish = (last: Scene): string[] => what(lookAt(last));
 
   test('a piece on the mat is loose', () => {
     expect(finish(field().block(1).onMat(20, 100))).toEqual(['blue P-LOOSE']);
   });
 
-  test('a piece that is still held is something to argue about, and in the nursery it is free', () => {
+  test('a piece that is still held is open, and only outside the nursery we count it', () => {
     const holding = (x: number, y: number): Scene =>
       scene()
         .robot('red', 111, 76)
         .robot('blue', x, y)
         .block(1)
         .inClaw('blue', x, y - 12);
-    expect(finish(holding(30, 60))).toEqual(['blue P-HELD?']);
-    expect(finish(holding(70, 115))).toEqual([]);
+    const open = { rule: 'P-HELD', team: 'blue', isOpen: true };
+    expect(lookAt(holding(30, 60))).toMatchObject([{ ...open, isOurs: true }]);
+    const [inNursery, ...others] = lookAt(holding(70, 115));
+    expect(others).toEqual([]);
+    expect(inNursery).toMatchObject(open);
+    expect(inNursery).not.toHaveProperty('isOurs');
   });
 
   test('two trees that touch are wrong, and with a hair between them nobody can say', () => {

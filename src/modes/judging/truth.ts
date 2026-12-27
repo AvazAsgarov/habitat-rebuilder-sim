@@ -5,9 +5,9 @@
  */
 import { LOOSE_LASTS_SECONDS } from '../../rules/limits';
 import type { RuleEvent } from '../../rules/types';
-import { containerAt, grow, overlaps, sideAt } from '../../rules/zones';
+import { CLOSED, containerAt, grow, overlaps, sideAt } from '../../rules/zones';
 import type { PieceState, RobotState, WorldState } from '../../sim/types';
-import { otherTeam, sideOf, TAPE_WIDTH, TEAMS, type Team } from '../../spec/field';
+import { otherTeam, sideOf, TEAMS, type Team } from '../../spec/field';
 import { readingOf } from '../../spec/readings';
 import { MAX_CARRIED, MAX_LOOSE, type PlayPenaltyId } from '../../spec/rules';
 import type { Scoreboard } from '../scoreboard';
@@ -22,6 +22,8 @@ const goneAfter = (rule: PlayPenaltyId): number =>
   rule === 'P-FIELD' ? LOOSE_LASTS_SECONDS : GONE;
 /** When both robots are slower than this, in m/s, nobody can be sure that it was a hit. */
 const SLOW = 0.35;
+/** With less of a robot behind the tapes, in metres, nobody sees from the edge of the field that it is there. */
+const SEEN = 0.02;
 /** The speed of a hit is the highest one in so many seconds before it. */
 const LOOK_BACK = 0.3;
 /** Two touches with less time between them belong together. */
@@ -30,6 +32,8 @@ const PAUSE = 1;
 interface Watched {
   readonly rule: PlayPenaltyId;
   readonly team: Team;
+  /** What the rules leave open about it, and what gives it words of its own. */
+  about: Pick<RuleEvent, 'onBumper' | 'inLane' | 'byPush'>;
   readonly time: number;
   /** It looked like one from then on. */
   readonly since: number;
@@ -65,9 +69,12 @@ export class Truth {
       this.look('P-FIELD', team, countLoose(state, team, board) > MAX_LOOSE);
       this.look('P-CARRY', team, board.held(state, team).length > MAX_CARRIED, false);
       this.look('P-TOUCH', team, robot.rescueIn !== null, false);
-      // What began on the bumper is sure as soon as the robot is behind the tapes.
       const crossing = this.present('P-CROSS', team);
-      if (crossing && !crossing.isDoubt && isBehindTapes(robot)) crossing.isOpen = false;
+      if (crossing?.isOpen && !crossing.isDoubt && isClearlyAcross(robot)) {
+        crossing.isOpen = false;
+        // It began on the bumper, where no tape lies. Now nobody can doubt it.
+        if (crossing.about.onBumper) crossing.about = {};
+      }
     }
     for (const one of this.watched) one.isOver ||= time - one.lastSeen > goneAfter(one.rule);
   }
@@ -76,16 +83,21 @@ export class Truth {
   finish(state: WorldState, board: Scoreboard): void {
     this.time = state.time;
     this.isFinished = true;
-    this.final = finalViolations(state, board.scores);
+    this.final = finalViolations(state, board);
   }
 
   /** Everything so far, in the order in which it happened. */
   get log(): readonly Violation[] {
-    const during = this.watched.map(({ rule, team, time, since, lastSeen, isOpen }): Violation => {
+    const during = this.watched.map((one): Violation => {
+      const { rule, team, about, time, since, lastSeen, isDoubt, isOpen } = one;
       const until = Math.min(lastSeen, time + LONGEST);
       // Whoever saw it as soon as it was there was right.
       const wasLater = time - since > EARLY;
-      return { rule, team, time, ...(wasLater && { since }), until, ...(isOpen && { isOpen }) };
+      const isOurs = isOpen && !isDoubt && readingOf({ rule, ...about }) !== null;
+      return {
+        ...{ rule, ...about, team, time, ...(wasLater && { since }), until },
+        ...{ ...(isOpen && { isOpen }), ...(isOurs && { isOurs }) },
+      };
     });
     return [...during, ...this.final];
   }
@@ -102,15 +114,23 @@ export class Truth {
   /** The referee has counted it. Then it is no other one that only looks like it. */
   private count(event: RuleEvent): void {
     const { time } = this;
-    const { team } = event;
+    const { team, onBumper, inLane, byPush } = event;
     const rule = event.rule as PlayPenaltyId;
     const seen = this.present(rule, team);
-    if (seen?.isDoubt) this.watched.splice(this.watched.indexOf(seen), 1);
+    const doubt = seen?.isDoubt ? seen : null;
+    // A robot on the second tape has done nothing yet, whatever it does next.
+    const isOther = rule === 'P-CROSS';
+    if (doubt && isOther && time - doubt.time > EARLY) doubt.isOver = true;
+    else if (doubt) this.watched.splice(this.watched.indexOf(doubt), 1);
     const isSlow = rule === 'P-HIT' && Math.max(...this.speeds.map(({ speed }) => speed)) < SLOW;
-    const isOpen = isSlow || readingOf(event) !== null;
-    const since = seen?.isDoubt ? seen.time : time;
+    const isOpen = rule === 'P-CROSS' || isSlow || readingOf(event) !== null;
+    const since = doubt && !isOther ? doubt.time : time;
+    const about = {
+      ...{ ...(onBumper && { onBumper }), ...(inLane && { inLane }) },
+      ...(byPush && { byPush }),
+    };
     this.watched.push({
-      ...{ rule, team, time, since, lastSeen: time },
+      ...{ rule, team, about, time, since, lastSeen: time },
       ...{ isDoubt: false, isOpen, isOver: false },
     });
   }
@@ -119,7 +139,7 @@ export class Truth {
   private doubt(rule: PlayPenaltyId, team: Team): void {
     const { time } = this;
     this.watched.push({
-      ...{ rule, team, time, since: time, lastSeen: time },
+      ...{ rule, team, about: {}, time, since: time, lastSeen: time },
       ...{ isDoubt: true, isOpen: true, isOver: false },
     });
   }
@@ -147,16 +167,16 @@ export class Truth {
   }
 }
 
-/** The drivetrain is over the line in the middle. The official text allows both tapes. */
+/** The drivetrain is over the line in the middle. It may touch both tapes, and not everybody knows that. */
 function isAcross({ team, footprint }: RobotState): boolean {
   const { planting, lane, bumper } = sideOf(otherTeam(team));
   return [planting, lane, bumper].some((zone) => overlaps(footprint, zone));
 }
 
-/** Not only on the bumper, which has no tape. Nobody can doubt that. */
-function isBehindTapes({ team, footprint }: RobotState): boolean {
-  const { planting, lane } = sideOf(otherTeam(team));
-  return [planting, lane].some((zone) => overlaps(footprint, grow(zone, -TAPE_WIDTH)));
+/** Behind the tapes, and not only on the bumper, which has none. */
+function isClearlyAcross({ team, footprint }: RobotState): boolean {
+  const { planting, lane } = CLOSED[otherTeam(team)];
+  return [planting, lane].some((zone) => overlaps(footprint, grow(zone, -SEEN)));
 }
 
 function countLoose(state: WorldState, team: Team, board: Scoreboard): number {
