@@ -201,6 +201,15 @@ test('all of "Think" works before the field is there, and a match to judge waits
   await expect(judge).toBeVisible(FIRST_PICTURE);
 });
 
+test('the physics comes while somebody still reads the menu, so no match has to wait for it', async ({
+  page,
+}) => {
+  const physics = page.waitForResponse('**/assets/jolt-physics*.wasm');
+  await page.goto('/');
+  expect((await physics).ok()).toBe(true);
+  await expect(startButton(page)).toBeVisible();
+});
+
 test('when the field cannot be loaded the page says what to do', async ({ page, problems }) => {
   await page.route(VIEW, (route) => route.abort());
   await page.goto('/');
