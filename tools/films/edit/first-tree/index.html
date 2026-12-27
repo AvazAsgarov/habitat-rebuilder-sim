@@ -81,11 +81,11 @@
       });
       const [block, , floor, , , , middle, , , , finish, tree] = times;
       // The line of the simulator says what to do and with which keys. These say only what it leaves
-      // out: how to drive, and where the ring belongs.
+      // out: which keys to press now, and where the ring belongs.
       const LINES = [
         [0.15, MENU, 'A tree: two blocks and a cone'],
         [MENU + 0.15, MATCH, 'Press the yellow button'],
-        [MATCH + 2, block - 2.4, 'W, A, S, D drive, Shift slowly'],
+        [MATCH + 2, block - 2.4, 'Press the keys that turn yellow'],
         [block - 2.3, block + 0.4, 'Put the ring on the block', 'ring'],
         [floor - 2, floor + 0.9, 'Put the ring in the container', 'ring', 'there'],
         [middle - 2, middle + 0.9, 'Now the ring on the first block', 'ring', 'there'],
