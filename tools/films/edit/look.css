@@ -101,6 +101,11 @@ body {
   rotate: -0.4deg;
 }
 
+/* Beside a button that lies in the corner. */
+.title-low-middle {
+  left: 330px;
+}
+
 /* Beside a table. */
 .title-right {
   right: 104px;

@@ -55,7 +55,7 @@ export const shots: readonly Shot[] = [
   {
     take: 'tournament',
     seconds: 3.6,
-    words: [{ text: 'Five matches', from: 0.2, to: 2.4 }],
+    words: [{ text: 'Five matches', from: 0.2, to: 2.4, place: 'low-middle' }],
   },
   { take: 'match', seconds: 2.4 },
   { take: 'finish', seconds: 3 },
