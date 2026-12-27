@@ -68,8 +68,13 @@ export function decisionResult(
       savedNote(saved),
     ],
     advice: null,
-    bill: situationList(situations, seed, starsOf(situations, id, robotId, now), (chosen) =>
-      actions.playSituation(chosen),
+    bill: el(
+      'div',
+      {},
+      situationList(situations, seed, starsOf(situations, id, robotId, now), (chosen) =>
+        actions.playSituation(chosen),
+      ),
+      el('p', { class: 'choice-note' }, 'A choice shows the points that an average driver gets.'),
     ),
     billTitle: 'All situations',
     takesMs: stampsMs(stars),

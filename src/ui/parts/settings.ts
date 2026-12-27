@@ -101,7 +101,7 @@ export const cameraChoice = (screen: string, change: Change): Choice<CameraMode>
       {
         value: 'driver',
         label: CAMERA_NAMES.driver,
-        note: 'As in the real match.',
+        note: 'As in the real match. The small picture is extra help.',
       },
       { value: 'chase', label: CAMERA_NAMES.chase, note: 'Follows the robot.' },
       { value: 'top', label: CAMERA_NAMES.top, note: 'The whole field.' },
