@@ -2,6 +2,7 @@
 import {
   nextMatch,
   tableOf,
+  type Cost,
   type Lesson,
   type NextMatch,
   type Round,
@@ -70,39 +71,43 @@ export function leftLine({ rounds }: Pick<Tournament, 'rounds'>): string {
 export const isBegun = ({ rounds }: Pick<Tournament, 'rounds'>): boolean =>
   rounds.some(({ starts }) => starts > 0);
 
-/** One thing to do better next time: whatever cost most in all matches so far. */
-export function dayAdvice({ costliest, highest }: Lesson, isOver = false): Advice {
-  if (costliest) {
-    const { rule, points, matches } = costliest;
+/** The penalty that cost at least as much as the next tree or the first block would bring. */
+function mistakeOf({ costliest, highest }: Lesson, treeValue: number): Cost | null {
+  const more = highest > 0 ? treeValue : RULES['S-BLOCK1'].points;
+  return costliest && -costliest.points >= more ? costliest : null;
+}
+
+/** One thing to do better next time: whatever brings most after all matches so far. */
+export function dayAdvice(lesson: Lesson, treeValue: number, isOver = false): Advice {
+  const mistake = mistakeOf(lesson, treeValue);
+  if (mistake) {
+    const { rule, points, matches } = mistake;
     const times = matches === 1 ? 'in one match' : `in ${matches} matches`;
     return {
       title: ORDERS[rule],
       text: `It cost you ${-points} points ${times}. ${RULES[rule].tip}`,
     };
   }
-  return highest > 0
+  if (lesson.highest <= 0) return FIRST_BLOCK;
+  const text = `Two blocks and a cone on top: ${treeValue} points.`;
+  return isOver
     ? {
-        title: isOver ? 'No penalty all day' : 'No penalty so far',
-        text: `${isOver ? 'Next time' : 'Now'} try for one more tree in every match.`,
+        title: 'Next time: one more tree',
+        text: lesson.costliest ? text : `No penalty all day. ${text}`,
       }
-    : FIRST_BLOCK;
+    : { title: 'Build one more tree', text };
 }
 
-/** Before the last match: the place so far, and how far away the teams next to it are. */
-export function stakes(table: readonly TableRow[]): Advice {
+/** Before the last match: how far away the teams next to the player are. The table has the place. */
+export function stakes(table: readonly TableRow[]): string {
   const own = ownRow(table);
-  const isShared = table.some((row) => row !== own && row.place === own.place);
   const above = table.filter(({ sum }) => sum > own.sum).at(-1);
   const below = table.find(({ sum }) => sum < own.sum);
   const gap = (row: TableRow): string =>
     `${row.rival!.name} is ${formatPoints(Math.abs(row.sum - own.sum))} points`;
-  const place = placeName(own.place);
-  return {
-    title: isShared ? `You share the ${place} place` : `You are ${place} now`,
-    text: [above && `${gap(above)} ahead.`, below && `${gap(below)} behind.`]
-      .filter(Boolean)
-      .join(' '),
-  };
+  return [above && `${gap(above)} ahead.`, below && `${gap(below)} behind.`]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** How steady a player was. One bad match costs more than one good match brings. */
@@ -132,7 +137,8 @@ const TRAINS: Readonly<Record<PenaltyId, string>> = {
 };
 
 /** The mode that helps most now. Drills are for one person, so two people practise together. */
-export function trainingFor({ costliest }: Lesson, isCrew: boolean): string {
+export function trainingFor(lesson: Lesson, treeValue: number, isCrew: boolean): string {
   if (isCrew) return 'free-practice';
-  return costliest ? TRAINS[costliest.rule] : 'nursery-rush';
+  const mistake = mistakeOf(lesson, treeValue);
+  return mistake ? TRAINS[mistake.rule] : 'nursery-rush';
 }

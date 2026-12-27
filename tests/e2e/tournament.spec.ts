@@ -193,14 +193,15 @@ test('in the end it says the place, how steady it was, and what to practise', as
   await expect(page.locator('.duel')).toBeHidden();
 });
 
-test('before the last match it says who is within reach', async ({ page }) => {
+test('before the last match it says what to do better and who is within reach', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   const last = [280, 280].reduce((day, points) => playNext(day, { points }), MID);
   await open(page, last);
   await expect(page.getByText('Last match')).toBeVisible();
-  const { title, text } = stakes(tableOf(last));
-  await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  await expect(page.getByText(text)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Leave no loose piece behind' })).toBeVisible();
+  await expect(page.getByText(stakes(tableOf(last)))).toBeVisible();
 });
 
 test('the average can be read, also when it lies near the top', async ({ page }) => {
