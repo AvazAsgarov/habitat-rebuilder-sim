@@ -1,12 +1,13 @@
 /** A World without physics: it shows a hand-made scene and remembers what it was asked to do. */
 import { STRIDE } from '../../sim/frame';
-import type {
-  RobotCommand,
-  SavedWorld,
-  SceneFrame,
-  World,
-  WorldSetup,
-  WorldState,
+import {
+  RATE,
+  type RobotCommand,
+  type SavedWorld,
+  type SceneFrame,
+  type World,
+  type WorldSetup,
+  type WorldState,
 } from '../../sim/types';
 import type { Team } from '../../spec/field';
 import type { Scene } from './scene';
@@ -14,7 +15,7 @@ import type { Scene } from './scene';
 const RESCUE_SECONDS = 5;
 
 export class FakeWorld implements World {
-  readonly rate = 120;
+  readonly rate = RATE;
   readonly steps: Partial<Record<Team, RobotCommand>>[] = [];
   readonly saved: { tick: number; released: boolean }[] = [];
   disposed = false;

@@ -90,6 +90,9 @@ const SIDES: Record<Team, Side> = {
 };
 export const sideOf = (team: Team): Side => SIDES[team];
 
+/** The direction from the middle of the field to the side of a team, along x. */
+export const outwards = (team: Team): 1 | -1 => (team === 'blue' ? -1 : 1);
+
 export const NURSERY = rectToWorld(PLAN.nursery);
 
 /** The team whose side a point on the floor belongs to, or null inside the Shared Nursery. */

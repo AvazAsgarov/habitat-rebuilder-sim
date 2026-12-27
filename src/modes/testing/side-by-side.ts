@@ -1,12 +1,11 @@
 /** Matches in which each team presses the keys of a tape, alone or beside the other one. */
 import { Autopilot } from '../../control/autopilot';
 import { getRobot } from '../../robots';
-import type { WorldState } from '../../sim/types';
+import { RATE, type WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
 import type { Session, SessionOptions, SessionUpdate } from '../index';
 import { startMatch, type Step } from './taped-match';
 
-const RATE = 120;
 /** The first block stands in its container. */
 const BUILDS = 12 * RATE;
 const STEPS = BUILDS + 5 * RATE;
