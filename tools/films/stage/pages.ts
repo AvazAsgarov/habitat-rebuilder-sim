@@ -1,5 +1,6 @@
 /** The pages of the menu that a film shows, and what happens on them while it runs. */
 import type { LabMatch, PlanRun } from '../../../src/modes/lab';
+import { SKILLS } from '../../../src/progress/path';
 import type { Settings } from '../../../src/progress/types';
 import { MATCH_SECONDS } from '../../../src/spec/rules';
 import type { GameUi } from '../../../src/ui/types';
@@ -68,7 +69,20 @@ function lab(played: readonly PlanRun[]): Page {
   };
 }
 
-export type PageName = 'tournament' | 'lab';
+/** The learning path of somebody who has finished five of its steps. */
+function path(): Page {
+  const steps = SKILLS.slice(0, 5).map(({ id }) => id);
+  return {
+    robot: 'class-bot-plus',
+    open(ui, settings) {
+      ui.showHome(settings, { ...NOBODY, steps }, {}, dayAfter(0));
+      document.querySelector<HTMLButtonElement>('.path-link')!.click();
+    },
+    draw() {},
+  };
+}
+
+export type PageName = 'tournament' | 'lab' | 'path';
 /** `runs` are the matches of the lab. */
 export const pageOf = (name: PageName, runs: readonly PlanRun[]): Page =>
-  name === 'lab' ? lab(runs) : tournament();
+  ({ lab: () => lab(runs), path, tournament })[name]();

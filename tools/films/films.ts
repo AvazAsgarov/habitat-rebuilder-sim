@@ -39,6 +39,8 @@ interface Loop {
 }
 /** `npm run films` makes them in this order. What takes longest comes last. */
 export const SHOWN: Readonly<Record<string, Shown>> = {
+  hall: { width: 1280, still: 1.5 },
+  path: { width: 1280, still: 0.8 },
   duel: { width: 800, still: 3.2, loop: { quality: 45, most: 2.4 } },
   friends: { width: 960, still: 3.1, loop: { quality: 45, most: 2.6 } },
   penalty: { width: 960, still: 3 },

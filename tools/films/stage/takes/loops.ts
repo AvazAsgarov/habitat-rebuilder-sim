@@ -68,6 +68,26 @@ export const LOOP_TAKES: Readonly<Record<string, Take>> = {
       ...([0, 4.4, linear] as const),
     ),
   },
+  /** The same trees with the whole hall behind them, for a still picture. */
+  hall: {
+    game: DUEL,
+    from: { rule: 'S-TREE', plus: 0.3 },
+    seconds: 1.8,
+    display: true,
+    labels: false,
+    css: ONLY_NEWS,
+    camera: () => ({ eye: [0.1, 0.5, 1.95], at: [0.1, 0.42, -1.6], fov: 50 }),
+  },
+  /** The page Path, for a still picture. */
+  path: {
+    game: { page: 'path' },
+    from: 0,
+    seconds: 1,
+    exposures: 4,
+    display: true,
+    css: ':root { font-size: 24px }',
+    camera: [],
+  },
   /**
    * Two friends, a half for each. Both bring their second tree over the bumper: red gets ahead with it
    * and drives back, and blue draws level. From behind the containers both robots are in the picture
