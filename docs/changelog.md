@@ -12,7 +12,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - Gravity, the edges of the nursery and the teeth of the gears are written down once, in `src/spec`.
 - You can play a new drill or a new robot before anybody has measured it. Before, the game stopped with an error, and so did the measuring itself. The place of the stars says "not measured yet".
 - A new robot passes the tests as soon as it is measured. Some of them had lists with our three robots. A new test says when an arm is too short to reach into a container.
-- [The notes for contributors](../AGENTS.md#adding-things) say step by step how to add a drill and a robot and how the numbers come back from GitHub. We tried every step in an empty folder.
+- [The notes for contributors](../AGENTS.md#adding-things) say step by step how to add a drill and a robot and how the numbers come back from GitHub. We followed them once, from a fresh copy of the project to a measured drill and a measured robot.
 
 ## 0.8.0 Tournament day, not released yet
 
