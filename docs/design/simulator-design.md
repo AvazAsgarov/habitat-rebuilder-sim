@@ -252,6 +252,18 @@ The home screen shows them under three words. Each has at most four entries, so 
 
 **The learning path** ties them together: fourteen steps, from the way over the bumper to a win against Champion and a whole tournament. Each has a target in one mode, and the large button on the home screen starts the next one. A match that is started for a step shows one line under the clock: what to do now, and with which keys. What is done follows from the results in the browser, whichever mode they came from, so nobody who has carried a piece over the bumper is asked to do it. Nothing is locked. A result that leaves a step open says what was missing: `lacks` in `src/progress/path.ts` is the one list of that. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the reasons for the order.
 
+### The first three steps
+
+Get over the bumper, place a block, finish a tree: somebody who plays for the first time has read nothing yet. So the line above the keys leads them by the hand, and only there. From the fourth step on the player knows the moves.
+
+- **The goal comes first,** for four seconds, or during the countdown where there is one. Then follows one move at a time, with its keys: "Drive to a flat block and take it" and the three keys for it. A line never changes back and forth: it has to be right for a moment before it is shown.
+- **The next move follows from what is there,** and not from what was said before: what is in the hand, the highest open stack in the own containers, a set that already stands in the nursery, and loose pieces on the own side (`src/rules/building.ts`). So it goes on after a mistake, after a rescue, and when somebody builds in another order. In the nursery it follows the recipe of the robot. Class Bot Plus stacks in the container, the two others in the nursery.
+- **An empty crossing gets an answer:** "Now with a piece." Nobody has to guess why nothing happened.
+- **A hand that closes on nothing says so** for two and a half seconds. That is the first mistake of everybody. The words follow from how high the hand was, from what it had held before, and from the robot: the ring lies on a piece for a claw and around it for a tube. On the level "Hard" there is no ring, so the line does not speak of one.
+- **A loose piece on the own side** costs 50, so it comes before the next piece of the tree as soon as the hand is empty. A block goes into a container. A cone or a block that the tree does not need goes back into the nursery.
+- The words live in `src/ui/logic`: `goal.ts` for steps 1 and 2, `first-tree.ts` for step 3, `slips.ts` for mistakes. The physics only says what is there.
+- A test plays all three steps with every robot, by a driver who knows nothing but the line on the display (`src/modes/testing/newcomer.ts`). It crosses empty once, misses once and loses a piece on the way. What the line forgets to say does not happen.
+
 ### Drills
 
 A drill has one number that can get better. It ends as soon as that number is final or can no longer be reached, says why in one sentence, and never leaves a student waiting for a piece that no robot can pick up. With the setting "Breakdowns" it also ends when a crash breaks something, and such a run does not count. `Backspace` starts a drill again, but not before a finished run is counted.
@@ -278,11 +290,13 @@ A drill has one number that can get better. It ends as soon as that number is fi
 **Nursery rush** measures the seconds until the student has a full set at home: two blocks and a cone, the pieces of one tree. The bot has the same task on the chosen level. If it is first, the run has no time.
 
 - Home is the planting area behind the bumper. A piece counts there once it stands upright, or once the robot has brought it across in its hand. So a robot that carries one piece drives three times, one that carries three drives once.
+- There are four steps: three pieces, and all of them at home. The board and the result count the same four.
 - A step is done for every useful piece in the hand or at home. The bot is counted in the same way, so the student sees it coming. A piece that falls over takes its step back.
 - A penalty or a rescue ends the run. Ramming the bot must never be a way to win.
 
 **Last 30 seconds** measures the points that the student wins or loses in the last half minute, compared with leaving everything as it is.
 
+- The line above the keys names the situation and the task: "Decide what brings most." It never says what that is.
 - There are eight prepared situations, such as a missing cone, two penalties at once, or a tempting new tree that takes too long. They are plain data in `src/modes/last-seconds/situations.ts`: what stands where, what the robot holds, the choices, and one sentence that says why the first choice is the best. After them come new situations from a seed. There only the best choice was tried, and the learner won less than its points in 2 of 432 runs.
 - Every loose piece is in the first picture of the camera "Driver", and the robot hides none that lies in the nursery. A test checks that.
 - The match has gone on before, so what happened then costs nothing now.
@@ -291,7 +305,7 @@ A drill has one number that can get better. It ends as soon as that number is fi
 - The robot may start with a piece in its claw. Before the clock starts it closes the open hand around the piece and goes up, so the claw really holds it (`src/modes/start-holding.ts`).
 - The points are always those that would count if the match ended now. So a piece in the claw costs its 50 from the first moment. To lift a loose piece wins nothing, only a good place for it does. A sign and a sound tell that the 50 are saved when the piece is in its place, and not when the claw lifts it, as in a match.
 - The clock is the only end. Whoever has decided to do nothing more can end the run in the pause menu.
-- The result lists every choice with its points, and the player among them. A choice brings what the learner reaches in three of four runs with this robot at this speed. So the list never promises what a careful student cannot do in time. With the best choice it won less than that in 5 of 1152 runs, all of them with Roller Tube.
+- The result lists every choice with its points, and the player among them. A choice brings what the learner reaches in three of four runs with this robot at this speed. So the list never promises what a careful student cannot do in time. The sentence above the list counts in the same way, against leaving everything as it is: a loose block "saves 50" when it is moved, because "it costs 50" would be a price beside gains. With the best choice it won less than that in 5 of 1152 runs, all of them with Roller Tube.
 - The next situation is the one with the fewest stars at this robot speed, and never the one just played.
 
 **The display of a drill** is made for one glance: what to do now above the keys, the number in the middle, the steps on the left, and on the right the stars that this run can still earn. Below the number stands how far the run is ahead of or behind the best one. It compares the way that is done, not only the times (`src/app/race.ts`).

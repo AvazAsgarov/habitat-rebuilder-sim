@@ -6,6 +6,13 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **Better**
 
+- The first three steps of the learning path lead you by the hand. Each step first says what it wants, also where there is no countdown. Then it names one move at a time, with its keys: to the first piece over the bumper, to the first block in a container, and to the first tree. It looks at what stands in the container and what is in the hand, and it knows the building order of each robot.
+- Whoever crosses the bumper with an empty hand reads what is missing: "Now with a piece."
+- A hand that closes on nothing says so: "Missed. Put the ring on the block." The display also says when the hand was still too high, and when a piece fell out of it.
+- A piece that lies loose on your own side has a line of its own. It costs 50, and pieces near the wheels like to ride along over the bumper.
+- The last 30 seconds say what the task is: "Decide what brings most." Its result counts in one way. Before, the sentence below the points named prices, and the list gains.
+- The nursery rush counts the same four steps on the board and in the result: "You had 2 of 4: the third piece was missing."
+- Precision says where the smallest room is measured: "to a wall or the other tree".
 - On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
 - The card of a penalty is low and wide now. You see more of the field below it, and it still says why you lost points.
 - The settings say what larger text costs: penalty cards cover more of the field.
