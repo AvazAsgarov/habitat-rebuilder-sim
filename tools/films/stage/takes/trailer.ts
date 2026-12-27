@@ -270,7 +270,7 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
     camera: move(
       { ...BOARD.to, lens: 0.004 },
       // It ends where it began, behind the drivers. The free floor below is for the last words.
-      { eye: [0, 2.1, 4.9], at: [0, -0.41, 0], fov: 49, focus: [0, 0.2, -0.6], lens: 0.001 },
+      { eye: [0, 2.2, 5.3], at: [0, -0.34, 0], fov: 45, focus: [0, 0.2, -0.6], lens: 0.001 },
       ...([1.2, 5.6] as const),
     ),
   },
