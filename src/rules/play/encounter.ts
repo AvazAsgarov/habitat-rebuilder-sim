@@ -319,10 +319,20 @@ function notePush(encounter: Encounter, robot: RobotState, step: number): void {
   const [x, z] = travel(encounter, robot);
   parties[pusher].pushed = [pushed[0] + x * step, pushed[1] + z * step];
   if (Math.hypot(...parties[pusher].pushed) <= PUSH_DISTANCE) return;
-  if (!parties[pusher].hasPaid) {
+  const { hasPaid, guiltySince } = parties[pusher];
+  // Whoever only drives off and drags the other one along does not come back for a second push.
+  if (!hasPaid && (guiltySince === null || isPushedAway(encounter, pusher))) {
     Object.assign(parties[pusher], { guiltySince: encounter.time, byPush: true, hasPaid: true });
   }
   if (starters.length === 0) encounter.starters = [pusher];
+}
+
+/** The other one went away from the pusher, and not after it. */
+function isPushedAway({ metAt, parties }: Encounter, pusher: Team): boolean {
+  if (!metAt) return false;
+  const [from, to] = [metAt[pusher], metAt[otherTeam(pusher)]];
+  const [x, z] = parties[pusher].pushed;
+  return x * (to[0] - from[0]) + z * (to[1] - from[1]) > 0;
 }
 
 /** Nobody counts for the speed that something else gave it. */

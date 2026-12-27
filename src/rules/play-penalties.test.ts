@@ -840,6 +840,17 @@ describe('P-HIT', () => {
         expect(teams(push(0.6), off(clear), push(0.6))).toEqual(['blue', 'blue']);
       });
 
+      test('driving off with the other one caught in the arm is no second push', () => {
+        const pull = [1, meeting(-0.1, 0.1, true, { red: 0 })] as const;
+        expect(teams(push(0.6), off(0.1), pull)).toEqual(['blue']);
+      });
+
+      test('a robot that is rammed and rolls ahead is still in the same push', () => {
+        const x = 80 + 0.1 / inches(1);
+        const ahead = meeting(0.1, 0).robot('red', x, 110, { heading: 180 });
+        expect(teams(push(0.6), [0.3, ahead], push(0.6))).toEqual(['blue']);
+      });
+
       test('short shoves add up, also when it backs off in between', () => {
         expect(teams(through(0.3), off(0.1), through(0.3))).toEqual(['blue']);
       });

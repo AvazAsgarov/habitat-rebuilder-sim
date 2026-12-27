@@ -39,7 +39,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - On a slow computer a match keeps up better with its clock. When it still runs in slow motion, the display says so. The clock slows down too, so you lose no time.
 - After you leave the strategy lab, its memory is free again.
 - When a chain is off, the display says which way the robot turns and which way to steer.
-- The referee sees when a robot pushes the other one through several pieces in a row. A robot that backs off and pushes again pays again, also when it comes back within a second.
+- The referee sees when a robot pushes the other one through several pieces in a row. A robot that drives back by 5 cm and pushes again pays again, also within a second.
 - When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
 - Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
 - The place where a limit matters now says it: what the last 30 seconds expect from you, how a real match is harder to judge, that no team has the small picture of the claw, and in Safari how long your results stay.
