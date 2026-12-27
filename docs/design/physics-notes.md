@@ -147,6 +147,8 @@ The engine sometimes gets a push wrong. We count that in clumsy matches: two rob
 
 5 m/s and 40 rad/s are the net. Version 0.5.0 had none.
 
+Both times that the net was needed, a hand met a block at 1.3 to 1.4 m/s. Once it came down on it, and once the block bounced back from the bumper. Three or four parts of the hand touched the block for the first time in the same step. For the parts above it the block counted 0.25 kg, for the ones beside it 2 g. The hand jumped, and the net held it at 5 m/s. Two steps later it had 2.8 and 3.6 m/s, and the frame of the robot did not jump. We tried one repair, and it did not work. [What to try next](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/171).
+
 Why does a robot stand so high? We looked at all nine matches of version 0.6.0 in which one did. Each time the hand of the other robot was under it and lifted one side. In two of them the robot then fell over. The notes of version 0.6.0 said that no robot did. That was a mistake in our counting.
 
 The net and the other changes of version 0.6.0 do most of the work here. We also played the first 200 matches without rule 6, but with the net. They had one jump, as many as with the rule, and no part of a robot reached the net. So these matches do not show that rule 6 helps. One moment does: in the match in which a robot flew off, we went on from one step before with rule 6 and without it. Without it the robot is gone, with it nothing happens.
