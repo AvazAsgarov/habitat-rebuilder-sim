@@ -59,7 +59,7 @@ function judged(...scenes: readonly (readonly [Scene, seconds: number])[]): Prec
 }
 
 const rulers = (marks: readonly Mark[]) =>
-  marks.flatMap((mark) => (mark.kind === 'room' ? mark : []));
+  marks.flatMap((mark) => (mark.kind === 'gap' ? mark : []));
 
 describe('a good tree', () => {
   test('before anything happens there is a task, a goal, and no value', () => {
@@ -79,14 +79,14 @@ describe('a good tree', () => {
     ]);
   });
 
-  test('is worth its smallest room, and the drill says where that is', () => {
+  test('is worth its smallest gap, and the drill says where that is', () => {
     const { status, outcome } = judged([withBlock(0.004), 1], [finished(0.004), 1]);
     expect(outcome?.value).toBeCloseTo(toWall(0.004), 1);
     expect(outcome?.because).toMatch(/right wall/);
     expect(status).toMatchObject({ done: 3, value: outcome?.value });
   });
 
-  test('the best spot has the same room on all four sides', () => {
+  test('the best spot has the same gap on all four sides', () => {
     expect(judged([finished(), 1]).outcome?.value).toBeCloseTo(toWall(0), 1);
     const { z } = insideHalf(CONTAINER.floor);
     expect(toWall(0)).toBeCloseTo(1000 * (z - BLOCK.radius), 3);
@@ -304,7 +304,7 @@ describe('a piece that was let go from high up', () => {
   const dropped = (up: number, then: Scene) =>
     judged([carried(start(), 3, above(up)), 0.1], [then, 1]).outcome?.because;
 
-  test('the hint names the height, not the side with the least room', () => {
+  test('the hint names the height, not the side with the smallest gap', () => {
     expect(dropped(0.19, finished(0.004))).toBe('You let go 19 cm up. Go all the way down first.');
     expect(dropped(0.025, finished(0.004))).toMatch(/^The right wall was closest/);
   });
@@ -330,7 +330,7 @@ describe('a piece that was let go from high up', () => {
 });
 
 describe('the rulers under a load', () => {
-  test('show the room on all four sides at the height where the block will stand', () => {
+  test('show the gap on all four sides at the height where the block will stand', () => {
     const { status } = judged([carried(start(), 3, { aside: 0.005, before: -0.003 }), 0.1]);
     expect(status.task).toMatch(/same room on all sides/);
     const [tree, right, front, back] = rulers(status.marks);
@@ -367,7 +367,7 @@ describe('the rulers under a load', () => {
     expect(rulers(status.marks)[1]!.from[1]).toBeCloseTo(CONTAINER.floor + BLOCK.height, 4);
   });
 
-  test('a cone has more room than a block', () => {
+  test('a cone has a wider gap than a block', () => {
     const blocks = withBlock().block(4).on(3);
     const { status } = judged([blocks, 1], [carried(blocks, 5), 0.1]);
     expect(rulers(status.marks)[1]!.mm).toBeGreaterThan(
@@ -381,7 +381,7 @@ describe('the rulers under a load', () => {
     const none = judged([carried(start(), 5), 0.1]).status;
     expect(none.task).toBe('Not yet. Two blocks come first.');
     expect(rulers(none.marks)).toEqual([]);
-    // Only the room of the block that stands there already.
+    // Only the gap of the block that stands there already.
     expect(rulers(one.marks).map(({ mm }) => mm)).toEqual([expect.closeTo(toWall(0), 1)]);
   });
 

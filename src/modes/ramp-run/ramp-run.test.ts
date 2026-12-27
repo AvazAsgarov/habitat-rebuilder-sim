@@ -1,6 +1,6 @@
 /** The whole drill in the real physics, played by the automatic driver. */
 import { describe, expect, test } from 'vitest';
-import { EXPERT, LEARNER, type Skill } from '../../control/autopilot';
+import { EXPERT, LEARNER, type Accuracy } from '../../control/autopilot';
 import { unpackTrack } from '../../replay';
 import { ROBOTS } from '../../robots';
 import { PACES } from '../../progress';
@@ -78,9 +78,9 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
 
 /** Only this robot needs the slow key, for its whole tree. */
 describe.each(['normal', 'full'] as const)('Tree Lifter at %s speed', (pace) => {
-  const play = async (skill: Skill) => {
+  const play = async (accuracy: Accuracy) => {
     const options = optionsFor('tree-lifter', { pace });
-    return (await playDrill(options, rampRunPilot(options, skill))).drill!;
+    return (await playDrill(options, rampRunPilot(options, accuracy))).drill!;
   };
 
   test('three stars take the slow key, but only while the first wheels go over', async () => {

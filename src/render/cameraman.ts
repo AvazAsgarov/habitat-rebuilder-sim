@@ -60,7 +60,7 @@ export class Cameraman {
     this.walkTo(this.lap);
   }
 
-  /** To the spot of a scene. A new scene is a cut: the picture before showed another time. */
+  /** To the spot of a clip. A new clip is a cut: the picture before showed another time. */
   lookAt(spot: LookRig, isNewScene: boolean, isFree?: (point: Vec3) => boolean): void {
     this.lap = null;
     if (isNewScene) this.shown = null;

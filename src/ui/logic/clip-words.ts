@@ -1,4 +1,4 @@
-/** What a replay says about a scene: one title, and one short sentence why. */
+/** What a replay says about a clip: one title, and one short sentence why. */
 import type { Clip } from '../../modes/clips';
 import { wordsFor } from '../../spec/rules';
 import { formatChange } from './format';
@@ -18,7 +18,7 @@ interface ClipWords {
   /** With the number of pieces when several count together. */
   readonly title: string;
   readonly reason: string;
-  /** A new leader is news too, whatever else the scene is about. */
+  /** A new leader is news too, whatever else the clip is about. */
   readonly lead: string | null;
 }
 

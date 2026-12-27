@@ -57,7 +57,7 @@ async function start(options: SessionOptions): Promise<void> {
   if (session.truth) runAhead(session);
 }
 
-/** A match without a driver: as fast as it can, so that every scene is there when it is asked for. */
+/** A match without a driver: as fast as it can, so that every clip is there when it is asked for. */
 function runAhead(match: Session): void {
   let told = -Infinity;
   const { port1: here, port2: there } = new MessageChannel();

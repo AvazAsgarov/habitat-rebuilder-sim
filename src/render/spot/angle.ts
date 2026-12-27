@@ -183,7 +183,7 @@ const WALL = FIELD_SIZE / 2;
 
 const mean = (values: readonly number[]): number =>
   values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length;
-/** Several touches in one scene: the one that is hidden most decides, but the others count too. */
+/** Several touches in one clip: the one that is hidden most decides, but the others count too. */
 const least = (values: readonly number[]): number =>
   values.length === 0 ? 0 : (Math.min(...values) + mean(values)) / 2;
 

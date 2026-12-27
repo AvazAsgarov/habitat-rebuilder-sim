@@ -107,12 +107,12 @@ export interface GameView {
   show(scene: SceneFrame, status: SessionStatus): void;
   /**
    * In a replay: goes to where the referee decided, to the side from which it can be seen best.
-   * `decision` is the picture of that moment. Call it before the first picture of a scene.
+   * `decision` is the picture of that moment. Call it before the first picture of a clip.
    */
   lookAt(clip: Clip, decision: SceneFrame): void;
   /**
    * Another camera for the replay. The one that was chosen for the match stays as it is. It follows
-   * this player: whoever the scene is about, if that is a player.
+   * this player: whoever the clip is about, if that is a player.
    */
   lookFrom(camera: ReplayCamera, player?: Team): void;
   /** In a replay: from in front at a whole part of the field. It turns like the camera at a spot. */
@@ -120,7 +120,7 @@ export interface GameView {
   /** Goes on until the next call. It moves only the camera at the spot. */
   walk(walk: SpotWalk): void;
   /**
-   * Says that the picture shows the decision of this scene: what touched what stands out, with a mark
+   * Says that the picture shows the decision of this clip: what touched what stands out, with a mark
    * on the spot. Null takes it away.
    */
   mark(clip: Clip | null): void;

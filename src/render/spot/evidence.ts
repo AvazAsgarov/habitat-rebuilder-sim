@@ -1,5 +1,5 @@
 /**
- * What the referee saw at the decision of a scene: which things stand out in the picture, and the
+ * What the referee saw at the decision of a clip: which things stand out in the picture, and the
  * exact spots where they touch. It works them out from the picture alone, like a person would.
  */
 import type { Clip } from '../../modes/clips';
@@ -171,7 +171,7 @@ function find(clip: Clip, setup: WorldSetup, solids: Solids): Found {
   };
 }
 
-/** Of several penalties in one scene, the first ones may be over when the last one is decided. */
+/** Of several penalties in one clip, the first ones may be over when the last one is decided. */
 function stillTouching(touches: readonly Touch[]): readonly Touch[] {
   const least = Math.min(...touches.map(({ gap }) => gap));
   return touches.filter(({ gap }) => gap <= Math.max(least, TOUCHING));

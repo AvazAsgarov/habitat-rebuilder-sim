@@ -1,4 +1,4 @@
-/** The time line: a tape measure for the whole recording, with a flag for every scene. */
+/** The time line: a tape measure for the whole recording, with a flag for every clip. */
 import type { Clip } from '../../../modes/clips';
 import { clipWords } from '../../logic/clip-words';
 import { clockAt, flagHeight, shareOf } from '../../logic/time-line';
@@ -20,7 +20,7 @@ export function createTimeLine(replay: () => ReplayActions) {
     for (const [one, flag] of flags) flag.classList.toggle('is-shown', one === clip);
   });
 
-  /** For the mouse only: with the keyboard the list leads to every scene. */
+  /** For the mouse only: with the keyboard the list leads to every clip. */
   function flagFor(clip: Clip, data: ReplayData): HTMLElement {
     const look = {
       tabindex: -1,

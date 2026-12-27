@@ -31,7 +31,10 @@ function light(name: string): number {
 const PAGES = ['plate', 'sheet', 'tile'];
 const TAPE = ['lid', 'lid-bright'];
 
-/** 4.5 to 1 is what WCAG 2.2 asks for text (level AA). White text has the colour of a plate. */
+/**
+ * 4.5 to 1 is what WCAG 2.2 asks for text (level AA). White text has the colour of a plate. Plain
+ * blue and green are only for icons and areas, where 3 to 1 is enough.
+ */
 test.each([
   ['ink', [...PAGES, ...TAPE]],
   ['ink-soft', [...PAGES, ...TAPE]],

@@ -1,4 +1,4 @@
-/** The replay: which scenes are in its list, where it begins, how fast it runs and who looks. */
+/** The replay: which clips are in its list, where it begins, how fast it runs and who looks. */
 import { REPLAY_KEYS, SPEED_KEYS, type ReplaySpeed } from '../control';
 import { biggest, lastMistake, scoresAt, type Clip } from '../modes/clips';
 import type { ModeDefinition, Moment } from '../modes/types';
@@ -15,7 +15,7 @@ import { SpotWalker } from './spot-walk';
 
 type Review = Extract<FromWorker, { type: 'review' }>;
 
-/** Without a scene worth showing, the replay begins this many seconds before the end. */
+/** Without a clip worth showing, the replay begins this many seconds before the end. */
 const LAST_SECONDS = 5;
 /** Milliseconds. After a longer break the replay does not try to catch up. */
 const BREAK = 100;
@@ -27,9 +27,9 @@ interface Audience {
   readonly team: Team;
   /** Whose last mistake it begins with. Null between two friends if neither of them asked for it. */
   readonly mistakeOf: Team | null;
-  /** From where the scenes of each team are seen when the camera is not at their spot. */
+  /** From where the clips of each team are seen when the camera is not at their spot. */
   readonly cameraOf: (team: Team) => CameraMode;
-  /** For a match in which only bots drive: it begins at this second and not with a scene. */
+  /** For a match in which only bots drive: it begins at this second and not with a clip. */
   readonly watchFrom?: number;
 }
 
@@ -37,7 +37,7 @@ export class ReplayRoom implements ReplayActions {
   private playback: Playback | null = null;
   private clips: readonly Clip[] = [];
   private moments: readonly Moment[] = [];
-  /** Only the scenes of this team are in the list. */
+  /** Only the clips of this team are in the list. */
   private team: Team | null = null;
   private speed: ReplaySpeed = 1;
   private readonly projector: Projector;
@@ -90,14 +90,14 @@ export class ReplayRoom implements ReplayActions {
     this.walker.letGo();
   }
 
-  /** Every scene begins at its spot, whatever camera was chosen for the one before. */
+  /** Every clip begins at its spot, whatever camera was chosen for the one before. */
   show(clip: Clip): void {
     this.playback?.show(clip);
     if (hasSpot(clip)) this.projector.open(clip);
     else this.lookFrom(this.matchCamera);
   }
 
-  /** Each of two friends can look at their own scenes. The picture goes on if it shows one of them. */
+  /** Each of two friends can look at their own clips. The picture goes on if it shows one of them. */
   only(team: Team | null): void {
     this.team = team;
     const { clip, list } = this;
@@ -166,7 +166,7 @@ export class ReplayRoom implements ReplayActions {
     const passed = Number.isNaN(this.lastMs) ? 0 : nowMs - this.lastMs;
     this.lastMs = nowMs;
     const { projector } = this;
-    // Far away from its scene there is nothing to see at the spot.
+    // Far away from its clip there is nothing to see at the spot.
     if (this.camera === 'spot' && !projector.isOpening && !this.spot)
       this.lookFrom(this.matchCamera);
     if (!projector.isOpening) playback.advance(Math.min(passed, BREAK) / 1000);
@@ -186,7 +186,7 @@ export class ReplayRoom implements ReplayActions {
     projector.receive({ ...seen, status }, playback.speed, () => this.clip);
   }
 
-  /** Whose scene it is. Without one it is whoever was chosen, or else the first player. */
+  /** Whose clip it is. Without one it is whoever was chosen, or else the first player. */
   private get watched(): Team {
     return this.clip?.team ?? this.team ?? this.player;
   }
@@ -201,13 +201,13 @@ export class ReplayRoom implements ReplayActions {
     this.view().lookFrom(camera, this.watched);
   }
 
-  /** The camera has a spot to go to as long as a chosen scene is on. */
+  /** The camera has a spot to go to as long as a chosen clip is on. */
   private get spot(): Clip | null {
     const clip = this.playback?.clip;
     return clip && hasSpot(clip) ? clip : null;
   }
 
-  /** The chosen scene. Whoever watches on without one gets the ruling as soon as it was made. */
+  /** The chosen clip. Whoever watches on without one gets the ruling as soon as it was made. */
   private get clip(): Clip | null {
     if (!this.playback) return null;
     const { clip, time } = this.playback;
@@ -219,7 +219,7 @@ export class ReplayRoom implements ReplayActions {
     return this.clips.filter(({ team }) => this.team === null || team === this.team);
   }
 
-  /** The next scene of the list. After the last one comes the first. */
+  /** The next clip of the list. After the last one comes the first. */
   private walk(direction: 1 | -1): void {
     const { list, clip } = this;
     const outside = direction > 0 ? -1 : list.length;

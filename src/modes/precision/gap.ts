@@ -9,7 +9,7 @@ import { BLOCK, CONE, pieceHeight } from '../../spec/pieces';
 export type Side = 'left' | 'right' | 'front' | 'back';
 
 /** The way from a piece to the nearest point of something else. */
-export interface Room {
+export interface Gap {
   readonly to: Side | 'tree';
   /** On the piece. */
   readonly start: Vec3;
@@ -63,19 +63,19 @@ function wallsOf(container: number): readonly (readonly [Side, Solid])[] {
 
 const WALLS = CONTAINER_SPOTS.map((_, container) => wallsOf(container));
 
-const roomBetween = (to: Room['to'], piece: Solid, other: Solid): Room => {
+const gapOf = (to: Gap['to'], piece: Solid, other: Solid): Gap => {
   const { from, to: end, distance } = gapBetween(piece, other);
   return { to, start: from, end, mm: 1000 * distance };
 };
 
-/** The room from a piece to each wall of a container. */
-export const roomToWalls = (piece: Placed, container: number): Room[] =>
-  WALLS[container]!.map(([side, wall]) => roomBetween(side, pieceSolid(piece), wall));
+/** The gap from a piece to each wall of a container. */
+export const gapToWalls = (piece: Placed, container: number): Gap[] =>
+  WALLS[container]!.map(([side, wall]) => gapOf(side, pieceSolid(piece), wall));
 
-/** The room between two pieces. */
-export const roomToPiece = (piece: Placed, other: Placed): Room =>
-  roomBetween('tree', pieceSolid(piece), pieceSolid(other));
+/** The gap between two pieces. */
+export const gapToPiece = (piece: Placed, other: Placed): Gap =>
+  gapOf('tree', pieceSolid(piece), pieceSolid(other));
 
-/** The smallest of some rooms, or null without any. */
-export const tightest = (rooms: readonly Room[]): Room | null =>
-  rooms.reduce<Room | null>((best, room) => (best && best.mm <= room.mm ? best : room), null);
+/** The smallest of some gaps, or null without any. */
+export const tightest = (gaps: readonly Gap[]): Gap | null =>
+  gaps.reduce<Gap | null>((best, gap) => (best && best.mm <= gap.mm ? best : gap), null);

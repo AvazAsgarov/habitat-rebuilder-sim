@@ -9,7 +9,7 @@ import type { SessionOptions } from '../types';
 interface JudgedPlay {
   /** What there is to call. */
   readonly log: readonly Violation[];
-  /** The scenes of the replay. */
+  /** The clips of the replay. */
   readonly clips: readonly Clip[];
 }
 

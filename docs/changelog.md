@@ -57,6 +57,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - [The status page](status.md) has a link to a test, a table or a run for everything that it says works. It also says who has reviewed the project so far, and what they found.
 - [The physics notes](design/physics-notes.md) begin with how the physics works today. How we found it out comes below. Every old plan says on top when it was finished, and what of it was not reached.
 - A test works out whether the colours of the text stand out enough from what is behind them.
+- Every question of the settings stands once, in `src/ui/logic/questions.ts`. The home screen and the pause menu ask it from there, so none of them can show an old answer.
+- One thing has one name now. A `clip` is a piece of the recording and a `scene` what stands where. The levels of the bot are `SKILL_LEVELS`, how exactly the autopilot aims is its `Accuracy`, and the air beside a piece is the `gap`.
 - An AI session that did not know the project followed the README and the notes in a fresh folder. It changed two sentences, added a situation and changed the price of a rule. The notes now have what it missed: [all steps of a rule change](competition/rules.md#when-a-rule-changes), where each kind of sentence stands, and how long a measurement takes.
 - Whoever adds a situation no longer has to change three tests that counted them. Until it is measured, its tests name the command for it. The test of the penalties shows the row of the table that it cannot read.
 - `npm run measure` says how far it is, such as "12 of 468".

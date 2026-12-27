@@ -13,7 +13,7 @@ export async function answer(job: Job): Promise<Answer> {
   if (job.type === 'drill') {
     const course = getCourse(job.drill);
     const options = startOf(job);
-    const { drill } = await playDrill(options, course.pilot(options, job.skill, job.seed));
+    const { drill } = await playDrill(options, course.pilot(options, job.accuracy, job.seed));
     const { value, because } = drill!;
     const written = value === null ? null : (course.record?.(value, options) ?? value);
     return { job, value: written, because };

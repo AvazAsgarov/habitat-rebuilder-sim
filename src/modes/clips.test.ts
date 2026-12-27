@@ -4,7 +4,7 @@ import type { Vec3 } from '../shared/math';
 import type { RuleId } from '../spec/rules';
 import { TEAMS, type Team } from '../spec/field';
 import { biggest, clipsOf, lastMistake, totalAt, type Clip } from './clips';
-import { sceneOf } from './judging/scene';
+import { clipOf } from './judging/clip-of';
 import { REACH_SECONDS } from './rescues';
 import type { Moment } from './types';
 
@@ -51,12 +51,12 @@ describe('what becomes a clip', () => {
     ]);
   });
 
-  test('a rescue stops when the hands hold the robot, and is still the scene of that mistake', () => {
+  test('a rescue stops when the hands hold the robot, and is still the clip of that mistake', () => {
     const [clip, ...more] = clipsOf([rescue(30), moment(60)], WHOLE);
     expect(clip).toMatchObject({ first: 30, time: 30 + REACH_SECONDS, from: 27 });
     const mistake = { rule: 'P-TOUCH', team: 'blue', time: 30, until: 35 } as const;
-    expect(sceneOf(mistake, [clip!, ...more])).toBe(clip);
-    expect(sceneOf({ ...mistake, time: 40 }, [clip!, ...more])).toBeNull();
+    expect(clipOf(mistake, [clip!, ...more])).toBe(clip);
+    expect(clipOf({ ...mistake, time: 40 }, [clip!, ...more])).toBeNull();
     // Nothing is recorded behind the end.
     expect(clipsOf([rescue(182.9)], WHOLE)[0]!.time).toBe(183);
   });
@@ -99,7 +99,7 @@ describe('what becomes a clip', () => {
     expect(clipsOf([red, pickedUp(20)], WHOLE)).toHaveLength(1);
   });
 
-  test('two pieces that fall off together are one scene with all its points', () => {
+  test('two pieces that fall off together are one clip with all its points', () => {
     const [one, other] = [
       { ...loose(10), pieces: [4] },
       { ...loose(10.3, [0, 0, 1]), pieces: [7] },
@@ -110,13 +110,13 @@ describe('what becomes a clip', () => {
     expect(more).toEqual([]);
   });
 
-  test('a scene of several stops at the last one and begins before the first one', () => {
+  test('a clip of several stops at the last one and begins before the first one', () => {
     // They are told in another order than they were decided.
     const [clip] = clipsOf([loose(10.3), loose(10), loose(10.9)], WHOLE);
     expect(clip).toMatchObject({ count: 3, first: 10, time: 10.9, from: 7, to: 12.9 });
   });
 
-  test('a long row of falling pieces is no endless scene', () => {
+  test('a long row of falling pieces is no endless clip', () => {
     const row = [10, 10.6, 11.2, 11.8].map((since) => loose(since));
     expect(clipsOf(row, WHOLE).map(({ first, time }) => [first, time])).toEqual([
       [10, 10.6],
@@ -124,7 +124,7 @@ describe('what becomes a clip', () => {
     ]);
   });
 
-  test('two hits are two scenes, however fast they follow', () => {
+  test('two hits are two clips, however fast they follow', () => {
     expect(clipsOf([moment(10), moment(10.5)], WHOLE)).toHaveLength(2);
   });
 });
@@ -224,7 +224,7 @@ describe('the last mistake', () => {
   });
 });
 
-test('a scene knows whether the rule is clear there', () => {
+test('a clip knows whether the rule is clear there', () => {
   const [push, crash, bumper] = clipsOf(
     [moment(10, { byPush: true }), moment(20), moment(30, { rule: 'P-CROSS', onBumper: true })],
     WHOLE,
@@ -238,7 +238,7 @@ test('what counted most is the biggest change of the score, and the first of sev
   expect(biggest([])).toBeNull();
 });
 
-test('beside every scene stands the sum of all that was decided until then, for both teams', () => {
+test('beside every clip stands the sum of all that was decided until then, for both teams', () => {
   const kinds: readonly (readonly [RuleId, number])[] = [
     ['S-TREE', 140],
     ['S-BLOCK1', 10],

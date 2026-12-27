@@ -141,9 +141,9 @@ export type Mark =
       readonly to: Vec2;
       readonly label: 'start' | 'turn' | 'finish';
     }
-  /** The room between a piece and the nearest wall or tree. */
+  /** The gap between a piece and the nearest wall or tree. */
   | {
-      readonly kind: 'room';
+      readonly kind: 'gap';
       readonly from: Vec3;
       readonly to: Vec3;
       readonly mm: number;

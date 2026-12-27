@@ -30,7 +30,7 @@ interface Line {
   readonly kind: Kind;
   readonly time: number;
   readonly what: Pick<Call, 'rule' | 'team'>;
-  /** Its scene can be watched. */
+  /** Its clip can be watched. */
   readonly violation: Violation | null;
 }
 

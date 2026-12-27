@@ -1,5 +1,5 @@
 /** Follows one decision with the keys of a student, to measure what it is worth. */
-import { Autopilot, type AutopilotOptions, type Skill } from '../../control/autopilot';
+import { Autopilot, type AutopilotOptions, type Accuracy } from '../../control/autopilot';
 import { aimAt, pickUp } from '../../control/autopilot/carrying';
 import { bringHand, follow } from '../../control/autopilot/driving';
 import { pressAll, putDown, setGrip } from '../../control/autopilot/hand';
@@ -46,11 +46,11 @@ const NEVER = 99;
 export function followPlan(
   plan: readonly Job[],
   { robotId, team, pace = 'full' }: SessionOptions,
-  skill: Skill,
+  accuracy: Accuracy,
   seed: number,
 ): DrillPilot {
   const robot = getRobot(robotId);
-  const options = { ...skill, seed, pace, care: CARE, seconds: SECONDS };
+  const options = { ...accuracy, seed, pace, care: CARE, seconds: SECONDS };
   const [first] = plan;
   if (!first || !('tree' in first)) return new Follower(robot, team, plan, options);
   const [x, z] = inContainer(team, first.tree);

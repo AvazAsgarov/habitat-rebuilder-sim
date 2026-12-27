@@ -1,12 +1,12 @@
 /** A whole match that the automatic driver plays with a robot that can break. */
 import { Autopilot } from '../../control/autopilot';
-import type { Skill } from '../../control/autopilot/options';
+import type { Accuracy } from '../../control/autopilot/options';
 import { getRobot } from '../../robots';
 import { MATCH_SECONDS } from '../../spec/rules';
 import type { MatchResult, SessionOptions } from '../types';
 import { playDrill } from './play-drill';
 
-export function playCareful(robotId: string, skill: Skill): Promise<MatchResult> {
+export function playCareful(robotId: string, accuracy: Accuracy): Promise<MatchResult> {
   const options: SessionOptions = {
     modeId: 'solo-match',
     robotId,
@@ -17,6 +17,6 @@ export function playCareful(robotId: string, skill: Skill): Promise<MatchResult>
     breakdowns: true,
   };
   const { seed, team } = options;
-  const order = { ...skill, seed, seconds: MATCH_SECONDS };
+  const order = { ...accuracy, seed, seconds: MATCH_SECONDS };
   return playDrill(options, new Autopilot(getRobot(robotId), team, order));
 }

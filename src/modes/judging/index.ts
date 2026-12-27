@@ -17,7 +17,7 @@ export {
 } from './calls';
 export { CallBook, type EndAnswer } from './call-book';
 export { END_RULES } from './final';
-export { sceneOf } from './scene';
+export { clipOf } from './clip-of';
 
 /** What can be called during the match, in the order in which it stands on the screen. */
 export const PLAY_RULES = [

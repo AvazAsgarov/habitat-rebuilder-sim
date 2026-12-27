@@ -1,13 +1,13 @@
-/** The scene of the recording that shows what somebody did wrong. */
+/** The clip of the recording that shows what somebody did wrong. */
 import type { Clip } from '../clips';
 import type { Violation } from './calls';
 import { END_RULES } from './final';
 
-/** A penalty and its scene are not decided in exactly the same step. In seconds. */
+/** A penalty and its clip are not decided in exactly the same step. In seconds. */
 const NEAR = 0.1;
 
-/** All of a kind in the picture of the end are one scene, and it stands still at the end. */
-export function sceneOf({ rule, team, time }: Violation, clips: readonly Clip[]): Clip | null {
+/** All of a kind in the picture of the end are one clip, and it stands still at the end. */
+export function clipOf({ rule, team, time }: Violation, clips: readonly Clip[]): Clip | null {
   const same = clips.filter(
     (clip) => clip.kind === 'penalty' && clip.rule === rule && clip.team === team,
   );

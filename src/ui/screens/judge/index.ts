@@ -32,7 +32,7 @@ const nameOfLook = (look: Overview): string => {
 export function createJudge(actions: UiActions): JudgeScreen {
   const judge = () => actions.judge;
   let seconds = 0;
-  /** The mark is in the list, also while a scene of the match is watched again. */
+  /** The mark is in the list, also while a clip of the match is watched again. */
   let isKept = false;
   const number = el('span', {});
   const clock = el('strong', {});

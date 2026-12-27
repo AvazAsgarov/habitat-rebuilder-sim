@@ -10,7 +10,7 @@ import { wipe } from '../../parts/wipe';
 import type { ReplayData, ReplayState, UiActions } from '../../types';
 import { createDeck } from './deck';
 import { createRuling } from './ruling';
-import { createScenes } from './scenes';
+import { createClipList } from './clip-list';
 import { createSpotKeys } from './spot-keys';
 import { createTimeLine } from './time-line';
 
@@ -26,7 +26,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
   let data: ReplayData | null = null;
   const replay = () => actions.replay;
   const timeLine = createTimeLine(replay);
-  const scenes = createScenes(replay);
+  const clipList = createClipList(replay);
   const ruling = createRuling();
   const spotKeys = createSpotKeys();
   const deck = createDeck(actions);
@@ -53,7 +53,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
     heading,
     ruling.element,
     spotKeys.element,
-    scenes.element,
+    clipList.element,
     deckPlate,
   );
 
@@ -66,7 +66,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
   const plates = new ResizeObserver(() => {
     const { width, height } = element.getBoundingClientRect();
     if (width === 0) return;
-    const list = scenes.element.getBoundingClientRect();
+    const list = clipList.element.getBoundingClientRect();
     const [right, deckTop] = [list.left, deckPlate.getBoundingClientRect().top];
     /** From the corner of what is free to the far edges of a plate. The gap behind it hides, too. */
     const corner = (plate: HTMLElement, isRight: boolean, isLow: boolean) => {
@@ -106,7 +106,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
       const [left, right] = isRed ? [bot, own] : [own, bot];
       board.replaceChildren(left.element, clockPlate, right.element);
       timeLine.open(next);
-      scenes.open(next, rival);
+      clipList.open(next, rival);
       ruling.open(next, rival);
       wipe(element);
     },
@@ -114,7 +114,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
       if (!data) return;
       const { time, clip, speed, camera } = state;
       timeLine.draw(time, clip);
-      scenes.draw(clip, state.only);
+      clipList.draw(clip, state.only);
       ruling.draw(clip);
       spotKeys.draw(camera);
       deck.draw(state);

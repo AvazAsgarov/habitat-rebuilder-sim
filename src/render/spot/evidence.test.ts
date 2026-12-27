@@ -22,7 +22,7 @@ test('P-WALL: the piece, its container and the spot on the wall', () => {
   expect(middle).toEqual(touches[0]!.at);
 });
 
-test('of two penalties in one scene, only what touches in this picture gets a mark', () => {
+test('of two penalties in one clip, only what touches in this picture gets a mark', () => {
   const { setup, solids } = sceneOf([blockIn(third, 0), blockIn(first, 0.02)]);
   const { pieces, touches } = evidenceOf(clip({ pieces: [0, 1], count: 2 }), setup, solids);
   expect(pieces).toEqual([0, 1]);

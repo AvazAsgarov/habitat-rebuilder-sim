@@ -145,7 +145,7 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   }
   await expect(judge(page).getByText(/\d of \d+ seen, 1 wrong call/)).toBeVisible();
   await expect(judge(page).getByRole('button', { name: 'Match 2' })).toBeFocused();
-  // Whoever watches a scene from here comes back to it, and can take the next one.
+  // Whoever watches a clip from here comes back to it, and can take the next one.
   await waitForButtons(page);
   const scene = judge(page).getByRole('button', { name: /^Right/ });
   await scene.focus();

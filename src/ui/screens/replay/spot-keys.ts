@@ -1,4 +1,4 @@
-/** The keys that walk round the spot of a scene. They are there only while they do something. */
+/** The keys that walk round the spot of a clip. They are there only while they do something. */
 import type { ReplayCamera } from '../../../render/types';
 import { spotKey } from '../../logic/key-names';
 import { el, onChange } from '../../parts/dom';

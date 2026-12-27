@@ -40,11 +40,11 @@ export interface AutopilotOptions {
   readonly places?: readonly TreePlace[];
 }
 
-export type Skill = Pick<AutopilotOptions, 'aim' | 'pause' | 'overBumper'>;
+export type Accuracy = Pick<AutopilotOptions, 'aim' | 'pause' | 'overBumper'>;
 /** Aims exactly and never waits. */
-export const EXPERT: Skill = { aim: 0, pause: 0 };
+export const EXPERT: Accuracy = { aim: 0, pause: 0 };
 /** Aims up to a centimetre off and thinks for half a second before each key. */
-export const LEARNER: Skill = { aim: 0.01, pause: 0.5 };
+export const LEARNER: Accuracy = { aim: 0.01, pause: 0.5 };
 
 export const DEFAULTS: AutopilotOptions = {
   ...EXPERT,

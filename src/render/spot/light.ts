@@ -183,7 +183,7 @@ export class SpotLight {
     this.veil.material.uniforms.strength!.value = HINT;
   }
 
-  /** At once, as for another scene. */
+  /** At once, as for another clip. */
   goOut(): void {
     this.isOn = this.veil.visible = false;
     this.strength = 0;

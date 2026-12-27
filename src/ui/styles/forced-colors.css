@@ -12,7 +12,7 @@
       .stop input:checked ~ .stop-name,
       :is(.filter, .ready, .deck-speed)[aria-pressed='true'],
       .tab[aria-selected='true'],
-      .scene[aria-current],
+      .clip[aria-current],
       .round.is-next,
       .day-table .is-own > *,
       .rule.is-asked,
@@ -34,12 +34,12 @@
     background: none;
   }
 
-  #ui :is(.taped input:checked + span, .stop-name, .scene, .round, .is-own, .rule.is-asked) *,
+  #ui :is(.taped input:checked + span, .stop-name, .clip, .round, .is-own, .rule.is-asked) *,
   #ui .call-rule[aria-pressed='true'] small {
     color: inherit;
   }
 
-  /* The scene that the picture shows, and what one has marked there keeps its own colour. */
+  /* The clip that the picture shows, and what one has marked there keeps its own colour. */
   #ui .call-rule.is-shown {
     outline: 0.19rem solid CanvasText;
   }
@@ -95,7 +95,7 @@
     forced-color-adjust: none;
   }
 
-  #ui .scene:not([aria-current]) {
+  #ui .clip:not([aria-current]) {
     forced-color-adjust: none;
     background: Canvas;
     color: CanvasText;
