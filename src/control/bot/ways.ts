@@ -228,7 +228,7 @@ export function* wayToGoal<To extends Goal>(
               (pick ? survey.reaching(last.end, pick.hand, pick.piece) : 0),
           };
         }),
-    rest: (from) => Math.min(...goals.map((goal) => goal.extra + quickest(from, goal))),
+    rest: (from) => toNearest(from, goals),
   });
   if (!found) return null;
   const { step, goal } = found;
@@ -304,8 +304,35 @@ function canEnd({ end }: Step, { spot, reach, looks }: Goal): boolean {
   return looks.at.some((angle) => Math.abs(wrapAngle(heading - angle)) <= looks.play);
 }
 
-/** Seconds from here, with nothing in the way. Asked so often that it has to be quick. */
-function quickest(from: Stand, { spot: [x, z], reach, looks }: Goal): number {
+/**
+ * Seconds from here to the quickest goal, with nothing in the way. Asked so often that it has to be
+ * quick: where the drive alone takes longer, nobody has to know how far the robot would turn. So it
+ * begins with the shortest drive.
+ */
+function toNearest(from: Stand, goals: readonly Goal[]): number {
+  let [first, shortest] = [goals[0], Infinity];
+  for (const goal of goals) {
+    const seconds = goal.extra + driveTo(from, goal);
+    if (seconds < shortest) [first, shortest] = [goal, seconds];
+  }
+  let least = first ? withTurn(from, first) : Infinity;
+  for (const goal of goals)
+    if (goal !== first && goal.extra + driveTo(from, goal) < least)
+      least = Math.min(least, withTurn(from, goal));
+  return least;
+}
+
+const withTurn = (from: Stand, goal: Goal): number =>
+  goal.extra + (turnTowards(from, goal) + driveTo(from, goal));
+
+/** Seconds for the drive to this goal without the turn before it. */
+function driveTo(from: Stand, { spot: [x, z], reach }: Goal): number {
+  const [dx, dz] = [x - from.x, z - from.z];
+  return Math.max(0, Math.sqrt(dx * dx + dz * dz) - reach) / SPEED;
+}
+
+/** Seconds of turning before a drive to this goal. */
+function turnTowards(from: Stand, { spot: [x, z], looks }: Goal): number {
   const [dx, dz] = [x - from.x, z - from.z];
   let turn = Math.abs(wrapAngle(Math.atan2(-dz, dx) - from.heading));
   if (looks) {
@@ -313,7 +340,7 @@ function quickest(from: Stand, { spot: [x, z], reach, looks }: Goal): number {
     for (const at of looks.at) least = Math.min(least, Math.abs(wrapAngle(at - from.heading)));
     turn = Math.max(turn, least);
   }
-  return turnSeconds(turn) + Math.max(0, Math.sqrt(dx * dx + dz * dz) - reach) / SPEED;
+  return turnSeconds(turn);
 }
 
 function lastLeg(from: Stand, { spot, reach }: Goal): Leg {
