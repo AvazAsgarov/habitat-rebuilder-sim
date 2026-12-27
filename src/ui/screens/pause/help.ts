@@ -16,20 +16,13 @@ import type { UiData } from '../../types';
 const DUEL_PAGE = 2;
 const CHECK_PAGE = 3;
 
-export interface PauseHelp {
-  readonly element: HTMLElement;
-  show(mode: ModeDefinition | null): void;
-  /** A check that nobody finished must not listen to the keys behind the next pause. */
-  leaveCheck(): void;
-}
-
 /** `settings`: as they are now, with who plays in `crew`. `onChecked`: the two know their keys. */
 export function createHelp(
   { robots }: Pick<UiData, 'robots'>,
   settings: () => Settings,
   change: (part: Partial<Settings>) => void,
   onChecked: () => void,
-): PauseHelp {
+) {
   let mode: ModeDefinition | null = null;
   const keys = el('div', { class: 'scroll' });
   const recipe = el('div', { class: 'scroll' });
@@ -62,13 +55,14 @@ export function createHelp(
 
   return {
     element: pages.element,
-    show(next) {
+    show(next: ModeDefinition | null): void {
       mode = next;
       pages.offer(DUEL_PAGE, mode?.opponent !== undefined && !mode.drill);
       pages.offer(CHECK_PAGE, areTwo());
       draw();
     },
-    leaveCheck() {
+    /** A check that nobody finished must not listen to the keys behind the next pause. */
+    leaveCheck(): void {
       if (keyCheck.element.offsetParent !== null) pages.open(0);
     },
   };

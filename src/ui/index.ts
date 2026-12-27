@@ -120,9 +120,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       home.focus(wasPlaying);
     },
     openTournament: home.openTournament,
-    showLoading() {
-      show('loading');
-    },
+    showLoading: () => show('loading'),
     showMatch(nextMode, settings, step = null, crew = false, nextRound = null) {
       mode = nextMode;
       status = null;
@@ -159,12 +157,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       if (mode) match.setSettings(settings);
       if (current === 'pause') pause.setVolume(settings.volume);
     },
-    addEvents(events) {
-      match.addEvents(events);
-    },
-    addMoments(moments) {
-      match.addMoments(moments);
-    },
+    addEvents: (events) => match.addEvents(events),
+    addMoments: (moments) => match.addMoments(moments),
     showPause(settings, isFree) {
       if (current === 'pause') return;
       match.pause();
