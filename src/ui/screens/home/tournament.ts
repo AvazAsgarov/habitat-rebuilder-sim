@@ -155,8 +155,7 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
     const { index, rival } = next;
     const lesson = lessonOf(day);
     const isOther = isBegun(day) && settings.robotId !== day.robotId;
-    const advice =
-      lesson && !isOther ? (isLast(next) ? stakes(tableOf(day)) : dayAdvice(lesson)) : null;
+    const advice = lesson && !isOther ? dayAdvice(lesson, day.treeValue) : null;
     const [own, other] = [day.robotId, settings.robotId].map(nameOf) as [string, string];
     words.replaceChildren(
       ...[
@@ -168,7 +167,7 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
           el('p', {}, `${nameOf(rival.robotId)}, ${SKILL_NAMES[rival.skill]}`),
         ),
         el('p', {}, rival.character),
-        advice && line(advice.title, advice.text),
+        advice && line(advice.title, (isLast(next) && stakes(tableOf(day))) || advice.text),
         isOther &&
           line(
             `You began with ${own}`,
@@ -188,9 +187,9 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
 
   function showEnd(day: Tournament, table: readonly TableRow[]): void {
     const lesson = lessonOf(day)!;
-    const modeId = trainingFor(lesson, day.crew);
+    const modeId = trainingFor(lesson, day.treeValue, day.crew);
     const mode = modeOf(data, modeId);
-    const { title, text } = dayAdvice(lesson, true);
+    const { title, text } = dayAdvice(lesson, day.treeValue, true);
     const isFirst = table.some(({ rival, place }) => !rival && place === 1);
     const [range, ...others] = steadyLines(lesson) as [string, ...string[]];
     words.replaceChildren(

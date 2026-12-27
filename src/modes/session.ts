@@ -1,4 +1,5 @@
 /** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
+import type { Standstill } from '../control/bot/types';
 import type { Pace, PlayerInput } from '../control/types';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
 import { isKeepingFree, isTouchFree } from '../rules';
@@ -89,6 +90,8 @@ export class Session {
   private rewinds = 0;
   /** Only against a bot. Nobody goes back there, so nothing has to be forgotten. */
   private readonly work: ReadonlyMap<Team, WorkWatch>;
+  /** Why the bot's robot stands still. */
+  private rivalStandstill: Standstill | null = null;
 
   /** Fails when the mode or a robot does not exist or the physics cannot start. */
   static async create(
@@ -356,9 +359,10 @@ export class Session {
   private askDrivers(): Partial<Record<Team, RobotCommand>> {
     const commands: Partial<Record<Team, RobotCommand>> = {};
     for (const [team, driver] of this.seats.all) {
-      const { command, rescue } = driver.update(this.state, 1 / this.world.rate);
+      const { command, rescue, standstill = null } = driver.update(this.state, 1 / this.world.rate);
       commands[team] = command;
       if (rescue) this.world.rescue(team);
+      if (team !== this.options.team) this.rivalStandstill = standstill;
     }
     return commands;
   }
@@ -407,6 +411,9 @@ export class Session {
     const { team } = this.options;
     const friend = otherTeam(team);
     const rescues = this.rescues.at(this.state.tick);
+    const { rivalStandstill } = this;
+    // Two bots have a match of their own, and the board of a drill says other things.
+    const isPlayed = this.work.size > 0 && !this.options.pilot;
     return {
       phase,
       pace: this.playerOf().fastest,
@@ -417,6 +424,7 @@ export class Session {
       robot: this.robotStatus(team),
       ...(this.seats.players.has(friend) && { friend: this.robotStatus(friend) }),
       ...(damage && { damage }),
+      ...(isPlayed && rivalStandstill && { rivalStandstill }),
       ...(rescues && { rescues }),
       ...(this.judge && {
         drill: this.instruction.hold(this.judge.status, this.elapsed, this.outcome !== null),

@@ -112,6 +112,8 @@ test.each(matches)('$robotId as $team against $other', async ({ robotId, other, 
   step(3);
   const start = step(0.1).status.scores;
   expect(start).toMatchObject({ blue: { trees: 3 }, red: { trees: 3 } });
+  // What has happened until now is in these scores already.
+  moments.length = 0;
   for (let second = 0; second < PLAYED; second++) {
     const held = KEYS.filter(() => random() < 0.35);
     session.setInput({

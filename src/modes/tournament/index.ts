@@ -23,7 +23,7 @@ export type { Rival } from './rivals';
 export type { OtherMatch, Round, RoundResult, Tournament } from '../../progress/types';
 export { rivalOf } from './rivals';
 export { tableOf, type TableRow } from './table';
-export { lessonOf, type Lesson } from './lesson';
+export { lessonOf, type Cost, type Lesson } from './lesson';
 
 /** How many teams of each level come. Together with the player they are six, so each plays five times. */
 const FIELD: Readonly<Record<BotSkill, number>> = { rookie: 2, regular: 2, champion: 1 };

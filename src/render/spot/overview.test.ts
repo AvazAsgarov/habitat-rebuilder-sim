@@ -14,8 +14,8 @@ const covered = { top: 0.02, bottom: 0.14, left: 0, right: 0.27 };
 const { skins } = sceneOf([]);
 
 function look(place: Overview) {
-  const { extent, angle, isWithRobot } = overviewOf(place);
-  const rig = new LookRig(extent, angle, () => skins, isWithRobot);
+  const { extent, angle, walk } = overviewOf(place);
+  const rig = new LookRig(extent, angle, () => skins, walk);
   return (robot: Vec3, seconds = 0): CameraPose => {
     let pose: CameraPose;
     let left = seconds;
@@ -79,6 +79,16 @@ describe('the look at one robot', () => {
     const near: Vec3 = [there[0] + 0.1, there[1], there[2]];
     const still = project(watch(near), ASPECT, there);
     expect(Math.hypot(still.x - before.x, still.y - before.y)).toBeLessThan(0.02);
+  });
+
+  test('shows the field up to its edge, and hardly more', () => {
+    const corner: Vec3 = [-1.6, 0.1, 1.6];
+    const pose = look({ team: 'blue', part: 'robot' })(corner);
+    const { x, y } = project(pose, ASPECT, corner);
+    expect(Math.abs(x)).toBeLessThan(1);
+    expect(Math.abs(y)).toBeLessThan(1);
+    // What is so far in front of the field lies below the picture.
+    expect(project(pose, ASPECT, [-1.6, 0, 2.5]).y).toBeLessThan(-1);
   });
 
   test('never loses it, also at four times the speed', () => {

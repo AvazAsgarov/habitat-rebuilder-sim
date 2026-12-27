@@ -1,5 +1,5 @@
 /** The camera of a replay that stays at the spot where the referee decided. The player turns it. */
-import { add, clamp, wrapAngle, type Vec3 } from '../../shared/math';
+import { add, clamp, wrapAngle, type Vec2, type Vec3 } from '../../shared/math';
 import type { CameraPose, Rig, Subject } from '../cameras';
 import { Follow } from '../follow';
 import { HAND } from '../free-camera';
@@ -15,8 +15,8 @@ const PACE = { round: 1.5, up: 0.9, nearer: 0.9 } as const;
 const STANDS: SpotWalk = { right: 0, up: 0, nearer: 0 };
 /** Seconds in which the picture catches up with a robot. */
 const CALM = 0.6;
-/** So far from the middle of the picture a robot may get, in metres, also when time runs faster. */
-const ROOM = 0.25;
+/** So far the picture may stay behind a robot, in metres, also when time runs faster. */
+const ROOM = 0.2;
 const STAYS: Vec3 = [0, 0, 0];
 
 export class LookRig implements Rig {
@@ -36,8 +36,8 @@ export class LookRig implements Rig {
     private readonly angle: Angle,
     /** Everything the camera must not go into, as it is in the picture now. */
     private readonly skins: () => Skins,
-    /** The spot is a robot, and `extent` tells what is round it. */
-    private readonly isWithRobot = false,
+    /** The spot is a robot, `extent` tells what is round it, and so far the picture may go with it. */
+    private readonly reach: Vec2 | null = null,
   ) {
     ({ azimuth: this.azimuth, elevation: this.elevation } = angle);
     this.way = new WayRound(extent.middle);
@@ -84,7 +84,7 @@ export class LookRig implements Rig {
       azimuth: turned.update(this.azimuth, dt),
       elevation: raised.update(this.elevation, dt),
     };
-    const gone = this.isWithRobot ? this.goWith(robot, dt) : STAYS;
+    const gone = this.reach ? this.goWith(robot, this.reach, dt) : STAYS;
     const isFree = (point: Vec3): boolean => this.skins().isFree(add(point, gone));
     return {
       position: [...add(this.way.update(goal, { isFree }, dt), gone)],
@@ -99,8 +99,9 @@ export class LookRig implements Rig {
   }
 
   /** How far the picture has gone with the robot from where `extent` lies. */
-  private goWith([x, , z]: Vec3, dt: number): Vec3 {
+  private goWith([robotX, , robotZ]: Vec3, [mostX, mostZ]: Vec2, dt: number): Vec3 {
     const [across, along] = this.withRobot;
+    const [x, z] = [clamp(robotX, -mostX, mostX), clamp(robotZ, -mostZ, mostZ)];
     const [behindX, behindZ] = [x - across.update(x, dt), z - along.update(z, dt)];
     const share = Math.min(1, ROOM / Math.hypot(behindX, behindZ));
     return [x - share * behindX, 0, z - share * behindZ];

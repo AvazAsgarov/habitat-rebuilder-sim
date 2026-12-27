@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { tripsOf } from '../control/autopilot/trips';
 import { getRobot, ROBOTS, type PoseName } from '../robots/index';
 import type { Vec3 } from '../shared/math';
 import { CONTAINER, CONTAINER_SPOTS, TEAMS, type ContainerSpot, type Team } from '../spec/field';
@@ -117,13 +118,16 @@ describe('the small picture of the hand', () => {
 });
 
 /** What each robot sets down in its recipe, from below, and how many blocks lie there before. */
-const PLACINGS: readonly [string, PoseName, readonly PieceKind[], number][] = [
-  ['class-bot-plus', 'place-1', ['block'], 0],
-  ['class-bot-plus', 'place-2', ['block'], 1],
-  ['class-bot-plus', 'place-cone', ['cone'], 2],
-  ['tree-lifter', 'place-1', ['block', 'block', 'cone'], 0],
-  ['roller-tube', 'place-1', ['block', 'block', 'cone'], 0],
-];
+const PLACINGS = ROBOTS.flatMap((robot) => {
+  let below = 0;
+  return tripsOf(robot).map(({ takes, place }) => {
+    // Whoever goes down over the pieces takes the cone first, and still sets it down on top.
+    const kinds: readonly PieceKind[] = takes.map(({ kind }) => kind).sort();
+    const placing = [robot.id, place.press[0] as PoseName, kinds, below] as const;
+    below += kinds.filter((kind) => kind === 'block').length;
+    return placing;
+  });
+});
 
 describe('at a container', () => {
   it('every placing of every recipe is looked at here', () => {
@@ -131,6 +135,11 @@ describe('at a container', () => {
       recipe.filter(({ over }) => over === 'container').map(({ press }) => `${id} ${press[0]}`),
     );
     expect(PLACINGS.map(([id, pose]) => `${id} ${pose}`)).toEqual(found);
+    // One after the other, or all of them at once: together it is always a whole tree.
+    for (const { id } of ROBOTS) {
+      const own = PLACINGS.filter(([robotId]) => robotId === id);
+      expect(own.flatMap(([, , kinds]) => kinds)).toEqual(['block', 'block', 'cone']);
+    }
   });
 
   /** Points all over the side of the pieces that looks at the eye. */

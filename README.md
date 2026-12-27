@@ -156,7 +156,7 @@ TypeScript, [three.js](https://threejs.org) for the picture, [Jolt](https://gith
 
 ## Run it yourself
 
-You need [Node.js](https://nodejs.org) 24. Version 22 works from 22.12 on, and so does 26 or newer.
+You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 24. Version 22 works from 22.12 on, and so does 26 or newer. On Windows type this into the Command Prompt: PowerShell refuses to start `npm` on a new computer.
 
 ```bash
 git clone https://github.com/AvazAsgarov/habitat-rebuilder-sim.git
@@ -165,7 +165,7 @@ npm install
 npm run dev
 ```
 
-[AGENTS.md](AGENTS.md) has the other commands and the map of the code.
+Then open the address that it shows. [AGENTS.md](AGENTS.md) has the other commands and the map of the code.
 
 **A classroom without internet?** Take the [offline package](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pkgs/container/habitat-rebuilder-sim) with you. One computer with [Docker](https://www.docker.com) runs it for all:
 

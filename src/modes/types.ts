@@ -1,6 +1,6 @@
 /** What a mode is, what a match is started with, what it tells while it runs, and its result. */
 import type { WayOff } from '../control';
-import type { BotOptions, BotSkill } from '../control/bot/types';
+import type { BotOptions, BotSkill, Standstill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { Damage, SceneFrame, WorldSetup } from '../sim/types';
@@ -154,6 +154,10 @@ export interface SessionStatus {
   readonly friend?: RobotStatus;
   /** What hard hits did to each robot. Only in a match with breakdowns. */
   readonly damage?: Readonly<Partial<Record<Team, Damage>>>;
+  /**
+   * Only in a match against a bot: its robot has stood still for a while, and this is why.
+   */
+  readonly rivalStandstill?: Standstill;
   /** The robots that their teams have in their hands, for the picture. */
   readonly rescues?: Rescues;
   /** Only in drills. */

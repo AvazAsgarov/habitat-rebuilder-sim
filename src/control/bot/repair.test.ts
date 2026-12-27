@@ -49,14 +49,14 @@ async function start(robotId: string) {
 const cases = ROBOTS.map(({ id, name }, i) => ({
   id,
   name,
-  chain: (['right-front-chain', 'left-front-chain', 'right-rear-chain'] as const)[i]!,
+  chain: (['right-front-chain', 'left-front-chain', 'right-rear-chain'] as const)[i % 3]!,
   parts: (
     [
       ['left-front-chain', 'left-rear-chain'],
       ['right-front-chain', 'right-rear-chain'],
       ['hand'],
     ] as const
-  )[i]!,
+  )[i % 3]!,
 }));
 
 test.each(cases)(

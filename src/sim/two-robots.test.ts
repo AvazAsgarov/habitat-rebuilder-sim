@@ -25,7 +25,10 @@ test.each(starts)(
     const robots = TEAMS.map((team) => ({ team, robotId: id, pose: startPose(team, facing) }));
     const world = await PhysicsWorld.create({ pieces: [], robots });
     const plots = [rectToWorld(PLAN.bluePlot), rectToWorld(PLAN.redPlot)];
-    world['robots'].forEach((robot, i) => expect(inside(plots[i]!, robot.outline())).toBe(true));
+    const why = 'its frame starts in the middle of the plot: nothing may reach out over 30 cm';
+    world['robots'].forEach((robot, i) =>
+      expect(inside(plots[i]!, robot.outline()), why).toBe(true),
+    );
     world.observe().robots.forEach(({ position, rotation }) => {
       const ahead = rotate(rotation, [1, 0, 0]);
       const target =
