@@ -1,44 +1,19 @@
 /** The strategy lab: the page with made-up matches, and once with real ones that are given up. */
 import type { Page } from '@playwright/test';
+import { labEntry, makeUpMatches, openLab } from './made-up-lab';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
-const entry = (page: Page) => page.getByRole('button', { name: /^Strategy lab/ });
-const open = async (page: Page): Promise<void> => {
-  await page.locator('.group', { hasText: 'Think' }).click();
-  await entry(page).click();
-};
 const compare = (page: Page) => page.getByRole('button', { name: 'Compare', exact: true });
 const slider = (page: Page) => page.getByRole('slider', { name: 'Time in the match' });
 const row = (page: Page, plan: string) => page.getByRole('row', { name: new RegExp(`^${plan}`) });
-
-/** Every match at once: the plans are 100 points apart, and blocks first has nothing for 2 minutes. */
-const MADE_UP = `
-  self.onmessage = ({ data }) => {
-    if (data.type !== 'play') return;
-    const { plan, seed } = data;
-    const most = { 'tree-by-tree': 900, 'blocks-first': 800, 'nearest-first': 700 }[plan] + seed;
-    const isLate = plan === 'blocks-first';
-    const seconds = Array.from({ length: 181 }, (_, at) => {
-      const share = isLate ? Math.max(0, at - 120) / 60 : at / 180;
-      return { total: Math.round(most * share), trees: Math.floor(6 * share), unfinished: 1, penalties: 0 };
-    });
-    for (const second of seconds) self.postMessage({ type: 'second', plan, seed, second });
-    const result = { score: { total: most, items: [] }, log: [] };
-    self.postMessage({ type: 'done', run: { plan, seed, seconds, result } });
-  };
-`;
-const makeUpMatches = (page: Page) =>
-  page.route(/\/lab-worker[^/]*\.js$/, (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: MADE_UP }),
-  );
 
 test('leaving the page ends the matches at once', async ({ page }) => {
   /** The match and the sounds have workers of their own, and those stay. */
   const players = (): number =>
     page.workers().filter((worker) => worker.url().includes('/lab-worker')).length;
   await page.goto('/');
-  await open(page);
+  await openLab(page);
   await expect(slider(page)).toBeHidden();
   await compare(page).click();
   // Real matches: the curves have begun to grow.
@@ -57,7 +32,7 @@ test('the keyboard alone starts a comparison and asks for any moment of it', asy
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect(groups.getByRole('radio', { name: 'Think' })).toBeChecked();
-  await entry(page).focus();
+  await labEntry(page).focus();
   await page.keyboard.press('Enter');
   await compare(page).focus();
   await page.keyboard.press('Enter');
@@ -85,7 +60,7 @@ test('another robot asks for matches of its own, and the first one keeps its res
 }) => {
   await makeUpMatches(page);
   await visitWith(page, { settings: { quality: 'fast' } });
-  await open(page);
+  await openLab(page);
   await compare(page).click();
   const verdict = page.getByRole('heading', { name: /^Tree by tree earns the most/ });
   await expect(verdict).toBeVisible();
@@ -106,7 +81,7 @@ for (const [width, height] of [
     await makeUpMatches(page);
     await page.setViewportSize({ width, height });
     await visitWith(page, { settings: { quality: 'fast' } });
-    await open(page);
+    await openLab(page);
     await compare(page).click();
     const words = page.getByText(/^8 matches for each plan\./);
     await expect(words).toBeVisible();

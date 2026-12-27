@@ -473,7 +473,7 @@ export class Game implements UiActions, KeyActions {
     if (result) {
       this.screen = 'result';
       this.match.conclude(result);
-    } else if (message.isBehind) this.ask();
+    }
   }
 
   /** Its field is there. */
