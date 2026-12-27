@@ -1,4 +1,5 @@
 /** Pages of one sheet behind a row of tabs. Left and right switch the page. */
+import { walk } from '../logic/walk';
 import { button } from './button';
 import { el } from './dom';
 
@@ -55,7 +56,7 @@ export function tabs(
     event.preventDefault();
     const offered = buttons.filter((button) => !button.hidden);
     const at = offered.indexOf(document.activeElement as HTMLButtonElement);
-    const next = offered[(at + step + offered.length) % offered.length]!;
+    const next = offered[walk(at, step, offered.length)]!;
     next.focus();
     // A page may take the focus for itself.
     choose(buttons.indexOf(next));

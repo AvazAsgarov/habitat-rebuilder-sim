@@ -11,6 +11,7 @@ import {
 } from '../../spec/rules';
 import { CONTAINERS_PER_TEAM } from '../../spec/field';
 import { formatClock, formatPoints } from '../logic/format';
+import { walk } from '../logic/walk';
 import { button } from '../parts/button';
 import { el } from '../parts/dom';
 import { icon } from '../parts/icons';
@@ -200,7 +201,7 @@ export function createRulesPage(): RulesPage {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (step === 0 || event.defaultPrevented) return;
     event.preventDefault();
-    turnTo((shown + step + pages.length) % pages.length);
+    turnTo(walk(shown, step, pages.length));
   });
   element.addEventListener('keyup', (event) => event.stopPropagation());
 
