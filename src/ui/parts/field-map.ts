@@ -11,7 +11,7 @@ const area = (name: string, { x0, x1, y0, y1 }: PlanRect): string =>
 const container = ({ team, position }: (typeof CONTAINER_SPOTS)[number]): string => {
   const [x, y] = [position[0] / INCH + half, position[2] / INCH + half];
   const [width, height] = [CONTAINER.topLength / INCH, CONTAINER.topWidth / INCH];
-  return `<rect class="${team} bin" x="${x - width / 2}" y="${y - height / 2}" width="${width}" height="${height}"/>`;
+  return `<rect class="${team}" x="${x - width / 2}" y="${y - height / 2}" width="${width}" height="${height}"/>`;
 };
 
 const words = (x: number, y: number, ...lines: string[]): string =>

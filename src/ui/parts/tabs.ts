@@ -1,4 +1,6 @@
 /** Pages of one sheet behind a row of tabs. Left and right switch the page. */
+import { walk } from '../logic/walk';
+import { button } from './button';
 import { el } from './dom';
 
 export interface Tabs {
@@ -14,15 +16,14 @@ export function tabs(
   onOpen: (index: number) => void = () => {},
 ): Tabs {
   const buttons = pages.map(({ title }, index) =>
-    el(
-      'button',
+    button(
       {
-        type: 'button',
         role: 'tab',
         class: 'tab',
         id: `${name}-tab-${index}`,
         'aria-controls': `${name}-page-${index}`,
       },
+      () => choose(index),
       title,
     ),
   );
@@ -49,14 +50,13 @@ export function tabs(
   const list = el('div', { role: 'tablist', class: 'tabs' }, ...buttons);
   // The open page stays as it is.
   const choose = (index: number): void => void (panels[index]!.hidden && open(index));
-  buttons.forEach((button, index) => button.addEventListener('click', () => choose(index)));
   list.addEventListener('keydown', (event) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (step === 0) return;
     event.preventDefault();
     const offered = buttons.filter((button) => !button.hidden);
     const at = offered.indexOf(document.activeElement as HTMLButtonElement);
-    const next = offered[(at + step + offered.length) % offered.length]!;
+    const next = offered[walk(at, step, offered.length)]!;
     next.focus();
     // A page may take the focus for itself.
     choose(buttons.indexOf(next));
