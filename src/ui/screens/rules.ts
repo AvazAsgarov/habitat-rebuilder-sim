@@ -195,14 +195,14 @@ export function createRulesPage(): RulesPage {
     pages[index]!.focus({ preventScroll: true });
   };
   element.addEventListener('keydown', (event) => {
-    // What lies below has keys of its own. While this page is open, none of them reaches it.
+    // What lies below has keys of its own. While this page is open, none of them reaches it. Only
+    // what was held before may be let go, or the camera there would walk on.
     event.stopPropagation();
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (step === 0 || event.defaultPrevented) return;
     event.preventDefault();
     turnTo((shown + step + pages.length) % pages.length);
   });
-  element.addEventListener('keyup', (event) => event.stopPropagation());
 
   return {
     element,

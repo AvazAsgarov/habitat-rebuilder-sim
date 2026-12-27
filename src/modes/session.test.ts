@@ -111,6 +111,18 @@ test('a piece in the hand costs 50 when the clock runs out, and nothing when som
   }
 });
 
+test('in the last 30 seconds it costs 50 as well when somebody stops: that is leaving it as it is', async () => {
+  const loaded = () => atHome().block(1).inClaw('blue', 12, 117);
+  for (const seconds of [30, 10]) {
+    const { session, run } = await start({ modeId: 'last-seconds' }, loaded);
+    run(3 + seconds);
+    session.finish();
+    const { result } = run(4);
+    expect(rulesOf(result!.score.items)).toEqual(['P-HELD']);
+    expect(result!.drill).toMatchObject({ value: 0, stars: 0 });
+  }
+});
+
 test('the stars of a drill count for the fastest pace, so a change on the way earns nothing', async () => {
   /** A ramp run at one speed: out over both lines, and home with the hand first. */
   const drive = (time: number): Scene => {
@@ -913,6 +925,7 @@ describe('modes', () => {
       ['precision', 120, undefined],
       ['ramp-run', 90, undefined],
       ['nursery-rush', 180, 'bot'],
+      ['last-seconds', 30, undefined],
     ]);
     expect(() => getMode('nothing')).toThrow('nothing');
   });

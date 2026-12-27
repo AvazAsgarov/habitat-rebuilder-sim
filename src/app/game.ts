@@ -1,7 +1,7 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
 import { keySet, PAGE_KEYS, REPLAY_KEYS, TEAM_AT, type Side } from '../control';
 import type { Pace } from '../control/types';
-import { allowsCrew, hasSpectators, isBot, MODES, getMode } from '../modes';
+import { allowsCrew, hasSpectators, isBot, MODES, getMode, nextSituation } from '../modes';
 import { judging, MATCHES } from '../modes/judging';
 import { modeOf } from '../modes/lab';
 import type { NextMatch, OwnTeam } from '../modes/tournament';
@@ -115,6 +115,8 @@ export class Game implements UiActions {
   private readonly runToBeat: RunToBeat;
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
+  /** Of the match that was started last. */
+  private seed = 0;
   /** Two people share the robot in this match. */
   private isCrew = false;
   /** The match of the tournament that is played now, and who is on the other side. */
@@ -225,7 +227,7 @@ export class Game implements UiActions {
     this.loaded?.resize(window.innerWidth, window.innerHeight);
   }
 
-  start(modeId: string, stepId?: string, crew = false): void {
+  start(modeId: string, stepId?: string, crew = false, seed?: number): void {
     const mode = getMode(modeId);
     if (mode.isTournament) return this.goHome(true);
     if (mode.isJudged) return this.startJudged(this.nextToJudge);
@@ -235,7 +237,7 @@ export class Game implements UiActions {
       SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill) ?? null;
     this.round = null;
     // The path is about one person.
-    this.load(mode, crew && !this.step);
+    this.load(mode, crew && !this.step, seed === undefined ? {} : { seed });
   }
 
   playTournament(crew = false): void {
@@ -279,6 +281,7 @@ export class Game implements UiActions {
     this.people = this.peopleHere();
     this.pathWatch.start(this.mode, this.logbook.known, this.step);
     this.ui.showLoading();
+    this.seed = fixed.seed ?? this.nextSeed();
     const options: SessionOptions = {
       modeId: mode.id,
       robotId,
@@ -288,12 +291,25 @@ export class Game implements UiActions {
       breakdowns,
       team: this.team,
       facing,
-      seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
       opponent: this.opponent(),
       crew: this.isCrew,
       ...fixed,
+      seed: this.seed,
     };
     this.send({ type: 'start', options });
+  }
+
+  playSituation(seed = this.nextSeed(this.seed)): void {
+    this.start(this.mode.id, this.step?.id, false, seed);
+  }
+
+  /** In a drill with situations the seed decides which one it is. `after` was played just now. */
+  private nextSeed(after?: number): number {
+    const { id: modeId, drill } = this.mode;
+    const played = { modeId, robotId: this.settings.robotId, pace: paceOf(this.settings) };
+    const known =
+      drill?.situations && nextSituation(drill.situations, this.logbook.known.runs, played, after);
+    return known ?? crypto.getRandomValues(new Uint32Array(1))[0]!;
   }
 
   /** Bots drive both robots, so there is nothing to choose but the number of the match. */
@@ -389,7 +405,9 @@ export class Game implements UiActions {
   restart(): void {
     if (this.round) return this.playTournament(this.isCrew);
     if (this.mode.isJudged) return this.startJudged(this.judge.current);
-    this.start(this.mode.id, this.step?.id, this.isCrew);
+    // The same situation again. Everywhere else the pieces lie in new places.
+    const seed = this.mode.drill?.situations && this.seed;
+    this.start(this.mode.id, this.step?.id, this.isCrew, seed);
   }
 
   finish(): void {
@@ -786,8 +804,10 @@ export class Game implements UiActions {
     }
     this.live = { scene, status };
     this.view.push(scene, status, performance.now());
-    // In a drill nobody counts points. A penalty still matters.
-    const worthy = this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments;
+    const { drill } = this.mode;
+    // In most drills nobody counts points. A penalty still matters.
+    const isAboutPoints = !drill || drill.situations;
+    const worthy = isAboutPoints ? moments : moments.filter(({ kind }) => kind === 'penalty');
     this.view.celebrate(worthy);
     this.sound.push(scene, status, performance.now());
     this.sound.celebrate(worthy);
