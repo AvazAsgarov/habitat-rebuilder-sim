@@ -16,7 +16,7 @@ import { furnish } from './furnish';
 import { buildGroundShade, meetTeams, type GroundShade } from './ground-shade';
 import { partsFor, type HallPart } from './parts';
 import { BOARD_PLACE, crewsOf, pitsOf, ringOf, sittersOf, stepsOf, watchersOf } from './plan';
-import { goOn, type Steps } from './steps';
+import { goOn, type Steps } from '../../steps';
 
 const SCENES: Record<HallPart['id'], () => Scene> = {
   ring: ringOf,

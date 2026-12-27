@@ -6,7 +6,7 @@ import { shadeMore } from '../../shade/later';
 import { Sculpt } from '../../shade/sculpt';
 import type { Thing } from './corner';
 import { furnitureMaterial, Lit, litColor } from './scenery';
-import { POINTS, type Steps } from './steps';
+import { POINTS, type Steps } from '../../steps';
 
 /** Furniture is so many times larger than the parts of a robot, which the soft shade is made for. */
 const GRAIN = 5;

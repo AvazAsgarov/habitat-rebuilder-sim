@@ -3,10 +3,13 @@ import type { Quat, Vec3 } from '../../shared/math';
 import type { RobotDefinition } from '../../robots/types';
 import type { Breakable } from '../../sim/types';
 import type { Team } from '../../spec/field';
+import { finish, type Steps } from '../steps';
 
 /** Draws one shape. A whole robot at once would hold up the picture. */
 export interface Draw {
   (): BufferGeometry;
+  /** The same in steps, for a shape that is so large that it would hold up the picture as well. */
+  readonly steps?: () => Steps<BufferGeometry>;
   /** Shapes with the same key look the same, also on different robots. One of them is enough. */
   readonly key?: string;
   /** In the colour of the team. Apart from that, both teams have the same shape. */
@@ -17,6 +20,15 @@ export const draws = (
   draw: () => BufferGeometry,
   { key, painted = false }: { readonly key?: string; readonly painted?: boolean },
 ): Draw => Object.assign(() => draw(), { painted, ...(key && { key }) });
+
+export const drawsInSteps = (
+  steps: () => Steps<BufferGeometry>,
+  options: Parameters<typeof draws>[1] = {},
+): Draw =>
+  Object.assign(
+    draws(() => finish(steps()), options),
+    { steps },
+  );
 
 /**
  * Where a gear sits that turns while a part moves, such as the one on a motor. Its shape lies in the

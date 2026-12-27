@@ -18,7 +18,7 @@ import { buildFigure, PAINT, type Figure, type Rod } from './figure';
 import { Mind } from './mind';
 import { CHEER, POSES, type PoseId } from './poses';
 import { crowdMaterial, Lit, litColor, MOST, type CrowdUniforms } from './scenery';
-import { POINTS, type Steps } from './steps';
+import { POINTS, type Steps } from '../../steps';
 import { BOTTOMS, GADGETS, HAIRS, MODELS, SHOES, SKINS, STAFF, TOPS } from './wardrobe';
 
 const FLOOR = -MAT_THICKNESS;
