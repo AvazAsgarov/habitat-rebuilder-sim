@@ -50,6 +50,11 @@ export const ORDERS: Readonly<Record<PenaltyId, string>> = {
   'P-HIT': 'Do not hit the other robot',
 };
 
+export const FIRST_BLOCK: Advice = {
+  title: 'Place one block first',
+  text: `Flat in a container it counts ${RULES['S-BLOCK1'].points} points.`,
+};
+
 export function adviceFor(match: OwnMatch): Advice {
   const { bill, treeValue, trees, team, defeat } = match;
   const { costliest } = bill;
@@ -116,10 +121,7 @@ const FASTER = {
 /** The next points to earn. Null for somebody who already drives as well as our automatic driver. */
 function morePoints(match: OwnMatch): Advice | null {
   const { bill, trees, treeValue, measured, hasPlaced, hasBuilt } = match;
-  if (bill.earned.length === 0 && !hasPlaced) {
-    const text = `Flat in a container it counts ${RULES['S-BLOCK1'].points} points.`;
-    return { title: 'Place one block first', text };
-  }
+  if (bill.earned.length === 0 && !hasPlaced) return FIRST_BLOCK;
   if (trees === 0) {
     const text = `Two blocks and a cone on top: ${treeValue} points.`;
     return { title: hasBuilt ? 'Finish a tree again' : 'Now finish a tree', text };

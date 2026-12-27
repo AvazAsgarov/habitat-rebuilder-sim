@@ -4,8 +4,8 @@
  */
 import type { RobotDefinition } from '../../../robots/types';
 import { LEVEL_NAMES, PACE_NAMES } from '../../logic/names';
+import { pageLink } from '../../parts/button';
 import { el } from '../../parts/dom';
-import { icon } from '../../parts/icons';
 import { treeRecipe } from '../../parts/recipe';
 import type { UiData } from '../../types';
 import type { HomeState } from './state';
@@ -25,11 +25,6 @@ export function createRobotPage({ measured }: UiData, compare: () => void) {
   const flaw = el('span', {});
   const facts = el('dl', { class: 'robot-facts' });
   const recipe = el('div', {});
-  const link = (label: string, act: () => void): HTMLElement => {
-    const button = el('button', { type: 'button', class: 'page-link' }, label, icon('right'));
-    button.addEventListener('click', act);
-    return button;
-  };
   const program = el('h2', { tabindex: -1 }, 'What your team has to program');
   const element = el(
     'div',
@@ -42,7 +37,7 @@ export function createRobotPage({ measured }: UiData, compare: () => void) {
     ),
     facts,
     // One line only: on a small notebook every step of a tree has to be in view below it.
-    link('A real robot is slower, and much of it is program', () => {
+    pageLink('A real robot is slower, and much of it is program', () => {
       program.scrollIntoView({ block: 'start' });
       program.focus({ preventScroll: true });
     }),
@@ -59,7 +54,7 @@ export function createRobotPage({ measured }: UiData, compare: () => void) {
       el('ul', {}, ...TO_PROGRAM.map((text) => el('li', {}, text))),
       el('p', {}, WITHOUT_PROGRAM),
     ),
-    link('Compare the robots', compare),
+    pageLink('Compare the robots', compare),
   );
 
   function factsOf({ id, capacity, motors, servos }: RobotDefinition): [string, string][] {

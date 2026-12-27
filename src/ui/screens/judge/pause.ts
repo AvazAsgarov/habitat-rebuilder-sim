@@ -1,23 +1,19 @@
 /** A break while the match stands still. */
+import { button } from '../../parts/button';
 import { el, keepTabIn, onChange, walkWithArrows } from '../../parts/dom';
 import { ruleLink } from '../../parts/rule-link';
 import { mainButton } from '../../parts/sheet';
 import type { UiActions } from '../../types';
 
 export function createJudgePause(actions: UiActions) {
-  const button = (label: string, act: () => void): HTMLElement => {
-    const element = el('button', { type: 'button', class: 'button' }, el('strong', {}, label));
-    element.addEventListener('click', act);
-    return element;
-  };
   const goOn = mainButton('Continue');
   goOn.addEventListener('click', () => actions.judge.setPaused(false));
   const menu = el(
     'div',
     { class: 'menu' },
     goOn,
-    button('Start again', () => actions.restart()),
-    button('Leave', () => actions.quit()),
+    button('button', () => actions.restart(), el('strong', {}, 'Start again')),
+    button('button', () => actions.quit(), el('strong', {}, 'Leave')),
   );
   walkWithArrows(menu);
   const element = el(

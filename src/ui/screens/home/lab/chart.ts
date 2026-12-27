@@ -4,7 +4,7 @@ import type { CurvePoint } from '../../../../modes/lab';
 import { MATCH_SECONDS } from '../../../../spec/rules';
 import { formatPlayed, formatPoints } from '../../../logic/format';
 import { chartScale } from '../../../logic/plan-curves';
-import { el, svg } from '../../../parts/dom';
+import { el, remInPixels, svg } from '../../../parts/dom';
 import { planShape } from '../../../parts/plan-mark';
 
 export interface ChartData {
@@ -163,7 +163,7 @@ export function createPlanChart(actions: ChartActions) {
 
   new ResizeObserver(() => {
     const { width, height } = paper.getBoundingClientRect();
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rem = remInPixels();
     size = { width, height, rem };
     if (width === 0) return;
     picture.setAttribute('viewBox', `0 0 ${width} ${height}`);

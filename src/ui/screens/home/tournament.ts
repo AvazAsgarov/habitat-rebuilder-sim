@@ -15,6 +15,7 @@ import {
 } from '../../../modes/tournament';
 import { paceOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
+import { modeOf, robotName } from '../../logic/catalogue';
 import { formatPoints } from '../../logic/format';
 import { LEVEL_NAMES, SKILL_NAMES, speedName } from '../../logic/names';
 import {
@@ -30,6 +31,7 @@ import {
   winsLine,
 } from '../../logic/tournament-words';
 import { askOnce } from '../../parts/ask-once';
+import { button } from '../../parts/button';
 import { choice } from '../../parts/choice';
 import { el, reducedMotion } from '../../parts/dom';
 import { emblem } from '../../parts/emblem';
@@ -52,19 +54,20 @@ const UNPUBLISHED =
   'Here the sum of all matches decides. We do not know yet how GENIUS will count.';
 const MOVE_MS = 700;
 
-export function createTournamentPage({ modes, robots }: UiData, actions: TournamentPageActions) {
+export function createTournamentPage(data: UiData, actions: TournamentPageActions) {
   let state: HomeState | null = null;
   let isCrew = false;
   let goOn = (): void => {};
 
-  const robotName = (robotId: string): string => robots.find(({ id }) => id === robotId)!.name;
+  const nameOf = (robotId: string): string => robotName(data, robotId);
 
   const count = el('p', { class: 'day-count' });
-  const rounds = el('div', { class: 'day-rounds' });
+  const rounds = el('div', {});
 
   // Before the first match: who plays
   const robot = createStepper({
-    ...{ title: 'Robot', thing: 'robot', label: 'Your robot', names: robots, inTabOrder: true },
+    ...{ title: 'Robot', thing: 'robot', label: 'Your robot' },
+    ...{ names: data.robots, inTabOrder: true },
     onChoose: (robotId) => actions.change({ robotId }),
   });
   const players = choice<'one' | 'two'>({
@@ -116,21 +119,18 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
     el('p', { class: 'day-note' }, UNPUBLISHED),
   );
 
+  const beginAnew = (): void => {
+    actions.renew();
+    focus();
+  };
   const renew = askOnce(
     {
       ...{ button: 'New tournament', question: 'This table ends here.' },
       ...{ yes: 'Yes, new teams', no: 'No, go on' },
     },
-    () => {
-      actions.renew();
-      focus();
-    },
+    beginAnew,
   );
-  const again = el('button', { type: 'button', class: 'button' });
-  again.addEventListener('click', () => {
-    actions.renew();
-    focus();
-  });
+  const again = button('button', beginAnew);
 
   // What comes next, below the robot
   const words = el('div', { class: 'day-words', role: 'status' });
@@ -157,7 +157,7 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
     const isOther = isBegun(day) && settings.robotId !== day.robotId;
     const advice =
       lesson && !isOther ? (isLast(next) ? stakes(tableOf(day)) : dayAdvice(lesson)) : null;
-    const [own, other] = [day.robotId, settings.robotId].map(robotName) as [string, string];
+    const [own, other] = [day.robotId, settings.robotId].map(nameOf) as [string, string];
     words.replaceChildren(
       ...[
         el(
@@ -165,7 +165,7 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
           { class: 'day-rival' },
           emblem(rival.id),
           el('h2', {}, rival.name),
-          el('p', {}, `${robotName(rival.robotId)}, ${SKILL_NAMES[rival.skill]}`),
+          el('p', {}, `${nameOf(rival.robotId)}, ${SKILL_NAMES[rival.skill]}`),
         ),
         el('p', {}, rival.character),
         advice && line(advice.title, advice.text),
@@ -189,7 +189,7 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
   function showEnd(day: Tournament, table: readonly TableRow[]): void {
     const lesson = lessonOf(day)!;
     const modeId = trainingFor(lesson, day.crew);
-    const mode = modes.find(({ id }) => id === modeId)!;
+    const mode = modeOf(data, modeId);
     const { title, text } = dayAdvice(lesson, true);
     const isFirst = table.some(({ rival, place }) => !rival && place === 1);
     const [range, ...others] = steadyLines(lesson) as [string, ...string[]];
@@ -248,7 +248,7 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
     element.dataset.side = settings.side;
     element.dataset.state = coming ? (begun ? 'between' : 'before') : 'over';
     count.textContent = coming ? matchName(coming) : 'All played';
-    rounds.replaceChildren(roundList(day, coming?.index ?? null, robotName));
+    rounds.replaceChildren(roundList(day, coming?.index ?? null, nameOf));
     before.hidden = begun;
     robot.set(settings.robotId);
     players.set(isCrew ? 'two' : 'one');

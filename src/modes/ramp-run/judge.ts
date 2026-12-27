@@ -5,6 +5,7 @@
 import { StateView } from '../../rules/state-view';
 import type { RuleEvent } from '../../rules/types';
 import { headingOf, type Vec2 } from '../../shared/math';
+import { robotOf } from '../../sim/robot-of';
 import type { PieceState, RobotState, WorldState } from '../../sim/types';
 import { degrees } from '../../spec/units';
 import type { DrillJudge, DrillOutcome, DrillStatus, Mark } from '../drill';
@@ -41,7 +42,7 @@ export class RampRunJudge implements DrillJudge {
   }
 
   update(state: WorldState, events: readonly RuleEvent[]): void {
-    const robot = state.robots.find(({ team }) => team === this.options.team)!;
+    const robot = robotOf(state, this.options.team);
     const here: Vec2 = [robot.position[0], robot.position[2]];
     const passed = state.time - this.time;
     const before = this.before ?? here;

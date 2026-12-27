@@ -10,6 +10,7 @@ import { StateView } from '../../rules/state-view';
 import { isUpright } from '../../rules/support';
 import { containerAt } from '../../rules/zones';
 import type { Vec2 } from '../../shared/math';
+import { robotOf } from '../../sim/robot-of';
 import type { PieceState, RobotState, WorldState } from '../../sim/types';
 import { CONTAINER, type FloorRect } from '../../spec/field';
 import { BLOCK } from '../../spec/pieces';
@@ -105,15 +106,15 @@ export class PrecisionJudge implements DrillJudge {
   }
 
   private robotIn({ state }: StateView): RobotState {
-    return state.robots.find(({ team }) => team === this.options.team)!;
+    return robotOf(state, this.options.team);
   }
 
   private isClosed(view: StateView): boolean {
     return this.robotIn(view).gripClosed;
   }
 
-  private breakdown({ robots }: WorldState): DrillOutcome | null {
-    const because = breakOf(robots.find(({ team }) => team === this.options.team)!);
+  private breakdown(state: WorldState): DrillOutcome | null {
+    const because = breakOf(robotOf(state, this.options.team));
     return because ? { value: null, because } : null;
   }
 

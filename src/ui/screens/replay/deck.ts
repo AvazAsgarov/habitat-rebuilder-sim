@@ -2,6 +2,7 @@
 import { REPLAY_SPEEDS, type ReplaySpeed } from '../../../control';
 import type { ReplayCamera } from '../../../render/types';
 import { pageKey, replayKey, SPEED_LABELS, SPEED_NAMES, speedKey } from '../../logic/key-names';
+import { button, withoutFocus } from '../../parts/button';
 import { el, onChange } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
 import { CAMERA_NAMES } from '../../parts/settings';
@@ -18,27 +19,16 @@ interface DeckButton {
 }
 
 function deckButton({ name, kind, label, key, act }: DeckButton): HTMLButtonElement {
-  const button = el(
-    'button',
-    {
-      type: 'button',
-      class: kind ? `deck-button deck-${kind}` : 'deck-button',
-      'aria-label': name,
-      title: name,
-    },
-    label,
-    keycaps([key]),
+  const look = kind ? `deck-button deck-${kind}` : 'deck-button';
+  return withoutFocus(
+    button({ class: look, 'aria-label': name, title: name }, act, label, keycaps([key])),
   );
-  // The mouse must not take the focus along, or the next Space would press this button again.
-  button.addEventListener('mousedown', (event) => event.preventDefault());
-  button.addEventListener('click', act);
-  return button;
 }
 
 /** What stands on a button can change, and then a screen reader has to say the new words. */
-function rename(button: HTMLButtonElement, name: string): void {
-  button.setAttribute('aria-label', name);
-  button.title = name;
+function rename(element: HTMLButtonElement, name: string): void {
+  element.setAttribute('aria-label', name);
+  element.title = name;
 }
 
 const NAMES: Record<ReplayCamera, string> = { ...CAMERA_NAMES, spot: 'Close-up' };
@@ -77,7 +67,7 @@ export function createDeck(actions: UiActions) {
       button.setAttribute('aria-pressed', String(speed === chosen));
     }
   });
-  const word = (text: string): HTMLElement => el('span', { class: 'deck-word' }, text);
+  const word = (text: string): HTMLElement => el('span', {}, text);
   const setPlaying = onChange((label: string) => {
     playing.textContent = label;
     rename(play, label);

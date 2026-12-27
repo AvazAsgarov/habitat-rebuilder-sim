@@ -9,11 +9,14 @@ import { allowsCrew } from '../../../modes';
 import type { ModeDefinition } from '../../../modes/types';
 import type { Settings } from '../../../progress/types';
 import { FACINGS, type Facing } from '../../../spec/field';
+import { answersOf, BOT_ANSWERS, HELP_ANSWERS, SPEED_ANSWERS } from '../../logic/answers';
+import { modeOf } from '../../logic/catalogue';
 import { fitsTwo, TOO_NARROW } from '../../logic/halves';
 import { nameOf } from '../../logic/key-names';
 import { keyZones, type Owner } from '../../logic/key-zones';
-import { FACING_NAMES, LEVEL_NAMES, PACE_NAMES, SKILL_NAMES } from '../../logic/names';
+import { FACING_NAMES } from '../../logic/names';
 import { choiceOf, choose, OWNER_NAMES, peopleOf, swapJobs, swapSides } from '../../logic/people';
+import { button, pageLink } from '../../parts/button';
 import { callList } from '../../parts/calls';
 import { choice } from '../../parts/choice';
 import { el, onChange } from '../../parts/dom';
@@ -42,12 +45,7 @@ const JOBS: Record<Owner, string> = {
   operator: 'has the arm and the claw',
 };
 
-const LEVELS = (['easy', 'medium', 'hard'] as const).map((one) => [one, LEVEL_NAMES[one]] as const);
-const PACES = (['calm', 'normal', 'full'] as const).map((one) => [one, PACE_NAMES[one]] as const);
-const STARTS = FACINGS.map((one) => [one, FACING_NAMES[one]] as const);
-const SKILLS = (['rookie', 'regular', 'champion'] as const).map(
-  (one) => [one, SKILL_NAMES[one]] as const,
-);
+const START_ANSWERS = answersOf(FACINGS, FACING_NAMES);
 
 export function createTwoPlayersPage(
   { modes, robots }: UiData,
@@ -57,8 +55,7 @@ export function createTwoPlayersPage(
   let starting = 0;
   const friendMode = modes.find(({ opponent }) => opponent === 'friend');
   const crewModes = modes.filter((mode) => allowsCrew(mode) && !mode.isTournament);
-  const crewMode = (): ModeDefinition =>
-    crewModes.find(({ id }) => id === settings.modeId) ?? crewModes[0]!;
+  const crewMode = (): ModeDefinition => modeOf({ modes: crewModes }, settings.modeId);
 
   const kind = choice<'apart' | 'together'>({
     name: 'two-kind',
@@ -80,11 +77,13 @@ export function createTwoPlayersPage(
     const drawing = el('div', { class: 'two-drawing', 'aria-hidden': 'true' });
     const set = (part: Parameters<typeof choose>[2]): void => change(choose(settings, side, part));
     const robot = robotRow(robots, (robotId) => set({ robotId }));
-    const level = choiceRow<AssistLevel>(`${name}-level`, 'Help', LEVELS, (one) =>
+    const level = choiceRow<AssistLevel>(`${name}-level`, 'Help', HELP_ANSWERS, (one) =>
       set({ level: one }),
     );
-    const pace = choiceRow<Pace>(`${name}-pace`, 'Speed', PACES, (one) => set({ pace: one }));
-    const facing = choiceRow<Facing>(`${name}-facing`, 'Looks at', STARTS, (one) =>
+    const pace = choiceRow<Pace>(`${name}-pace`, 'Speed', SPEED_ANSWERS, (one) =>
+      set({ pace: one }),
+    );
+    const facing = choiceRow<Facing>(`${name}-facing`, 'Looks at', START_ANSWERS, (one) =>
       set({ facing: one }),
     );
     return {
@@ -117,26 +116,21 @@ export function createTwoPlayersPage(
   const mode = choiceRow<string>(
     'two-mode',
     'Match',
-    crewModes.map(({ id, title }) => [id, title] as const),
+    crewModes.map(({ id, title }) => ({ value: id, label: title })),
     (modeId) => change({ modeId }),
   );
-  const bot = choiceRow('two-bot', 'Bot', SKILLS, (botSkill) => change({ botSkill }));
+  const bot = choiceRow('two-bot', 'Bot', BOT_ANSWERS, (botSkill) => change({ botSkill }));
   const sharedRows = createRows([...shared.rows, mode, bot]);
 
   const ownKeys = { left: createRowKeys(), right: createRowKeys() };
   const sharedKeys = createRowKeys();
 
   const heads = { left: createHead(), right: createHead() };
-  const swap = el(
-    'button',
-    { type: 'button', class: 'button two-swap' },
-    icon('swap'),
-    el('span', {}, 'Swap'),
-  );
-  swap.addEventListener('click', () => {
+  const swapPeople = (): void => {
     calm();
     change(settings.crew ? swapJobs(settings) : swapSides(settings));
-  });
+  };
+  const swap = button('button two-swap', swapPeople, icon('swap'), el('span', {}, 'Swap'));
 
   const apart = el(
     'div',
@@ -165,9 +159,6 @@ export function createTwoPlayersPage(
   const ready = { left: createReady(), right: createReady() };
   const go = mainButton('Start');
   const tooNarrow = el('p', { class: 'too-narrow', role: 'status' }, TOO_NARROW);
-  const check = el('button', { type: 'button', class: 'page-link' }, 'Check the keyboard');
-  check.append(icon('right'));
-  check.addEventListener('click', checkKeys);
   const fits = (): boolean => settings.crew || fitsTwo(window.innerWidth);
   const startNow = (): void => {
     calm();
@@ -181,7 +172,7 @@ export function createTwoPlayersPage(
     el(
       'div',
       { class: 'scroll two-table' },
-      el('div', { class: 'two-kind' }, kind.element, check),
+      el('div', { class: 'two-kind' }, kind.element, pageLink('Check the keyboard', checkKeys)),
       el('div', { class: 'two-keyboard' }, keyboard.element),
       el('div', { class: 'two-heads' }, heads.left.element, swap, heads.right.element),
       apart,

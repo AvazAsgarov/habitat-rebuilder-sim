@@ -82,7 +82,7 @@ function draw(scene: Scene, width: number, top: number): SVGSVGElement {
       aria-label="${name} from the side, next to a finished tree">
       ${wheels.map((w) => `<circle class="wheel" cx="${w.x}" cy="${w.y}" r="${w.radius}"/>`).join('')}
       ${outlines.map(({ role, points }) => `<path class="${role}" d="${path(points)}"/>`).join('')}
-      ${wheels.map((w) => `<circle class="hub" cx="${w.x}" cy="${w.y}" r="${w.radius * 0.4}"/>`).join('')}
+      ${wheels.map((w) => `<circle cx="${w.x}" cy="${w.y}" r="${w.radius * 0.4}"/>`).join('')}
       <path class="tree" d="${treeAt(tree)}"/>
       <path class="floor" d="M${left - MARGIN} 2h${right - left + 2 * MARGIN}${ticks.join('')}"/>
     </svg>`);

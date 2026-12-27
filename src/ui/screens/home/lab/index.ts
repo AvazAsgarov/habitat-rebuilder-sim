@@ -16,8 +16,8 @@ import {
 import { bestResult, paceOf } from '../../../../progress';
 import type { Settings } from '../../../../progress/types';
 import { MATCH_SECONDS } from '../../../../spec/rules';
+import { BOT_ANSWERS, SPEED_ANSWERS } from '../../../logic/answers';
 import { formatCount } from '../../../logic/format';
-import { PACE_NAMES, SKILL_NAMES } from '../../../logic/names';
 import { curvesOf, lastSecond } from '../../../logic/plan-curves';
 import { earlyWords, verdictWords, whyWords, type Words } from '../../../logic/plan-words';
 import { choice } from '../../../parts/choice';
@@ -72,21 +72,12 @@ export function createLabPage(
   });
   const pace = choice<Pace>({
     ...{ name: 'lab-pace', title: 'Speed' },
-    options: (['calm', 'normal', 'full'] as const).map((value) => ({
-      value,
-      label: PACE_NAMES[value],
-    })),
+    options: SPEED_ANSWERS,
     onChoose: (one) => change({ pace: one }),
   });
   const rivals = choice<Rival>({
     ...{ name: 'lab-rival', title: 'Rival' },
-    options: [
-      { value: 'nobody', label: 'Nobody' },
-      ...(['rookie', 'regular', 'champion'] as const).map((value) => ({
-        value,
-        label: SKILL_NAMES[value],
-      })),
-    ],
+    options: [{ value: 'nobody', label: 'Nobody' }, ...BOT_ANSWERS],
     onChoose(one) {
       rival = one;
       choose();

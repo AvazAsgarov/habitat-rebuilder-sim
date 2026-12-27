@@ -8,11 +8,11 @@ import { NOBODY } from './pages';
 export class Beginner {
   /** The step of the learning path that the match is played for. */
   step: Skill | null = nextStep(pathOf(NOBODY))!.skill;
-  private readonly watch = new PathWatch();
+  private readonly watch: PathWatch;
   private readonly done: string[] = [];
 
   constructor(mode: ModeDefinition) {
-    this.watch.start(mode, NOBODY, this.step);
+    this.watch = new PathWatch(mode, NOBODY, this.step);
   }
 
   /** A step that is done makes room for the next one. */

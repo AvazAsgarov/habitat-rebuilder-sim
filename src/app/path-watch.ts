@@ -17,24 +17,22 @@ import {
 import type { TeamScore } from '../rules/types';
 
 export class PathWatch {
-  private open: readonly Skill[] = [];
+  private open: readonly Skill[];
   /** What stood there from the start is nobody's work, such as the tree of a drill. */
   private before: Pick<TeamScore, 'earned' | 'trees'> | null = null;
-  private crossings = new Crossings();
+  private readonly crossings = new Crossings();
 
   /** `wanted` is the step that the match is played for. It may be done again. */
-  start(
+  constructor(
     { drill, seconds }: Pick<ModeDefinition, 'drill' | 'seconds'>,
     known: Evidence,
     wanted: Skill | null,
-  ): void {
+  ) {
     const match = { isDrill: drill !== undefined, hasClock: seconds !== null };
     const path = pathOf(known);
     this.open = SKILLS.filter(
       (skill, i) => isSeenIn(skill, match) && (skill === wanted || !path[i]!.isDone),
     );
-    this.before = null;
-    this.crossings = new Crossings();
   }
 
   /** The steps that are reached with this moment. Each comes once. */

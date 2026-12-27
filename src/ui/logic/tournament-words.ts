@@ -9,7 +9,7 @@ import {
   type Tournament,
 } from '../../modes/tournament';
 import { RULES, type PenaltyId } from '../../spec/rules';
-import { ORDERS, type Advice } from './advice';
+import { FIRST_BLOCK, ORDERS, type Advice } from './advice';
 import { formatPoints } from './format';
 
 /** "1st", "2nd", "3rd", "4th". There are never more than six teams. */
@@ -85,10 +85,7 @@ export function dayAdvice({ costliest, highest }: Lesson, isOver = false): Advic
         title: isOver ? 'No penalty all day' : 'No penalty so far',
         text: `${isOver ? 'Next time' : 'Now'} try for one more tree in every match.`,
       }
-    : {
-        title: 'Place one block first',
-        text: `Flat in a container it counts ${RULES['S-BLOCK1'].points} points.`,
-      };
+    : FIRST_BLOCK;
 }
 
 /** Before the last match: the place so far, and how far away the teams next to it are. */

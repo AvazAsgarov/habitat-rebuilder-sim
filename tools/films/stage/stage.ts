@@ -196,7 +196,7 @@ const moments = new Moments();
 Object.assign(view, { blender: moments });
 const sheet = document.head.appendChild(document.createElement('style'));
 
-const lastTree = new LastTree();
+let lastTree = new LastTree();
 
 let takeName = '';
 /** Looks for words and keys that the picture cuts off. */
@@ -413,8 +413,8 @@ const film = {
     long = take.seconds as number;
     showTime = typeof take.from === 'number' ? take.from : 0;
     view.showIdle((shown = robotNow()));
-    view.resize(width, height);
-    menu['run'] = () => showTime;
+    view.resize(width, height, ui.rem());
+    menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
     if (page) page.open(ui, settings);
@@ -434,7 +434,7 @@ const film = {
       play?.stop();
       play = await Play.start(game);
       [wanted, done, result] = [0, 0, null];
-      lastTree.start();
+      lastTree = new LastTree();
     }
     const foe = foeOf(game);
     const botSkill = foe?.skill ?? 'champion';
@@ -443,7 +443,7 @@ const film = {
     crowd = hasSpectators(play.mode);
     view.setOptions(options());
     view.load(play.setup, foe?.isFriend ? ['blue', 'red'] : ['blue']);
-    view.resize(width, height);
+    view.resize(width, height, ui.rem());
     const first = isLater ? last : play.lookAt(0);
     view.push(first.scene, first.status, clock.now);
     moments.at(1);

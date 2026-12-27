@@ -63,8 +63,9 @@ export class Eye {
     return this.width / this.height;
   }
 
-  resize(width: number, height: number, ratio: number): void {
+  resize(width: number, height: number, ratio: number, rem: number): void {
     [this.width, this.height, this.ratio] = [width, height, ratio];
+    this.effects.resize(rem);
     this.aim.resize(width * ratio, height * ratio);
   }
 

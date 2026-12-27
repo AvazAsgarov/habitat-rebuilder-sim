@@ -1,16 +1,15 @@
 /** The match as a tape measure, with a flag for everything that was judged. */
-import { clockAt, marksOf, shareOf } from '../../logic/time-line';
-import { el, onChange, svg } from '../../parts/dom';
+import { shareOf } from '../../logic/time-line';
+import { el, onChange } from '../../parts/dom';
+import { createReelScale, percent } from '../../parts/reel-scale';
 import type { Call, Judgement } from '../../../modes/judging';
 import type { JudgeState } from '../../types';
 import { linesOf, signOf } from './watching';
 
-const percent = (share: number): string => `${(share * 100).toFixed(3)}%`;
-
 export function createJudgeTape() {
   let match = { start: 0, end: 1 };
   let calls: readonly Call[] = [];
-  const scale = el('div', { class: 'reel-scale', 'aria-hidden': 'true' });
+  const scale = createReelScale();
   const flags = el('div', { class: 'judge-flags', 'aria-hidden': 'true' });
   /** The computer has not played this part yet. */
   const ahead = el('i', { class: 'judge-ahead' });
@@ -25,19 +24,10 @@ export function createJudgeTape() {
     ),
   );
   return {
-    element: el('div', { class: 'reel judge-reel' }, scale, ahead, flags, head),
+    element: el('div', { class: 'reel judge-reel' }, scale.element, ahead, flags, head),
     open(seconds: number) {
       match = { start: 0, end: seconds };
-      const marks = marksOf(match, seconds);
-      const lines = marks.map(({ at, label }) => `M${(at * 1000).toFixed(1)} 0V${label ? 5 : 3}`);
-      scale.replaceChildren(
-        svg(
-          `<svg viewBox="0 0 1000 10" preserveAspectRatio="none"><path d="${lines.join('')}"/></svg>`,
-        ),
-        ...marks.flatMap(({ at, label }) =>
-          label ? el('b', { style: `left: ${percent(at)}` }, clockAt(at * seconds, seconds)) : [],
-        ),
-      );
+      scale.draw(match, seconds);
     },
     draw({ time, calls: made, judgement, known }: JudgeState) {
       calls = made;
