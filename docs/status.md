@@ -61,7 +61,7 @@ What no person has tried yet stands [below](#not-tried-yet).
 | Two bots that break rules make clearer mistakes than people do | In the result of a judged match, when the window has room for it |
 | In the last 30 seconds a choice is worth what an average driver gets from it. A better one can do more | In the result, below "All situations" |
 | On a slow computer a match to judge has to wait in between | In the match: "One moment…" |
-| On a slow computer, or without a graphics card, a match can run in slow motion, with fewer pictures. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
+| On a slow computer, or without a graphics card, a match can run in slow motion. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
 | No team has the small picture of the claw in a real match | In the settings, at the camera "Driver" |
 | Safari deletes your results when you do not open the page for seven days | Below the results |
 | With larger text, or in a very small window, a penalty card hides a part of the field for 4.5 seconds | In the settings, at "Text size" |
