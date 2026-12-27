@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { BUILDING_PLANS, type BuildingPlan } from '../../control/bot';
-import type { LabMatch, LabView } from '../../modes/lab';
+import type { LabMatch, LabView, PlanRun } from '../../modes/lab';
 import { chartScale, curvesOf, lastSecond } from './plan-curves';
 
 const match = (
@@ -10,10 +10,12 @@ const match = (
   ...totals: number[]
 ): LabMatch => {
   const seconds = totals.map((total) => ({ total, trees: 0, unfinished: 0, penalties: 0 }));
-  return { plan, seed, seconds, run: isOver ? ({ plan, seed, seconds } as never) : null };
+  const result = { score: { total: totals.at(-1) } };
+  const run = { plan, seed, seconds, result } as unknown as PlanRun;
+  return { plan, seed, seconds, run: isOver ? run : null };
 };
 const view = (isRunning: boolean, ...matches: LabMatch[]): LabView => ({
-  ...{ matches, isRunning, hasFailed: false, watchable: [] },
+  ...{ matches, isRunning, hasFailed: false, watchable: [], coming: [] },
   choice: { robotId: 'tree-lifter', treeValue: 140 },
 });
 const [first, second, third] = BUILDING_PLANS as readonly [
@@ -32,6 +34,24 @@ test('while the bot plays, every match draws along', () => {
   expect(lastSecond(curvesOf(running))).toBeNull();
   const further = view(true, ...running.matches, match(third, 1, false, 0, 5));
   expect(lastSecond(curvesOf(further))).toBe(0);
+});
+
+test('a line is one match, and only the end of a match can bring another one', () => {
+  const others = [second, third].flatMap((plan) => [1, 2].map((at) => match(plan, at, true, 0, 0)));
+  const slow = match(first, 1, true, 5, 100);
+  // At its first second this one is behind, at its last one ahead.
+  const late = match(first, 2, false, 0, 300);
+  expect(middles(view(true, slow, late, ...others), first)).toEqual([5, 100]);
+  // With two matches it is the lower one, at every second.
+  const done = view(false, slow, match(first, 2, true, 0, 300), ...others);
+  expect(middles(done, first)).toEqual([5, 100]);
+  expect(curvesOf(done).get(first)).toMatchObject([
+    { low: 0, high: 5 },
+    { low: 100, high: 300 },
+  ]);
+  // Before anything is over it is the match on the first field, however far the others are.
+  const early = view(true, match(first, 2, false, 0, 9), match(first, 1, false, 4));
+  expect(middles(early, first)).toEqual([4]);
 });
 
 test('afterwards only fields count that every plan has played', () => {

@@ -14,7 +14,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - On a slow computer a match runs closer to its real speed. When it stays late, the page draws only every second picture and says so, and the match gets the time. All pictures come back when the match is on time again.
 - The line that says why a match is slow keeps its words while you read it.
 - In the last 30 seconds, pieces that lie close together share one sign: "3 × −50". In a small window with large text their signs covered the pieces before, and one of them stood at a container.
-- The strategy lab shows only scores that a match really had. Between two matches in the middle it counted halfway, and said "−15 points" with "−25" for penalties. Now each row of its table is one match, and its numbers add up.
+- The strategy lab shows only scores that a match really had. Between two matches in the middle it counted halfway, and said "−15 points" with "−25" for penalties. Now the line and the row of each plan are one match, the one in the middle, and "Watch" opens this match.
 - "Faster" in Be the referee is a switch now: `→` or a click turns it on, the next one off, and the button is yellow while it is on. Before, you had to hold the key, and nothing said so. It stays on after a call.
 - Two players begin the same: both with the robot, the speed and the help that the first one plays with alone. Before, Blue could have Full speed and Red Calm, and nobody noticed. If you make a difference, the page says beside each name who has what, and the result names both speeds.
 - A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.

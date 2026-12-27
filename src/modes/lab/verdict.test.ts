@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { BUILDING_PLANS, type BuildingPlan } from '../../control/bot';
 import { curveOf, middleOf } from './curves';
 import type { PlanRun, Second } from './run-plan';
-import { chanceOf, verdictOn } from './verdict';
+import { chanceOf, middleRuns, verdictOn } from './verdict';
 
 const second = (total: number): Second => ({ total, trees: 1, unfinished: 0, penalties: 0 });
 const run = (plan: BuildingPlan, seed: number, total: number): PlanRun =>
@@ -11,34 +11,30 @@ const run = (plan: BuildingPlan, seed: number, total: number): PlanRun =>
 const runs = (plan: BuildingPlan, ...totals: number[]): PlanRun[] =>
   totals.map((total, seed) => run(plan, seed, total));
 
-test('the middle of several matches is always one of them', () => {
-  expect(middleOf([5])).toBe(5);
-  expect(middleOf([9, 1, 2])).toBe(2);
-  expect(middleOf([20, 100, -3, 10])).toBe(10);
+test('the match in the middle is one of them, and of two in the middle the one with fewer points', () => {
+  const middle = (...totals: number[]): number => middleOf(runs('tree-by-tree', ...totals)).seed;
+  expect(middle(5)).toBe(0);
+  expect(middle(9, 1, 2)).toBe(2);
+  expect(middle(20, 100, -3, 10)).toBe(3);
+  expect(middle(100, 20)).toBe(1);
+  // At the same score it is the first field, whichever match was over first.
+  expect(middle(7, 5, 5, 5, 9, 5)).toBe(1);
+  expect(middleOf(runs('tree-by-tree', 7, 5, 5, 5, 9, 5).reverse()).seed).toBe(1);
 });
 
-test('all numbers of a second belong to one match, so that they add up', () => {
-  const block = { total: 10, trees: 0, unfinished: 1, penalties: 0 };
-  const lost = { total: -40, trees: 0, unfinished: 1, penalties: -50 };
-  const tree = { total: 90, trees: 1, unfinished: 0, penalties: -50 };
-  const middle = (...matches: Second[]) => curveOf(matches.map((second) => [second]))[0];
-  // Halfway between these two lie -15 points with penalties of -25, and no match can have that.
-  expect(middle(block, lost)).toMatchObject({ middle: -40, unfinished: 1, penalties: -50 });
-  expect(middle(tree, lost, block)).toMatchObject({ middle: 10, trees: 0, penalties: 0 });
-  // Two matches with the same points: which one was over first must not matter.
-  const poor = { total: 90, trees: 0, unfinished: 3, penalties: 0 };
-  expect(middle(tree, poor)).toEqual(middle(poor, tree));
-});
-
-test('a curve goes as far as the longest match, and each second counts who is there', () => {
-  const long = [0, 10, 40].map(second);
-  const short = [0, 30].map(second);
-  expect(curveOf([long, short])).toMatchObject([
-    { low: 0, middle: 0, high: 0 },
-    { low: 10, middle: 10, high: 30 },
-    { low: 40, middle: 40, high: 40 },
+test('a curve is one match from its start to its end, and the shade has all of them', () => {
+  const shown = [
+    { total: 0, trees: 0, unfinished: 0, penalties: 0 },
+    { total: -40, trees: 0, unfinished: 1, penalties: -50 },
+    { total: 90, trees: 1, unfinished: 0, penalties: -50 },
+  ];
+  const other = [second(0), second(30)];
+  expect(curveOf(shown, [other, shown])).toEqual([
+    { low: 0, high: 0, middle: 0, trees: 0, unfinished: 0, penalties: 0 },
+    { low: -40, high: 30, middle: -40, trees: 0, unfinished: 1, penalties: -50 },
+    // The other one has not come so far yet.
+    { low: 90, high: 90, middle: 90, trees: 1, unfinished: 0, penalties: -50 },
   ]);
-  expect(curveOf([])).toEqual([]);
 });
 
 test('with a coin, one of two plans wins six of six in one of 32 times', () => {
@@ -107,5 +103,7 @@ test('only fields on which every plan has played count', () => {
     matches: 1,
     best: { plan: 'tree-by-tree', middle: 500 },
   });
+  expect(middleRuns(uneven, BUILDING_PLANS).get('nearest-first')).toMatchObject({ seed: 0 });
   expect(verdictOn(runs('tree-by-tree', 500), BUILDING_PLANS)).toBeNull();
+  expect(middleRuns(runs('tree-by-tree', 500), BUILDING_PLANS).size).toBe(0);
 });

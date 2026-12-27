@@ -1,42 +1,48 @@
 /** What several matches with the same plan have in common, second by second. */
-import type { Second } from './run-plan';
+import type { PlanRun, Second } from './run-plan';
 
-/** The match in the middle at one second, and how far the best and the worst one lie apart. */
+/** What one match has at one second, and how far the best and the worst one lie apart there. */
 export interface CurvePoint {
   readonly low: number;
-  readonly middle: number;
   readonly high: number;
-  /** Of the match in the middle as well, so that the numbers of a row add up. */
+  /** All of these belong to one match, the one in the middle. So they add up. */
+  readonly middle: number;
   readonly trees: number;
   readonly unfinished: number;
   readonly penalties: number;
 }
 
+export const totalOf = ({ result }: PlanRun): number => result.score.total;
+
 /**
- * Of two in the middle it is the lower one. Halfway between them lies a score that no match had, and
- * the higher one would promise too much.
+ * The match in the middle, by its final score. Of two in the middle it is the lower one: halfway
+ * between them lies a score that no match had, and the higher one would promise too much. When
+ * several matches have this score, it is the one on the first field.
  */
-const inTheMiddle = <T>(sorted: readonly T[]): T => sorted[Math.ceil(sorted.length / 2) - 1]!;
+export function middleOf(runs: readonly PlanRun[]): PlanRun {
+  const totals = runs.map(totalOf).sort((a, b) => a - b);
+  const middle = totals[Math.ceil(totals.length / 2) - 1];
+  return firstField(runs.filter((run) => totalOf(run) === middle))!;
+}
 
-export const middleOf = (points: readonly number[]): number =>
-  inTheMiddle([...points].sort((a, b) => a - b));
+/** Workers are not done in the order in which they began. */
+export const firstField = <T extends { readonly seed: number }>(
+  matches: readonly T[],
+): T | undefined => [...matches].sort((a, b) => a.seed - b.seed)[0];
 
-/** Matches with the same points differ in the rest, and which one was played first must not matter. */
-const byPoints = (a: Second, b: Second): number =>
-  a.total - b.total ||
-  a.trees - b.trees ||
-  a.penalties - b.penalties ||
-  a.unfinished - b.unfinished;
-
-/** One point for each second that at least one match has reached. */
-export function curveOf(matches: readonly (readonly Second[])[]): CurvePoint[] {
-  const length = Math.max(0, ...matches.map(({ length }) => length));
-  return Array.from({ length }, (_, at) => {
-    const here = matches.flatMap((seconds) => seconds[at] ?? []).sort(byPoints);
-    const { total, trees, unfinished, penalties } = inTheMiddle(here);
+/** The curve of one match, with a point for each of its seconds, among all matches with its plan. */
+export const curveOf = (
+  shown: readonly Second[],
+  all: readonly (readonly Second[])[],
+): CurvePoint[] =>
+  shown.map(({ total, trees, unfinished, penalties }, at) => {
+    const totals = all.flatMap((seconds) => seconds[at]?.total ?? []);
     return {
-      ...{ low: here[0]!.total, middle: total, high: here.at(-1)!.total },
-      ...{ trees, unfinished, penalties },
+      low: Math.min(...totals),
+      high: Math.max(...totals),
+      middle: total,
+      trees,
+      unfinished,
+      penalties,
     };
   });
-}

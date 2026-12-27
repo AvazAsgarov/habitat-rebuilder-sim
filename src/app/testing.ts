@@ -124,7 +124,9 @@ export const compare = (): void => {
   actions.lab.compare();
   vi.advanceTimersByTime(100_000);
   for (const plan of BUILDING_PLANS) {
-    worker.onmessage({ data: { type: 'done', run: { plan, seed: 1, seconds: [], result: {} } } });
+    worker.onmessage({
+      data: { type: 'done', run: { plan, seed: 1, seconds: [], result: { score: { total: 0 } } } },
+    });
   }
 };
 export const LAB_REVIEW = {

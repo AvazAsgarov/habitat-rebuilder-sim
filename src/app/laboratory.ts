@@ -1,6 +1,12 @@
 /** Spreads the matches of the strategy lab over workers, so that the page stays quick meanwhile. */
 import { BUILDING_PLANS, type BuildingPlan } from '../control/bot';
-import type { LabChoice, LabMatch, LabView, PlanRun } from '../modes/lab';
+import {
+  middleRuns,
+  type LabChoice,
+  type LabMatch,
+  type LabView,
+  type PlanRun,
+} from '../modes/lab';
 import type { FromLabWorker, ToLabWorker } from './lab-worker';
 
 /**
@@ -48,6 +54,13 @@ interface Running extends LabMatch {
   readonly begunAt: number;
 }
 
+/** After a comparison: a worker that has the recording of a match, or is about to have it. */
+interface Keeper {
+  readonly worker: Worker;
+  readonly seed: number;
+  readonly isReady: boolean;
+}
+
 const nameOf = ({ plan, seed }: Pick<LabMatch, 'plan' | 'seed'>): string => `${plan} ${seed}`;
 const keyOf = ({ robotId, pace, treeValue, opponent }: LabChoice): string =>
   [robotId, pace, treeValue, opponent?.robotId, opponent?.skill].join();
@@ -59,8 +72,7 @@ export class Laboratory {
   private readonly running = new Map<string, Running>();
   /** Somebody stopped them before their end. */
   private givenUp: readonly LabMatch[] = [];
-  /** After a comparison: the workers that still have a match to watch. */
-  private readonly keepers = new Map<BuildingPlan, Worker>();
+  private readonly keepers = new Map<BuildingPlan, Keeper>();
   private hasFailed = false;
   private startedAt = 0;
   /** Fields begun since the start. */
@@ -115,12 +127,12 @@ export class Laboratory {
     this.tell();
   }
 
-  /** The match with this plan that was kept, from this second on. */
+  /** The match in the middle of those with this plan, from this second on. */
   watch(plan: BuildingPlan, from: number): void {
     const keeper = this.keepers.get(plan);
-    if (!keeper || this.isRunning) return;
-    this.watched = keeper;
-    keeper.postMessage({ type: 'review', plan, from } satisfies ToLabWorker);
+    if (!keeper?.isReady || this.isRunning) return;
+    this.watched = keeper.worker;
+    this.watched.postMessage({ type: 'review', plan, from } satisfies ToLabWorker);
   }
 
   /** One picture of the match that is watched. */
@@ -132,6 +144,11 @@ export class Laboratory {
     return this.running.size > 0;
   }
 
+  /** The workers of the keepers. */
+  private get keeping(): Worker[] {
+    return [...this.keepers.values()].map(({ worker }) => worker);
+  }
+
   private get runs(): readonly PlanRun[] {
     return this.played.get(keyOf(this.choice!)) ?? [];
   }
@@ -139,7 +156,7 @@ export class Laboratory {
   /** What a worker has sent before can still arrive, so nobody listens to it any more. */
   private end(): void {
     const players = [...this.running.values()].map(({ worker }) => worker);
-    for (const worker of new Set([...players, ...this.keepers.values()])) {
+    for (const worker of new Set([...players, ...this.keeping])) {
       worker.onmessage = null;
       worker.terminate();
     }
@@ -154,8 +171,15 @@ export class Laboratory {
     if (news.type === 'error') return this.fail(news.message);
     if (news.type === 'scene') return this.audience.see(news);
     if (news.type === 'review') return this.audience.open({ ...news, choice: this.choice! });
-    const name = nameOf(news.type === 'done' ? news.run : news);
-    const match = this.running.get(name)!;
+    const { plan, seed } = news.type === 'done' ? news.run : news;
+    const name = nameOf({ plan, seed });
+    const match = this.running.get(name);
+    if (!match) {
+      // It was played before, and now its recording is there as well.
+      if (news.type === 'second') return;
+      this.keepers.set(plan, { worker, seed, isReady: true });
+      return this.tell();
+    }
     if (news.type === 'second') {
       this.running.set(name, { ...match, seconds: [...match.seconds, news.second] });
       return this.tell();
@@ -163,10 +187,30 @@ export class Laboratory {
     const places = this.running.size;
     this.running.delete(name);
     this.played.set(keyOf(this.choice!), [...this.runs, news.run]);
-    if (match.keep) this.keepers.set(match.plan, worker);
+    if (match.keep) this.keepers.set(plan, { worker, seed, isReady: true });
     this.matchMs = this.around.now() - match.begunAt;
     this.employ(worker, places);
+    if (!this.isRunning) this.fetchMiddles();
     this.tell();
+  }
+
+  /**
+   * Which match is in the middle is known only at the end, and the recordings of all of them would
+   * need far too much memory. So a keeper that has another one plays the one in the middle again: the
+   * same choice, plan and seed always give the same match.
+   */
+  private fetchMiddles(): void {
+    const middles = middleRuns(this.runs, BUILDING_PLANS);
+    for (const [plan, { worker, seed: kept }] of this.keepers) {
+      const { seed } = middles.get(plan)!;
+      if (seed === kept) continue;
+      this.keepers.set(plan, { worker, seed, isReady: false });
+      this.play(worker, { plan, seed, keep: true });
+    }
+  }
+
+  private play(worker: Worker, match: Pick<Running, 'plan' | 'seed' | 'keep'>): void {
+    worker.postMessage({ type: 'play', choice: this.choice!, ...match } satisfies ToLabWorker);
   }
 
   /** The next match for a worker, or the evening off. So many matches are played side by side. */
@@ -175,7 +219,7 @@ export class Laboratory {
     if (!next) {
       const isNeeded =
         [...this.running.values()].some((match) => match.worker === worker) ||
-        [...this.keepers.values()].includes(worker);
+        this.keeping.includes(worker);
       if (!isNeeded) worker.terminate();
       return;
     }
@@ -185,8 +229,7 @@ export class Laboratory {
       ...{ plan, seed, keep, worker, seconds: [], run: null },
       begunAt: this.around.now(),
     });
-    const choice = this.choice!;
-    worker.postMessage({ type: 'play', choice, plan, seed, keep } satisfies ToLabWorker);
+    this.play(worker, { plan, seed, keep });
   }
 
   /** Every field is played with all plans before the result says anything, so they come together. */
@@ -221,15 +264,19 @@ export class Laboratory {
   }
 
   private tell(): void {
-    const { choice, isRunning, hasFailed, keepers, givenUp } = this;
+    const { choice, isRunning, hasFailed, givenUp } = this;
     if (!choice) return;
+    const keepers = isRunning ? [] : [...this.keepers];
+    const plansOf = (wanted: boolean): BuildingPlan[] =>
+      keepers.filter(([, { isReady }]) => isReady === wanted).map(([plan]) => plan);
     const done = this.runs.map((run): LabMatch => ({ ...run, run }));
     this.audience.show({
       choice,
       matches: [...done, ...givenUp, ...this.running.values()],
       isRunning,
       hasFailed,
-      watchable: isRunning ? [] : [...keepers.keys()],
+      watchable: plansOf(true),
+      coming: plansOf(false),
     });
   }
 }

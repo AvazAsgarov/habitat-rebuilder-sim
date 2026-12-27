@@ -52,7 +52,7 @@ test('the keyboard alone starts a comparison and asks for any moment of it', asy
   await expect(page.getByRole('table', { name: 'After 1:30' })).toBeVisible();
   await expect(row(page, 'Blocks first').getByRole('cell').first()).toHaveText('0');
   await expect(row(page, 'Tree by tree').getByRole('cell').first()).toHaveText('452');
-  await expect(page.getByRole('button', { name: 'Watch tree by tree from here' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Watch tree by tree from here' })).toBeEnabled();
 });
 
 test('another robot asks for matches of its own, and the first one keeps its results', async ({
