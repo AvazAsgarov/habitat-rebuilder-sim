@@ -187,7 +187,8 @@ export class View implements GameView {
   /**
    * The first drawing of a thing takes many times as long as every later one: its shape and its
    * textures go to the graphics card. All of them together would hold up the menu, so before its
-   * first picture a few at a time are drawn, into one pixel that nobody gets to see.
+   * first picture a few at a time are drawn, into one pixel that nobody gets to see. Their shadows
+   * can wait: by then the graphics card has the shapes.
    */
   private async unpack(): Promise<void> {
     this.move(performance.now());
@@ -196,9 +197,9 @@ export class View implements GameView {
     await breathe();
     const rest = portions();
     for (let i = 0; i < things.length; i += HANDFUL) {
-      const others = things.filter((_, k) => k < i || k >= i + HANDFUL);
+      const now = things.slice(i, i + HANDFUL);
+      const others = things.filter((thing) => thing.visible && !now.includes(thing));
       for (const other of others) other.visible = false;
-      this.arena.moveShadows();
       this.drawPixel();
       for (const other of others) other.visible = true;
       await rest();
