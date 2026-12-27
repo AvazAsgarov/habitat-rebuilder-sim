@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { READINGS } from '../../src/spec/readings';
-import { RULES } from '../../src/spec/rules';
+import { COUNTED, RULES, type PenaltyId } from '../../src/spec/rules';
 import { formatPoints } from '../../src/ui/logic/format';
 import { event } from '../../src/ui/logic/testing';
 import { drawRarely } from './draw-rarely';
@@ -9,7 +9,10 @@ import { lostPoints, pauseMenu } from './pages';
 import { expect, test } from './problems';
 import { playFor } from './play-for';
 
-const PENALTIES = Object.values(RULES).filter(({ points }) => points < 0);
+/** With the number it says for what the number is charged, as on the page. */
+const HEADINGS = (Object.keys(COUNTED) as PenaltyId[]).map(
+  (id) => `${RULES[id].title} ${formatPoints(RULES[id].points)} ${COUNTED[id]}`,
+);
 const rulesOf = (page: Page) => page.getByRole('dialog', { name: 'Rules' });
 
 test('with the keyboard alone: what brings points, what costs them and what is open', async ({
@@ -23,9 +26,9 @@ test('with the keyboard alone: what brings points, what costs them and what is o
   const rules = rulesOf(page);
   await expect(rules.getByRole('img', { name: /finished tree.*140 points/ })).toBeVisible();
   const points = rules.getByRole('tabpanel', { name: 'Points' });
-  for (const { title, points: cost } of PENALTIES) {
+  for (const name of HEADINGS) {
     const line = points.getByRole('listitem').filter({
-      has: page.getByRole('heading', { name: `${title} ${formatPoints(cost)}`, exact: true }),
+      has: page.getByRole('heading', { name, exact: true }),
     });
     await expect(line).toBeAttached();
   }

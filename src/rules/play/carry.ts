@@ -1,3 +1,7 @@
+/**
+ * P-CARRY: more than three pieces are held for a moment. It counts again only after the robot has
+ * let go of enough of them: scraping over the bumper with the same load is not a new mistake.
+ */
 import { MAX_CARRIED } from '../../spec/rules';
 import { ruleEvent } from '../event';
 import { graspedBy, heldBy } from '../hands';
@@ -8,10 +12,6 @@ import type { PlayRule } from './types';
 
 type Memory = { readonly tooMany: Lasting; readonly arrivals: Arrivals };
 
-/**
- * P-CARRY: more than three pieces are held for a moment. It counts again only after the robot has
- * let go of enough of them: scraping over the bumper with the same load is not a new mistake.
- */
 export const carryRule: PlayRule<Memory> = {
   start: () => ({ tooMany: notYet(), arrivals: [] }),
   watch(view, robot, memory) {

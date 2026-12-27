@@ -32,15 +32,6 @@
   gap: 1.5rem;
 }
 
-/* Two answers explain themselves. */
-.two-kind legend {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-}
-
 .two-kind .choice-row {
   margin: 0;
 }
@@ -108,9 +99,18 @@
 
 .two-person {
   display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr);
+  grid-template: 'drawing rows' 'drawing keys' / 9.5rem minmax(0, 1fr);
   align-items: center;
-  gap: 1.1rem;
+  column-gap: 1.1rem;
+}
+
+/* Each has four rows. The keys for them stand below the drawing, where there is room. */
+.two-apart .two-person {
+  grid-template: 'drawing rows' 1fr 'keys rows' / 9.5rem minmax(0, 1fr);
+}
+
+.two-drawing {
+  grid-area: drawing;
 }
 
 .two-drawing .robot-drawing {
@@ -126,6 +126,7 @@
   --question: 4.2rem;
 
   display: grid;
+  grid-area: rows;
   gap: 0.35rem;
 }
 
@@ -158,6 +159,7 @@
 
 .row-keys {
   display: flex;
+  grid-area: keys;
   flex-wrap: wrap;
   gap: 0.3rem 1.2rem;
   margin: 0.55rem 0 0 0.7rem;
@@ -264,9 +266,13 @@
     display: none;
   }
 
-  .two-person,
   .two-together {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .two-person,
+  .two-apart .two-person {
+    grid-template: 'rows' 'keys' / minmax(0, 1fr);
   }
 
   .two-apart {

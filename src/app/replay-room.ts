@@ -1,4 +1,4 @@
-/** Shows a match again: it asks the worker for one picture of the past after the other. */
+/** The replay: which scenes are in its list, where it begins, how fast it runs and who looks. */
 import { REPLAY_KEYS, SPEED_KEYS, type ReplaySpeed } from '../control';
 import { biggest, lastMistake, scoresAt, type Clip } from '../modes/clips';
 import type { ModeDefinition, Moment } from '../modes/types';

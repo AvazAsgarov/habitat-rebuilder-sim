@@ -14,7 +14,6 @@ export const rampRun: ModeDefinition = {
   title: 'Ramp run',
   group: 'train',
   summary: 'Over the bumper and back',
-  teaches: 'Crossing the bumper fast without losing a piece',
   seconds: 90,
   drill: {
     measure: { label: 'Time', unit: 's', better: 'lower' },

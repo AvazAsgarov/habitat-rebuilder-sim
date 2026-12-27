@@ -25,6 +25,11 @@
   grid-template-columns: var(--work) var(--score);
 }
 
+/* The trees say themselves how many they are, as long as they are there. */
+.team-count {
+  display: none;
+}
+
 /* The scores stand next to the clock, so that one look takes in all three numbers. */
 .team-red {
   grid-template-columns: var(--score) var(--work);
@@ -186,10 +191,11 @@
   }
 }
 
-/* A small window keeps the three numbers. The trees can be seen on the field. */
+/* With little room for the text the work of both stands in words below the three numbers. */
 @container page (width <= 71rem) {
   .scoreboard.duel {
     --score: 5.9rem;
+    grid-template-columns: var(--score) 1fr 1fr var(--score);
   }
 
   .is-duel .counter {
@@ -197,16 +203,60 @@
   }
 
   .team {
-    grid-template-columns: var(--score);
+    display: contents;
   }
 
-  .team-work {
-    display: none;
+  .team .score,
+  .duel .clock {
+    grid-row: 1;
+  }
+
+  .team .score {
+    padding-block: 0.25rem 0.5rem;
   }
 
   .duel .clock {
+    grid-column: 2 / 4;
     min-width: 6.25rem;
     font-size: 3rem;
+  }
+
+  .team-red .score {
+    grid-column: 4;
+  }
+
+  .team-work {
+    display: flex;
+    grid-column: 1 / 3;
+    gap: 0.6rem;
+    padding: 0.15rem 0.6rem 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .team-red .team-work {
+    grid-column: 3 / 5;
+    flex-direction: row-reverse;
+  }
+
+  .team-work .tree-row {
+    display: none;
+  }
+
+  /* The second line makes the board taller than the plate above the card. */
+  .is-duel .card-column {
+    margin-top: 1.25rem;
+  }
+
+  .team-count {
+    display: inline;
+  }
+
+  /* The red number is enough to see. A screen reader still hears the word. */
+  .team-penalties-word {
+    position: absolute;
+    clip-path: inset(50%);
   }
 
   .team .score-number {
@@ -242,7 +292,10 @@
   font: 600 1.25rem/1.2 var(--display);
 }
 
-.duel-rules b {
-  color: var(--red-text);
-  font: 700 1.5rem/1 var(--display);
+.duel-rules .price {
+  text-align: right;
+}
+
+.duel-rules .price small {
+  display: block;
 }

@@ -1,3 +1,8 @@
+/**
+ * Notices a robot that drives against something and is thrown back again and again. The bars of a
+ * lift bend at a wall like a spring, and as long as the key is down the wheels bend them anew. A real
+ * program sees it too: the wheels turn back although the motors drive on.
+ */
 import { dot, rotate, type Vec2, type Vec3 } from '../shared/math';
 import type { RobotState } from '../sim/types';
 import { isOnBumper } from './bumper';
@@ -30,11 +35,6 @@ export interface ThrownBackMemory {
   readonly getsOn: boolean;
 }
 
-/**
- * Notices a robot that drives against something and is thrown back again and again. The bars of a
- * lift bend at a wall like a spring, and as long as the key is down the wheels bend them anew. A real
- * program sees it too: the wheels turn back although the motors drive on.
- */
 export class ThrownBack {
   private way = 0;
   private at: Vec3 | null = null;

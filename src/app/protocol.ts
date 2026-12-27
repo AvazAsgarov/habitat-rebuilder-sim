@@ -51,8 +51,6 @@ export type FromWorker =
   | {
       readonly type: 'update';
       readonly update: SessionUpdate;
-      /** More steps are due already: send the next input at once, not with the next picture. */
-      readonly isBehind: boolean;
       /**
        * For two seconds or longer, this computer has lost more than a tenth of the match time. The
        * match is still fair, but it runs in slow motion, and a quiet note should say so.
@@ -67,6 +65,8 @@ export type FromWorker =
       readonly type: 'truth';
       /** What there is to call so far. */
       readonly log: readonly Violation[];
+      /** What looks like a mistake and is none: a rescue inside the own Starting Plot. */
+      readonly free: readonly Violation[];
       /** Up to this time nothing in the log changes any more. Infinite after the end. */
       readonly known: number;
       /** The last moment of the recording, once the match is over. */

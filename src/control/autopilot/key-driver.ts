@@ -1,3 +1,4 @@
+/** Plays with the keys that a student has. What it plays is up to `play`. */
 import type { RobotDefinition } from '../../robots/types';
 import type { RobotCommand, WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
@@ -7,7 +8,6 @@ import { Player, type Keys } from './player';
 
 const NOTHING: PlayerInput = { held: new Set(), pressed: new Set() };
 
-/** Plays with the keys that a student has. What it plays is up to `play`. */
 export abstract class KeyDriver {
   protected readonly player: Player;
   private readonly run: Keys;

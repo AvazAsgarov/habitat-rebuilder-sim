@@ -1,3 +1,7 @@
+/**
+ * Adds power where the robot is slower than its driver wants, as on the slope of the bumper. Real
+ * teams program it like that: the motors count their turns, and `RUN_USING_ENCODER` keeps the speed.
+ */
 import { clamp } from '../shared/math';
 
 /** A small lag is normal, for example with a full load. Share of the expected speed. */
@@ -36,10 +40,6 @@ export interface KeeperMemory {
   readonly strained: number;
 }
 
-/**
- * Adds power where the robot is slower than its driver wants, as on the slope of the bumper. Real
- * teams program it like that: the motors count their turns, and `RUN_USING_ENCODER` keeps the speed.
- */
 export class SpeedKeeper {
   private expected = 0;
   private extra = 0;

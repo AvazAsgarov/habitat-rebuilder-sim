@@ -1,3 +1,4 @@
+/** Plays made-up scenes to a referee, for the tests of the rules. */
 import type { WorldState } from '../../sim/types';
 import { Referee, type RefereeMemory } from '../referee';
 import type { RuleEvent } from '../types';

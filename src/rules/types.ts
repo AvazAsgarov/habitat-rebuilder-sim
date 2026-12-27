@@ -1,3 +1,4 @@
+/** What the referee says: single entries, and the score of a team. */
 import type { Vec3 } from '../shared/math';
 import type { Team } from '../spec/field';
 import type { RuleId, TreeValue } from '../spec/rules';

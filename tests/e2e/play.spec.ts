@@ -1,3 +1,4 @@
+/** A match alone with the real physics, from the first press to the saved result, and what can go wrong before. */
 import type { Page } from '@playwright/test';
 import {
   clock,
