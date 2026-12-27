@@ -30,7 +30,7 @@ export function createResultList(data: UiData, clear: () => void) {
   });
   const filled = el(
     'div',
-    { class: 'filled' },
+    {},
     el('h2', {}, 'Your best'),
     bests.element,
     el('h2', {}, 'Played last'),

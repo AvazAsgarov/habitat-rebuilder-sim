@@ -67,7 +67,7 @@ export function createDeck(actions: UiActions) {
       button.setAttribute('aria-pressed', String(speed === chosen));
     }
   });
-  const word = (text: string): HTMLElement => el('span', { class: 'deck-word' }, text);
+  const word = (text: string): HTMLElement => el('span', {}, text);
   const setPlaying = onChange((label: string) => {
     playing.textContent = label;
     rename(play, label);
