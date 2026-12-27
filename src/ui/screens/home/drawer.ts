@@ -56,6 +56,9 @@ export function createDrawer(
     const last = opened.pop();
     if (!last) return;
     show();
+    // What opened the page may be gone, or the page for two has taken the focus from it. Without the
+    // title a hidden button would keep the focus and get the next key.
+    title.focus({ preventScroll: true });
     if (last.openedBy instanceof HTMLElement) last.openedBy.focus({ preventScroll: true });
   };
 

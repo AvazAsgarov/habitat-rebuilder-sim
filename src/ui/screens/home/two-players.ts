@@ -209,11 +209,16 @@ export function createTwoPlayersPage(
       if (action !== 'grip' || !event.repeat) press(side, action);
     }
   });
-  // A click leaves the focus where it was, and then the keys of the robots would work there.
-  element.addEventListener('click', ({ detail, target }) => {
-    if (detail > 0 && target instanceof Element)
-      target.closest<HTMLElement>('button, input')?.blur();
-  });
+  // A click leaves the focus where it was, and then the keys of the robots would work there. It goes
+  // before the button acts, or the page that it opens would give the focus back to it.
+  element.addEventListener(
+    'click',
+    ({ detail, target }) => {
+      if (detail > 0 && target instanceof Element)
+        target.closest<HTMLElement>('button, input')?.blur();
+    },
+    { capture: true },
+  );
 
   const checkWidth = onChange((isWide: boolean) => {
     tooNarrow.hidden = isWide;
