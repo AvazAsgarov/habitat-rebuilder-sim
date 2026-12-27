@@ -14,7 +14,12 @@ export const precision: ModeDefinition = {
   // The rulers lie on the mat beside the tree. From the place of the driver they are too small to read.
   camera: 'chase',
   drill: {
-    measure: { label: 'Smallest room', unit: 'mm', better: 'higher' },
+    measure: {
+      label: 'Smallest room',
+      place: 'to a wall or the other tree',
+      unit: 'mm',
+      better: 'higher',
+    },
     targets,
     // Less room than for the first star is closer than a student should risk.
     createJudge: ({ pace = 'full', ...options }) =>
