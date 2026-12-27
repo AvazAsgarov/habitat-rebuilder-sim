@@ -87,7 +87,9 @@ export type Wish =
 const DRIVERS = {
   learner: LEARNER,
   /** Shows how it is done: exactly, but slowly enough for others to follow. */
-  teacher: { aim: 0, pause: 0.2 },
+  teacher: { aim: 0, pause: 0.2, overBumper: 'briefly' },
+  /** Holds the slow key only while the first wheels climb the bumper, as three stars want it. */
+  expert: { ...EXPERT, overBumper: 'briefly' },
 } satisfies Record<string, Skill>;
 
 const LAST_TRIP = MATCH_SECONDS - 32;

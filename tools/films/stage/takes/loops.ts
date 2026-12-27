@@ -34,8 +34,8 @@ export const LOOP_TAKES: Readonly<Record<string, Take>> = {
   'ramp-run': {
     game: DRILL,
     from: { moment: 'step', plus: -0.4 },
-    // The robot is slow over the bumper, as the display says.
-    seconds: { moment: 'end', plus: 0.8 },
+    // Until just before the page with the result.
+    seconds: { moment: 'end', plus: -0.1 },
     exposures: 12,
     display: true,
     labels: false,

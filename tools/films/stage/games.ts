@@ -68,6 +68,7 @@ export const DRILL: Game = {
   robot: 'tree-lifter',
   seed: 1,
   mode: 'ramp-run',
+  skill: 'expert',
   best: { seed: 1, skill: 'teacher' },
 };
 /** The same drill for the trailer, with the robot that has lost its first match there. */

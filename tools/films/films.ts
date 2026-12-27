@@ -39,7 +39,7 @@ export const SHOWN: Readonly<Record<string, Shown>> = {
   penalty: { width: 960, still: 3 },
   // From strip to strip: where it begins again, the strip covers nearly the whole picture.
   replay: { width: 960, still: 4, loop: { quality: 80, most: 2.7, part: [0.21, 5.58] } },
-  'ramp-run': { width: 960, still: -0.4, loop: { quality: 55, most: 2.6 } },
+  'ramp-run': { width: 960, still: -0.3, loop: { quality: 55, most: 1.8 } },
   precision: { width: 960, still: 1.35 },
   // Not in the README, but on the pages that explain what they show.
   cameras: { width: 800, still: 0.8, loop: { quality: 40, most: 3.9 } },
