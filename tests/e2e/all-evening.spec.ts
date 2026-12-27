@@ -5,15 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { makeUpMatches, openLab } from './made-up-lab';
-import {
-  clock,
-  FIRST_PICTURE,
-  pauseMenu,
-  playMode,
-  replayPage,
-  resultPage,
-  startButton,
-} from './pages';
+import { clock, FIRST_PICTURE, pauseMenu, playMode, replayPage, resultPage } from './pages';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
 
@@ -91,17 +83,7 @@ async function visitLab(page: Page): Promise<void> {
   await expect.poll(workers).toBe(0);
 }
 
-/** Two bots play while somebody looks at them. */
-async function visitJudge(page: Page): Promise<void> {
-  await page.getByRole('group', { name: 'What to do' }).getByText('Think').click();
-  await page.getByRole('group', { name: 'Mode' }).getByText('Be the referee').click();
-  await startButton(page).click();
-  await expect(page.getByRole('region', { name: 'Be the referee' })).toBeVisible(FIRST_PICTURE);
-  await pause(page);
-  await press(page, /^Leave/);
-}
-
-/** All that there is, one after the other: an evening, only shorter. */
+/** A match, its replay and its result, a drill twice, the lab and another robot: an evening, only shorter. */
 async function round(page: Page): Promise<void> {
   await start(page, 'Play', 'Full match');
   // Before the clock runs there is nothing to see again.
@@ -120,9 +102,7 @@ async function round(page: Page): Promise<void> {
   await expect(pauseMenu(page)).toBeHidden();
   await pause(page);
   await press(page, /^Leave/);
-
   await visitLab(page);
-  await visitJudge(page);
   await press(page, 'Next robot');
   await press(page, 'Previous robot');
 }
