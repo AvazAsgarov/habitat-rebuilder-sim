@@ -144,10 +144,13 @@ test('a break stops the match, and it can start again', async ({ page }) => {
   // What the computer has played already is still there, so nobody waits.
   await expect.poll(() => passed(page)).toBeLessThanOrEqual(1);
   await page.keyboard.press('Escape');
+  await expect(pause).toBeVisible();
   await expect(pause.getByText('Your calls are lost')).toBeHidden();
   await page.keyboard.press('Escape');
+  await expect(pause).toBeHidden();
   // The drawings show the robot that is called, and from now on there is something to lose.
   await page.keyboard.press('Space');
+  await expect(desk(page).getByRole('button', { name: /^Go on/ })).toBeVisible();
   await expect(desk(page).locator('.robot-red')).toHaveCount(1);
   await page.keyboard.press('ArrowRight');
   await expect(desk(page).locator('.robot-red.too-far')).toBeVisible();
