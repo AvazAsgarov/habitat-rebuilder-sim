@@ -16,7 +16,7 @@ export function treeRecipe(
 ): HTMLElement {
   const keys = recipeKeys(robot, level, signs);
   const { intro, steps } = aiming(robot, level, signs);
-  const slowly = `On the way hold ${inWords(signs.of('slow'))} over the bumper, or the tree falls out. At ${PACE_NAMES.calm} speed you do not need it.`;
+  const slowly = `On the way hold ${inWords(signs.of('slow'))} over the bumper, or the tree can fall out. At ${PACE_NAMES.calm} speed that is rare.`;
   return el(
     'div',
     { class: 'recipe' },

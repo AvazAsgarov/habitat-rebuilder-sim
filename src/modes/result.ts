@@ -1,8 +1,8 @@
 /** What is left of a match when it is over. */
-import type { Pace } from '../control/types';
 import type { RuleEvent } from '../rules/types';
 import type { Damage } from '../sim/types';
 import { otherTeam, type Team } from '../spec/field';
+import type { Driven } from './drill';
 import type { DrillResult, MatchResult, Scores, SessionOptions } from './types';
 import type { Work } from './work';
 
@@ -14,12 +14,12 @@ interface Extras {
 }
 
 export function makeResult(
-  options: SessionOptions & { readonly pace: Pace },
+  options: SessionOptions & Pick<Driven, 'pace' | 'paces'>,
   { seconds, rewinds }: Pick<MatchResult, 'seconds' | 'rewinds'>,
   { scores, log }: { readonly scores: Scores; readonly log: readonly RuleEvent[] },
   { damage = {}, drill, work }: Extras = {},
 ): MatchResult {
-  const { modeId, robotId, level, pace, team, seed, treeValue, opponent, crew } = options;
+  const { modeId, robotId, level, pace, paces, team, seed, treeValue, opponent, crew } = options;
   const of = (side: Team): Pick<MatchResult, 'score' | 'log' | 'damage' | 'work'> => {
     const score = scores[side]!;
     // The pieces were judged a moment after the end, but they count for the end.
@@ -39,6 +39,7 @@ export function makeResult(
     robotId,
     level,
     pace,
+    ...(paces && { paces }),
     team,
     seed,
     treeValue,

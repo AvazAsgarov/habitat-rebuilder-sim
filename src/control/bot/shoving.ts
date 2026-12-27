@@ -6,14 +6,13 @@ import type { PieceState } from '../../sim/types';
 import { sideAt } from '../../rules/zones';
 import type { Team } from '../../spec/field';
 import { pieceRadius } from '../../spec/pieces';
+import { PUSHED } from '../autopilot/ground';
 import type { Player, Stand } from '../autopilot/player';
 import type { Box } from '../autopilot/shape';
 import { lyingAround } from '../autopilot/sight';
 import { looseOnes } from './pieces';
 import { costOfLoose } from './plan';
 
-/** Seconds for a piece that stays where it costs nothing. A fallen cone is of no more use. */
-const PUSHED = { block: 5, cone: 9 } as const;
 /** Points that a robot earns in a second, more or less. */
 const PRICE = 5;
 

@@ -1,7 +1,7 @@
 /** Finds the quickest way to a piece or to a container that pushes nothing around. */
 import { wrapAngle, type Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
-import { BUMPER, type Team } from '../../spec/field';
+import { BUMPER, outwards, type Team } from '../../spec/field';
 import type { PoseName } from '../../robots/types';
 import { MAX_LOOSE } from '../../spec/rules';
 import { degrees } from '../../spec/units';
@@ -24,7 +24,7 @@ const BACK_OFF = [0.1, 0.2, 0.32, 0.45, 0.6];
 const TURN_X = [0.32, 0.56, 0.8, 0.98, 1.12, 1.28, 1.42];
 const TURN_Z = [0.7, 0.9, 1.1, 1.35];
 /** The lane beside the nursery, where nothing lies in the way. */
-const LANE = 1;
+export const LANE = 1;
 /** In front of a container the robot turns here, away from the bumper and from the plastic. */
 const BEFORE_CONTAINER = [0.3, 0.45, 0.6];
 /** A robot that sets something down looks almost straight at the containers. */
@@ -36,13 +36,11 @@ const CLEANING = 8;
 /** On the last way a pushed piece ends up between the robot and its target: that costs more. */
 const BLOCKS = 2;
 /** Seconds that it would rather drive than try again for a piece that it has missed. */
-const MISSED = 10;
+export const MISSED = 10;
 /** After so many misses it wants another piece, as a person would. */
-const GIVE_UP = 2;
+export const GIVE_UP = 2;
 /** Pieces deep in the nursery make the next ways longer, too. */
 const DEEP = 1 / SPEED;
-
-const towards = (team: Team): 1 | -1 => (team === 'blue' ? -1 : 1);
 
 /** Ways to places from which the robot can go on, the quickest first. */
 function openings(player: Player, ground: Ground): Route[] {
@@ -61,7 +59,7 @@ function openings(player: Player, ground: Ground): Route[] {
     ),
   );
   const starts = [here, ...back];
-  const places = TURN_X.flatMap((x) => TURN_Z.map((z): Vec2 => [towards(team) * x, z]));
+  const places = TURN_X.flatMap((x) => TURN_Z.map((z): Vec2 => [outwards(team) * x, z]));
   const turned = starts.flatMap((route) =>
     places.flatMap((spot) => [extend(route, spot, true), extend(route, spot, false)]),
   );
@@ -139,7 +137,7 @@ const isOnSideOf = (team: Team, { position: [x, , z] }: PieceState): boolean =>
 function extraFor({ team }: Player, piece: PieceState): number {
   const x = piece.position[0];
   if (isOnSideOf(team, piece)) return -CLEANING;
-  return DEEP * Math.max(0, LANE - towards(team) * x);
+  return DEEP * Math.max(0, LANE - outwards(team) * x);
 }
 
 /** The way to a spot in a container, up to where only the last straight drive is left. */

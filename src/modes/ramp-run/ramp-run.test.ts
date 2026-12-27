@@ -1,6 +1,6 @@
 /** The whole drill in the real physics, played by the automatic driver. */
 import { describe, expect, test } from 'vitest';
-import { EXPERT, LEARNER } from '../../control/autopilot';
+import { EXPERT, LEARNER, type Skill } from '../../control/autopilot';
 import { unpackTrack } from '../../replay';
 import { ROBOTS } from '../../robots';
 import { PACES } from '../../progress';
@@ -73,6 +73,29 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     expect(drill).toMatchObject({ value: null, stars: 0 });
     expect(drill!.because).toMatch(/^You lost a (block|cone)\.$/);
     expect(seconds).toBeLessThan(10);
+  });
+});
+
+/** Only this robot needs the slow key, for its whole tree. */
+describe.each(['normal', 'full'] as const)('Tree Lifter at %s speed', (pace) => {
+  const play = async (skill: Skill) => {
+    const options = optionsFor('tree-lifter', { pace });
+    return (await playDrill(options, rampRunPilot(options, skill))).drill!;
+  };
+
+  test('three stars take the slow key, but only while the first wheels go over', async () => {
+    expect((await play({ ...EXPERT, overBumper: 'briefly' })).stars).toBe(3);
+    expect((await play({ ...EXPERT, overBumper: 'slowly' })).stars).toBeLessThan(3);
+  });
+
+  test('a learner who never holds the key gets no three stars', async () => {
+    expect((await play({ ...LEARNER, overBumper: 'fast' })).stars).toBeLessThan(3);
+  });
+
+  test('a learner who holds it all the way gets a star, and reads what would be faster', async () => {
+    const { stars, because } = await play({ ...LEARNER, overBumper: 'slowly' });
+    expect(stars).toBeGreaterThanOrEqual(1);
+    expect(because).toBe('Speed up as soon as the first wheels are over the bumper.');
   });
 });
 

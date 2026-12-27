@@ -1,6 +1,6 @@
 /** What makes one level better than another. All levels have the same robot, keys and rules. */
 import { degrees } from '../../spec/units';
-import type { Care } from '../autopilot/options';
+import type { Care, OverBumper } from '../autopilot/options';
 import type { BotSkill } from './types';
 
 export interface SkillLevel {
@@ -11,6 +11,8 @@ export interface SkillLevel {
   /** Seconds until it notices that something has changed, such as a piece that is gone. */
   readonly notices: number;
   readonly care: Care;
+  /** What it does on the bumper with a load that could fall out there. */
+  readonly overBumper?: OverBumper;
 }
 
 /** Chosen by measuring whole matches of every level with every robot. */

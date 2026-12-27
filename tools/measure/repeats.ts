@@ -10,7 +10,8 @@ export function withoutRepeats(jobs: readonly DrillJob[]): DrillJob[] {
   return jobs.filter((job) => {
     if (job.player !== 'expert') return true;
     const options = startOf(job);
-    const start = JSON.stringify(getMode(options.modeId).createSetup(options));
+    const setup = getMode(options.modeId).createSetup(options);
+    const start = JSON.stringify([setup, job.skill.overBumper]);
     if (seen.has(start)) return false;
     seen.add(start);
     return true;

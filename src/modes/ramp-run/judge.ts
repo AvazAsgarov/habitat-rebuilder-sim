@@ -4,9 +4,10 @@
  */
 import { StateView } from '../../rules/state-view';
 import type { RuleEvent } from '../../rules/types';
-import { headingOf, type Vec2 } from '../../shared/math';
+import { headingOf, length, type Vec2 } from '../../shared/math';
 import { robotOf } from '../../sim/robot-of';
 import type { PieceState, RobotState, WorldState } from '../../sim/types';
+import { BUMPER } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import type { DrillJudge, DrillOutcome, DrillStatus, Mark } from '../drill';
 import { foulOf } from '../foul';
@@ -20,6 +21,10 @@ import * as words from './words';
 const HAND_FIRST = degrees(45);
 /** Whoever backs up faster than this has chosen to come home like that, in m/s. */
 const BACKWARDS = 0.1;
+/** With its middle so far behind that of the bumper, in metres, a robot has left it. */
+const LEFT_BUMPER = 0.25;
+/** Without the slow key a robot is slower than this only for a moment, in m/s. */
+const CREEPS = 0.7;
 
 export class RampRunJudge implements DrillJudge {
   outcome: DrillOutcome | null = null;
@@ -32,6 +37,7 @@ export class RampRunJudge implements DrillJudge {
   private startedAt: number | null = null;
   private turnedAt: number | null = null;
   private stood = 0;
+  private crept = 0;
   private looksHome = false;
   /** The hand points home, or the robot comes home backwards. */
   private isComingHome = false;
@@ -59,6 +65,7 @@ export class RampRunJudge implements DrillJudge {
       if (share !== null) this.startedAt = state.time - (1 - share) * passed;
     } else {
       if (isStanding(robot)) this.stood += passed;
+      else if (this.creeps(robot)) this.crept += passed;
       this.outcome = this.drive(robot, before, passed);
     }
   }
@@ -103,6 +110,12 @@ export class RampRunJudge implements DrillJudge {
     return state.pieces.find((piece) => !held.includes(piece));
   }
 
+  /** Slow, although the wheels that climbed first are already over. */
+  private creeps({ position, velocity }: RobotState): boolean {
+    const behind = (position[2] - BUMPER.centerZ) * (this.turnedAt === null ? -1 : 1);
+    return behind > 0 && behind < LEFT_BUMPER && length(velocity) < CREEPS;
+  }
+
   /** The turn and the finish. The time counts to the exact moment between two steps. */
   private drive(robot: RobotState, before: Vec2, passed: number): DrillOutcome | null {
     const { start, turn } = this.course;
@@ -128,7 +141,7 @@ export class RampRunJudge implements DrillJudge {
     const [out, back] = [this.turnedAt - this.startedAt!, end - this.turnedAt];
     return {
       value: out + back,
-      because: words.finished(out, back, this.stood),
+      because: words.finished(out, back, this.stood, this.crept),
       steps: [this.startedAt!, this.turnedAt, end],
     };
   }
