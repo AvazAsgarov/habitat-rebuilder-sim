@@ -386,6 +386,17 @@ test('each half shows only what is about its own robot', async ({ page }) => {
   await expect(half(page, 'Blue').locator('.card')).toHaveCount(0);
   await expect(half(page, 'Red').locator('.counter').first()).toContainText('Full');
   await expect(half(page, 'Blue').locator('.counter').first()).not.toContainText('Full');
+  // Each reads the key of its own rescue.
+  await say({
+    status: {
+      robot: robotStatus({ toolPoint }),
+      friend: robotStatus({ team: 'red', toolPoint, hasFallen: true }),
+    },
+  });
+  await expect(half(page, 'Blue')).not.toContainText('fallen over');
+  await expect(half(page, 'Red')).toContainText(
+    /Your robot has fallen over\. Hold .+ to lift it up \(\u221250\)\./,
+  );
   // Blue holds Ctrl by mistake, and Red still finds the penalties.
   const list = half(page, 'Red').getByRole('heading', { name: 'Penalty list' });
   await expect(list).toBeHidden();

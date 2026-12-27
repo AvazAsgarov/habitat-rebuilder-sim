@@ -1,7 +1,9 @@
 /** When the match display changes its look. */
 import type { WayOff } from '../../control';
+import { LAST_RESCUE } from '../../control/repair';
 import type { AssistLevel } from '../../control/types';
 import { MAX_CARRIED, MAX_LOOSE, RULES, type EndPenaltyId } from '../../spec/rules';
+import type { Driving } from './damage';
 import { formatPoints } from './format';
 import { ALONE, inWords, pageKey, type KeySigns } from './key-names';
 
@@ -50,20 +52,32 @@ const rescuePrice = (isFree: boolean): string =>
 /** For one of two people who has only tapped the key, or not held it for long enough yet. */
 export const rescueHint = (isFree: boolean): string => `Hold for a rescue, ${rescuePrice(isFree)}`;
 
-/**
- * What frees a robot that hangs on a fallen cone. The rescue comes last, because it costs points. In
- * a drill nobody counts points, and a rescue can only spoil the run: a new one is the better way out.
- */
+/** In a drill nobody counts points, and a rescue can only spoil the run: a new one is better. */
+const AGAIN = `Start again with ${pageKey('back')}.`;
+
+/** What frees a robot that hangs on a fallen cone. The rescue comes last, because it costs points. */
 export const coneHint = (
   way: WayOff,
   isDrill: boolean,
   keys: KeySigns = ALONE,
   isFree = false,
 ): string => {
-  const lastWay = isDrill
-    ? `Start again with ${pageKey('back')}.`
-    : `${keys.rescue.long} (${rescuePrice(isFree)}).`;
+  const lastWay = isDrill ? AGAIN : `${keys.rescue.long} (${rescuePrice(isFree)}).`;
   return `On a cone? Drive ${way}. Still stuck? ${lastWay}`;
+};
+
+/**
+ * What helps a robot on its back or side. Nothing but a rescue does. So close to the end that a rescue
+ * costs more than the robot can still earn, the hint does not ask for one.
+ */
+export const fallenHint = (
+  { remaining, isRescueFree }: Pick<Driving, 'remaining' | 'isRescueFree'>,
+  isDrill: boolean,
+  keys: KeySigns = ALONE,
+): string => {
+  const isLate = !isRescueFree && remaining !== null && remaining < LAST_RESCUE;
+  const lift = `${keys.rescue.long} to lift it up (${rescuePrice(isRescueFree)}).`;
+  return `Your robot has fallen over. ${isDrill ? AGAIN : isLate ? 'Too late for a rescue.' : lift}`;
 };
 
 /** The key that lifts the hand. On Hard there are no ready positions. */

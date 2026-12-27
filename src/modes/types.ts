@@ -105,6 +105,8 @@ export interface RobotStatus {
   /** How many of the carried pieces are cones. */
   readonly cones: number;
   readonly rescueIn: number | null;
+  /** It has lain on its back or its side for a second. True until it stands or a rescue begins. */
+  readonly hasFallen: boolean;
   /** It has driven on the bumper for two seconds without getting on. True until it is off. */
   readonly isStuckOnBumper: boolean;
   /** Its low hand has met the bumper, and for two seconds it has not got on. True until it is off. */
