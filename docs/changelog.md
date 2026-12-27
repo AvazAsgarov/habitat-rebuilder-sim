@@ -40,6 +40,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 **Better**
 
 - A scene in a replay says in a word whose it is, also in a small window. Before, only its colour did.
+- When one match does many steps of the path at once, the buttons of the result stay in view.
 - Two players in a small window see the row that their keys change. A window that is too narrow says what helps, and the keyboard check scrolls.
 - After a match that you have judged, every scene says in a word whose mistake it was.
 - With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which. The drawings of the rules and the curves of the strategy lab stay on white paper.
