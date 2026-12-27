@@ -40,7 +40,7 @@ Every film is played and not drawn: the same physics, the same referee, the same
 - The results in the table of the tournament come from matches that our bots really played, also the four of the player.
 - The curves of the strategy lab come from matches that were played for the film.
 
-**The tutorial** first shows the finished tree, because nobody can build what they do not know. Then it shows the whole way there, from the menu to the 140 points, without a cut and without slow motion, at the calm speed that a beginner gets. The automatic driver waits a moment before each key, so that people can follow. The picture is the screen of somebody who plays for the first time: the same camera, and the same line that says what to do now. The yellow strips, the keys below and the yellow circle around the aim ring belong to the film.
+**The tutorial** first shows the finished tree, because nobody can build what they do not know. Then it shows the whole way there, from the yellow button of a first visit to the 140 points. That way is the first three steps of the learning path: a block over the bumper, a block in a container, a tree. The match has no cut and no slow motion, and it runs at the calm speed that a beginner gets. The automatic driver waits a moment before each key, so that people can follow. The picture is the screen of somebody who plays for the first time: the same camera, and the same line that says what to do now. The yellow strips, the keys below and the yellow circle around the aim ring belong to the film.
 
 **The replay** in the README shows an arranged match. None of the matches that we looked through had four loose pieces on one side. So a [small driver](../../tools/films/stage/collector.ts) of the film sets one block after the other onto the mat. The decision, the replay and its camera are those of the simulator.
 
@@ -89,7 +89,7 @@ The trailer needs a new shot then, not a new film:
 3. Ask what it does in the story. A shot that only shows one more thing makes the film longer and not better, so take an older one out. A test checks that the film stays about a minute long, and that every line stays long enough to read it.
 4. Run `npm run films -- trailer`.
 
-The words of the tutorial need no times. The stage writes down when each key is pressed, and [the cut](../../tools/films/edit/first-tree/index.html) says beside which key a line appears.
+The words of the tutorial need no times. The stage writes down when each key is pressed and when each step is done, and [the cut](../../tools/films/edit/first-tree/index.html) says beside which of them a line appears. When the first steps of the path or the first page change, open the simulator in a private window and do what the film says, from the first click to the last.
 
 ## The picture of a shared link
 

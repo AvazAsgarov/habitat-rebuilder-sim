@@ -27,7 +27,7 @@ export interface Shot {
 const sum = (shots: readonly Shot[]): number =>
   Number(shots.reduce((all, { seconds }) => all + seconds, 0).toFixed(3));
 
-/** The second in which a take begins in the film. */
+/** The second in which a take first begins in the film. */
 export function beginOf(shots: readonly Shot[], take: string): number {
   const i = shots.findIndex((shot) => shot.take === take);
   if (i < 0) throw new Error(`No shot shows ${take}`);
@@ -42,13 +42,16 @@ export function pageOf(title: string, shots: readonly Shot[]): string {
   const total = sum(shots);
   const clips: string[] = [];
   const moves: string[] = [];
-  for (const { take, skip = 0, seconds, words = [], ending } of shots) {
-    const begin = beginOf(shots, take);
+  for (const [i, { take, skip = 0, seconds, words = [], ending }] of shots.entries()) {
+    const begin = sum(shots.slice(0, i));
+    // A film may leave out the middle of a take and come back to it.
+    const isAgain = shots.findIndex((shot) => shot.take === take) < i;
+    const name = isAgain ? `${take}-${i}` : take;
     clips.push(
-      `<video ${clip(`${take}-take`, 'take', begin, seconds, 0)} data-media-start="${skip}" src="assets/takes/${take}.mp4" muted playsinline></video>`,
+      `<video ${clip(`${name}-take`, 'take', begin, seconds, 0)} data-media-start="${skip}" src="assets/takes/${take}.mp4" muted playsinline></video>`,
     );
-    words.forEach(({ text, from, to, place = 'low' }, i) => {
-      const id = `${take}-words-${i}`;
+    words.forEach(({ text, from, to, place = 'low' }, line) => {
+      const id = `${name}-words-${line}`;
       if (begin + to > total) throw new Error(`"${text}" stays longer than the film`);
       clips.push(
         `<div ${clip(id, `title title-${place}`, begin + from, to - from, 1)}><div id="${id}-strip">${tape(text)}</div></div>`,
@@ -58,8 +61,8 @@ export function pageOf(title: string, shots: readonly Shot[]): string {
     if (!ending) continue;
     const { from: after, ...texts } = ending;
     const from = begin + after;
-    const lines = Object.entries(texts).map(([line, text], i) => {
-      moves.push(`lay(tl, '#ending-${line}', ${from + 0.25 * i});`);
+    const lines = Object.entries(texts).map(([line, text], place) => {
+      moves.push(`lay(tl, '#ending-${line}', ${from + 0.25 * place});`);
       return `<div id="ending-${line}" class="${line}">${tape(text)}</div>`;
     });
     clips.push(`<div ${clip('ending', 'closing', from, total - from, 1)}>${lines.join('')}</div>`);

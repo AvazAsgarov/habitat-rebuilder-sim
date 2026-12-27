@@ -81,15 +81,20 @@
       });
       const [block, load1, floor, free1, block2, load2, middle, free2, cone, load3, finish, tree] =
         times;
+      /** When the first two steps of the path are done. The simulator says so, too. */
+      const [step1, step2] = ['step:bumper', 'step:first-block'].map(
+        (what) => MATCH + NOTES.find((note) => note.what === what).at,
+      );
       // The line of the simulator says what to do. These say how, and only where it does not.
       const LINES = [
         [0.15, MENU, 'A tree: two blocks and a cone'],
         [MENU + 0.15, MATCH, 'Press the yellow button'],
-        [MATCH + 0.2, MATCH + 2.6, 'W, A, S, D drive'],
-        [MATCH + 2.7, block - 2.4, 'Shift drives slowly'],
+        [MATCH + 0.2, MATCH + 2.5, 'Step 1: a block over the bumper'],
+        [MATCH + 2.6, block - 2.4, 'W, A, S, D drive, Shift slowly'],
         [block - 2.3, block + 0.4, 'Put the ring on the block', 'ring'],
-        [floor - 2.4, floor + 0.4, 'Put the ring in the container', 'ring'],
-        [free1 + 1.1, block2 - 2.4, 'Back for a second block, any colour'],
+        [step1 + 0.3, floor - 2.1, 'Step 2: into a blue container'],
+        [floor - 2, floor + 0.4, 'Put the ring in the container', 'ring'],
+        [step2 + 0.3, block2 - 2.4, 'Step 3: a second block and a cone'],
         [block2 - 2.3, load2 + 0.6, 'Again 1, Space, 3'],
         [load2 + 0.8, middle - 2, 'To the same container'],
         [middle - 1.9, free2 + 0.6, 'On the first block: 5, Space, 3'],

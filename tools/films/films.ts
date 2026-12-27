@@ -60,7 +60,7 @@ export function pageFor(film: string): string {
 export function takesOf(film: string): string[] {
   if (!CUTS.includes(film)) return [film];
   const page = pageFor(film);
-  return [...page.matchAll(/assets\/takes\/([\w-]+)\.mp4/g)].map(([, take]) => take!);
+  return [...new Set([...page.matchAll(/assets\/takes\/([\w-]+)\.mp4/g)].map(([, take]) => take!))];
 }
 
 /** Begin and length of the loop, and the second of the still picture, in seconds of the film. */

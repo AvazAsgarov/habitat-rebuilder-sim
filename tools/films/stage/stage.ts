@@ -270,7 +270,7 @@ const matchTime = (): number =>
   last.status.phase === 'countdown' ? -last.status.countdown : play.look().time;
 
 /**
- * Every key and every tree, with its second of the film: the words of a tutorial follow them. And in
+ * Every key, every tree and every step of the path, with its second of the film: the words of a tutorial follow them. And in
  * every picture the place of the aim ring, from 0 to 1 across and down, so that a cut can point at it.
  */
 interface Note {
@@ -309,7 +309,8 @@ function step(isSeen = true): void {
   if (result && !take.display) actions.coverResult({ left: 0, bottom: 0 });
   if (!take.display) return;
   ui.updateMatch(last.status, false);
-  beginner?.see(last.status, ui);
+  for (const id of beginner?.see(last.status, ui) ?? [])
+    notes.push({ at: shot / FPS, what: `step:${id}` });
   if (drill && race) ui.showGap(race.update(drill, last.scene.robots[0]!));
   if (last.events.length > 0) ui.addEvents(last.events);
   if (last.moments.length > 0) ui.addMoments(last.moments);

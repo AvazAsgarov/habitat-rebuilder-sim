@@ -168,7 +168,7 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
   referee: {
     game: JUDGED,
     from: { rule: 'P-CROSS', team: 'red', plus: -0.9 },
-    seconds: 5,
+    seconds: 5.6,
     exposures: 12,
     judge: [
       [1, (room) => room.whistle()],

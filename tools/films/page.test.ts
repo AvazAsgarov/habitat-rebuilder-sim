@@ -25,6 +25,19 @@ describe('a film out of shots', () => {
     start.forEach((from, i) => expect(from + long[i]!).toBeLessThanOrEqual(5.3 + 1e-9));
   });
 
+  test('a film may leave out the middle of a take', () => {
+    const twice = [
+      { take: 'one', seconds: 2 },
+      { take: 'one', skip: 3, seconds: 1.5 },
+    ];
+    const page = pageOf('Test', twice);
+    expect(numbers(page, 'data-media-start')).toEqual([0, 3]);
+    expect(numbers(page, 'data-start').slice(1)).toEqual([0, 2]);
+    // The page finds each piece by its name.
+    const names = [...page.matchAll(/ id="([^"]+)"/g)].map(([, name]) => name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   test('words that stay longer than the film are a mistake', () => {
     const late = [{ take: 'one', seconds: 2, words: [{ text: 'Late', from: 1, to: 2.1 }] }];
     expect(() => pageOf('Test', late)).toThrow('"Late" stays longer than the film');

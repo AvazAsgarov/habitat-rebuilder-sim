@@ -119,10 +119,15 @@ body {
   left: auto;
 }
 
-/* In a tutorial the keys lie below and the points above, so the steps go between them. */
+/*
+ * In a tutorial the keys lie below, the points above and the robot mostly on the left. So the steps
+ * go to the right, below the points and the word that a step is done.
+ */
 .title-top {
-  top: 164px;
+  top: 205px;
+  right: 104px;
   bottom: auto;
+  left: auto;
 }
 
 .title-top .tape,
