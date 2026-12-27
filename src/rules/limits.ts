@@ -64,7 +64,11 @@ export const LATELY = 1;
  * speed our robots need 0.47 s to stop.
  */
 export const ROLLS_ON = 0.5;
-/** The most that the drive of our robots can do, measured and rounded up: m/s and radians per second. */
+/**
+ * A little more than the drive of our robots reaches on the mat, in m/s and radians per second. Down from
+ * the bumper they are faster for a moment, up to 1.67 m/s. That blames nobody: orders only have to
+ * explain half of the way. tests/speeds.test.ts drives them down and asks the referee.
+ */
 export const FULL_SPEED = 1.5;
 export const FULL_TURN = 6.5;
 /** A crossing is over when the robot has left and is this far back from its deepest point. */
