@@ -1,5 +1,6 @@
 /** A match alone with the real physics, from the first press to the saved result, and what can go wrong before. */
 import type { Page } from '@playwright/test';
+import { holdView, VIEW } from './hold-view';
 import {
   clock,
   display,
@@ -131,19 +132,7 @@ test('in a small window every button of pause and result can be reached', async 
   await expect(startButton(page)).toBeVisible();
 });
 
-/** The file with the 3D view. Its name comes from the folder. */
-const VIEW = '**/assets/render-*.js';
 const PHYSICS = '**/assets/jolt-physics*.wasm';
-/** Keeps it away from the page until the answer is called. */
-async function holdView(page: Page): Promise<() => void> {
-  let bring = (): void => {};
-  const wanted = new Promise<void>((go) => (bring = go));
-  await page.route(VIEW, async (route) => {
-    await wanted;
-    await route.continue();
-  });
-  return bring;
-}
 
 test('the menu works before the field is there, and an early start waits for it', async ({
   page,

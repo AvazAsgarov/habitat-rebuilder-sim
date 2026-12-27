@@ -4,7 +4,7 @@ import type { Settings } from '../../progress/types';
 import type { RobotMeasurement } from '../../robots/measured';
 import { CONTAINERS_PER_TEAM, type Team } from '../../spec/field';
 import { RULES, TREES_PER_CONTAINER, type PenaltyId } from '../../spec/rules';
-import type { Bill } from './bill';
+import { lossOf, type Bill } from './bill';
 import { formatCount } from './format';
 import { PACE_NAMES } from './names';
 import type { Reason } from './work';
@@ -61,10 +61,13 @@ export function adviceFor(match: OwnMatch): Advice {
   const more = (defeat?.reason && fasterWork(defeat.reason, match)) ?? morePoints(match);
   if (costliest) {
     const { rule, sum, tip } = costliest;
-    // Without this one penalty the match would not have been lost.
-    const hasDecided = defeat !== undefined && -sum >= defeat.margin;
-    if (!more || hasDecided || -sum >= treeValue) {
-      return { title: ORDERS[rule.id as PenaltyId], text: `This cost you ${-sum}. ${tip}` };
+    // Many small mistakes cost as much as a big one.
+    const loss = -lossOf(bill);
+    // Without them the match would not have been lost.
+    const haveDecided = defeat !== undefined && loss >= defeat.margin;
+    if (!more || haveDecided || loss >= treeValue) {
+      const share = -sum < loss ? ` of the ${loss} that you lost` : '';
+      return { title: ORDERS[rule.id as PenaltyId], text: `This cost you ${-sum}${share}. ${tip}` };
     }
   }
   if (more) return more;
