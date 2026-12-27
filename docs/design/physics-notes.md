@@ -436,7 +436,9 @@ The slowest picture took 17.0 ms. At balanced quality a match against the bot ne
 | Steps at the wall | 6.80 | 6.70 | 5.93 | 5.80 | 7.83 | 6.78 | 8.07 |
 | People on the steps | 6.79 | 6.73 | 5.89 | 5.78 | 7.91 | 6.88 | 8.14 |
 
-Single numbers differ by up to 0.1 ms from one try to the next. `src/render/world/venue/parts.ts` has for each part the most that it cost from any camera. Later the scoreboard moved to the barrier, and children came to sit in front of it. Then the full hall cost up to 0.8 ms from the cameras of a match and up to 1.3 ms with all of it in view. That day an empty hall took longer, too, 9.2 to 9.4 ms from the place of a driver, and we do not know why.
+Single numbers differ by up to 0.1 ms from one try to the next. `src/render/world/venue/parts.ts` has for each part the most that it cost from any camera. Later the scoreboard moved to the barrier, and children came to sit in front of it. Then the full hall cost up to 0.8 ms from the cameras of a match and up to 1.3 ms with all of it in view. That day an empty hall took longer, too, 9.2 to 9.4 ms from the place of a driver. Our changes are not the reason: we let versions 0.6.0, 0.7.0 and 0.8 draw the same two seconds of a match in turn. With standing robots the newer two differed from 0.6.0 by 0.3 ms at most. With moving ones, in 600 pictures each, they needed 0.2 to 0.5 ms less.
+
+**One number alone says little.** Version 0.6.0 needed 7.3 to 9.9 ms for the same picture within one minute. Processor and graphics share one chip and one memory. With six more threads at work a picture took 0.3 to 2.0 ms longer in 9 of 10 tries, and as long as before in one. We did not see 6.4 ms again that day, and other programs were running all the time. So compare two versions only in turn, within the same minute.
 
 A full hall needs about 6 MB of memory more, and it is built once for all matches. The menu builds it last, in blocks of 0.05 s at most, so it answers a click as fast as without a hall.
 
