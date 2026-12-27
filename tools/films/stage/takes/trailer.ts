@@ -101,15 +101,17 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
       return move(from, to, 0, 2.4)(t);
     },
   },
-  /** Its last picture is what a chat shows for a link: a tree, what it is worth, and the hall. */
+  /** Its last picture is what a chat shows for a link: a tree, and what it is worth. */
   share: {
     game: LOST,
-    from: { rule: 'S-TREE', plus: -0.2 },
+    // The tube has left the tree, and its leaves are still there.
+    from: { rule: 'S-TREE', plus: 0.15 },
     seconds: 0.7,
     exposures: 24,
-    // So low and wide that the people behind the field have heads.
+    // Many see it as wide as two fingers, so the robot is large. On this side of it the hall is deep:
+    // the people are small and have heads, and the scoreboard shows the points.
     camera: (_t, _seen, mark) =>
-      by(mark, [0.84, 0.36, 0.78], [0.02, 0.39, 0.04], { fov: 54, focus: mark.tool, lens: 0.003 }),
+      by(mark, [-0.68, 0.42, 0.64], [0.01, 0.31, 0.23], { fov: 49, focus: mark.tool, lens: 0.006 }),
   },
   /** In a hurry into the other robot. The film slows down until nearly nothing moves, and the card stays. */
   penalty: {
