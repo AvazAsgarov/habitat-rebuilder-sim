@@ -1,3 +1,4 @@
+/** All that the page control (`src/app`) and the menus say to each other. */
 import type { ReplaySpeed } from '../control';
 import type { BuildingPlan } from '../control/bot';
 import type { Clip, Span } from '../modes/clips';

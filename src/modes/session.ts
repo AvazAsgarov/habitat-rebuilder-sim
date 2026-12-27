@@ -1,3 +1,4 @@
+/** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
 import type { Pace, PlayerInput } from '../control/types';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
 import { isKeepingFree, isTouchFree } from '../rules';
@@ -61,7 +62,6 @@ interface SessionMemory {
   readonly rest: number;
 }
 
-/** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
 export class Session {
   /** Every picture so far, with what the display showed at that moment. */
   readonly recording: Recorder<SessionStatus>;

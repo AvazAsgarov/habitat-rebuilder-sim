@@ -1,3 +1,4 @@
+/** What a mode is, what a match is started with, what it tells while it runs, and its result. */
 import type { WayOff } from '../control';
 import type { BotOptions, BotSkill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
