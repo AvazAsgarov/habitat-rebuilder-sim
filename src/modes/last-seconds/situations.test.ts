@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { EXPERT } from '../../control/autopilot';
 import { PACES } from '../../progress';
 import { ROBOTS } from '../../robots';
@@ -32,6 +32,14 @@ test.each(cases)('$id says in one short sentence why its first choice is the bes
 
 describe.each(cases)('$id, as it was measured', ({ situation }) => {
   const [best, ...others] = situation.choices;
+
+  // Without its numbers every choice is worth nothing, and the tests below would only say that.
+  beforeAll(() => {
+    const isMeasured = situation.choices.every(({ id }) => measured[courseOf(situation.id, id)]);
+    if (isMeasured) return;
+    const command = `npm run measure -- --only last-seconds/${situation.id}`;
+    throw new Error(`"${situation.title}" is not measured yet: ${command}`);
+  });
 
   test.each(driven)('the best choice wins with $robotId at $pace speed', (how) => {
     // For a careful student.
