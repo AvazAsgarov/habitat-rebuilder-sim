@@ -130,7 +130,7 @@ Motors and servos do nothing by themselves. Much of what makes our robots easy t
 - **It turns square to the bumper** before it climbs.
 - **It catches itself before it falls over.**
 
-Try it without: with Hard help you find every height yourself, and at Full speed nothing turns the robot square. That is closer to a robot whose program has just begun. [How our program does it](../design/physics-notes.md#how-the-robot-follows-the-keys).
+Try it without: with Hard help you find every height yourself, and at Full speed nothing turns the robot square. That is closer to a robot whose program has just begun. [How our program does it](../design/physics-notes.md#how-the-robot-follows-the-keys). The page of each robot in the menu has the same list. It also names what the simulator leaves out: a guard below the chains, a program that saves the fuse, and a battery that gets weak. A real robot is also [a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do).
 
 ## Class Bot Plus
 

@@ -6,6 +6,9 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **Better**
 
+- A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
+- A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.
+- The page of each robot also says what a real robot needs and the simulator leaves out: a guard below the chains, a program that saves the fuse, and a full battery.
 - The page of the project on GitHub loads less than 20 MB. It shows six loops, and still pictures where a loop said no more than they do.
 
 **For contributors**
@@ -16,6 +19,9 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - GitHub measures robots, drills, matches to judge and the tournament with one workflow, `measure-parts.yml`. The matches of the robots are new there: push a branch `measure-robots/<anything>`. No workflow for them names a robot or a drill any more, so none can be forgotten.
 - `src/sim/frame.ts` says how the numbers of a picture lie. `src/robots/claw.ts` holds what two claws have in common. Each hint for a stuck robot has a file in `src/control/hints`.
 - Gravity, the edges of the nursery and the teeth of the gears are written down once, in `src/spec`.
+- You can play a new drill or a new robot before anybody has measured it. Before, the game stopped with an error, and so did the measuring itself. The place of the stars says "not measured yet".
+- A new robot passes the tests as soon as it is measured. Some of them had lists with our three robots. A new test says when an arm is too short to reach into a container.
+- [The notes for contributors](../AGENTS.md#adding-things) say step by step how to add a drill and a robot and how the numbers come back from GitHub. We followed them once, from a fresh copy of the project to a measured drill and a measured robot.
 
 ## 0.8.0 Tournament day, not released yet
 
@@ -24,7 +30,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 **New**
 
 - Tournament: five matches against five other teams, and one table. The teams get stronger, and each has a robot and a way to play of its own. What they score against each other comes from matches that our bots really played. One person can play it, or a crew of two on one robot.
-- Between two matches you see the table, the robot of the next opponent and what cost you most points so far. Before the last match you read who is within reach, above and below you. In the end you see how steady you were, and a button leads to the mode that trains your most expensive mistake.
+- Between two matches you see the table, the robot of the next opponent and one thing to do better. Before the last match you also read who is within reach, above and below you. In the end you see how steady you were, and a button leads to the mode that helps you most.
 - You can stop after any match and go on another day. A match that you leave begins again with other pieces, and the table says so.
 - The learning path ends with a tournament, as its fourteenth step.
 - Sound. Motors sing as fast as they turn and get louder when they work hard. You hear the claw, the bumper under your wheels, foam that falls, a wall and another robot, each as loud as it was hard. A servo that holds a piece hums.
@@ -38,6 +44,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 
 - Every scene in a replay and after a judged match says in a word whose it is. Before, only its colour did.
 - With little room, a match for two robots says in words below the scores how many trees and penalties both have. Before, that was left out.
+- When one match does many steps of the path at once, the buttons of the result stay in view.
 - Two players in a small window see the row that their keys change, and a window that is too narrow says what helps.
 - With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which.
 - While you judge a match, the Tab key stays on the page.
@@ -46,8 +53,15 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - On a slow computer a match keeps up better with its clock. When it still runs in slow motion, the display says so. The clock slows down too, so you lose no time.
 - After you leave the strategy lab, its memory is free again.
 - When a chain is off, the display says which way the robot turns and which way to steer.
+- The referee sees when a robot pushes the other one through several pieces in a row. A robot that drives back by 5 cm and pushes again pays again, also within a second.
+- The bot no longer drives into a robot that stands still. It let go of the key too late, because a robot that is still getting faster rolls much farther. When two Champions play each other, a penalty for a hit is rare now: 2 in 54 matches, before 7.
+- When the robot of the bot is stuck or has finished, the display says so. Before, it stood still without a word, as if the game had stopped.
 - When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
 - Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
+- Be the referee: `C` follows one robot from near by. Before, it only moved the field aside.
+- Be the referee: at the end you look into the containers from far above. So a gap between two trees or beside a wall is one in the picture, too.
+- Be the referee: a mistake that lasted less than a second is "Hard to say". When two robots drive into each other and you call one of them, you have missed nothing.
+- In a replay a piece that lies in the light no longer has dark streaks.
 - The place where a limit matters now says it: what the last 30 seconds expect from you, how a real match is harder to judge, that no team has the small picture of the claw, and in Safari how long your results stay.
 
 **For contributors**

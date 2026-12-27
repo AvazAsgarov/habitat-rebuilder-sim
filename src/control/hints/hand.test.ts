@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { scene, type Scene } from '../../rules/testing/scene';
-import { HandWatch } from './hand';
+import { HandWatch, type HandKey } from './hand';
 
 const DT = 1 / 120;
 
@@ -10,10 +10,15 @@ const atFoot = (touches = true, back = 0): Scene => {
   return touches ? look.touch('robot:blue:mechanism', 'bumper') : look;
 };
 
-function after(watch: HandWatch, seconds: number, look = atFoot(), drives = true): boolean {
+function after(
+  watch: HandWatch,
+  seconds: number,
+  look = atFoot(),
+  key: HandKey | null = 'drive',
+): boolean {
   const state = look.state();
   for (let i = 0; i < Math.round(seconds / DT); i++) {
-    watch.update(state, state.robots[0]!, drives, DT);
+    watch.update(state, state.robots[0]!, key, DT);
   }
   return watch.needsHelp;
 }
@@ -22,7 +27,7 @@ test('a robot whose hand meets the bumper first gets the hint after two seconds 
   const watch = new HandWatch();
   expect(after(watch, 1.9)).toBe(false);
   expect(after(watch, 0.2)).toBe(true);
-  expect(after(new HandWatch(), 4, atFoot(), false)).toBe(false);
+  expect(after(new HandWatch(), 4, atFoot(), null)).toBe(false);
 });
 
 test('it gets the hint too when the hand bounces', () => {
@@ -32,6 +37,18 @@ test('it gets the hint too when the hand bounces', () => {
     after(watch, 0.4, atFoot(false, 2));
   }
   expect(watch.needsHelp).toBe(true);
+});
+
+test('it gets the hint when the hand stops it from turning, and not while it turns', () => {
+  const over = (heading: number) =>
+    scene().robot('blue', 40, 84, { heading }).touch('robot:blue:mechanism', 'bumper');
+  const watch = new HandWatch();
+  expect(after(watch, 1.9, over(164), 'turn')).toBe(false);
+  expect(after(watch, 0.2, over(164), 'turn')).toBe(true);
+  // It turns again, so nothing is wrong any more.
+  expect(after(watch, DT, over(140), 'turn')).toBe(false);
+  // A hand that drags makes it slow: 12 degrees in half a second.
+  for (let i = 0; i < 12; i++) expect(after(watch, 0.5, over(140 - 12 * i), 'turn')).toBe(false);
 });
 
 test('it hears nothing with the hand up, or while it gets on', () => {

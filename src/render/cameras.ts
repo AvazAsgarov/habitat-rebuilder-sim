@@ -129,14 +129,24 @@ const slimness = (aspect: number): number => clamp((1.4 - aspect) / 0.5, 0, 1.6)
 /** The side on which the cameras near a robot stand: towards the middle of the field, not the wall. */
 const inwardsOf = (team: Team): 1 | -1 => (team === 'blue' ? 1 : -1);
 
-/** The driver's own eyes: outside the wall, behind the Starting Plot. */
+/**
+ * The driver's own eyes: outside the wall, behind the Starting Plot. They follow slowly, so that the
+ * picture stays calm. A robot that races towards them would sink behind the keys. So they begin to
+ * look down earlier: to where it will be when they get there.
+ */
 class DriverRig implements Rig {
+  private readonly coming = new Follow(0.45);
+  private before = NaN;
   private readonly yaw = new Follow(0.6);
-  private readonly pitch = new Follow(0.7);
-  private readonly fov = new Follow(0.7);
+  private readonly pitch = new Follow(EYES_LAG, NaN, EYES_FASTEST.pitch);
+  private readonly fov = new Follow(EYES_LAG, NaN, EYES_FASTEST.fov);
 
   update({ team, robot, tool, aspect, covered }: Subject, dt: number): CameraPose {
     const eye = driverEye(team);
+    const speed = dt > 0 && !Number.isNaN(this.before) ? (robot[2] - this.before) / dt : 0;
+    this.before = robot[2];
+    const coming = this.coming.update(clamp(speed, 0, FASTEST), dt);
+    const nearest = Math.min(robot[2] + ROBOT_REACH + coming * LOOK_AHEAD, WALL);
     // Everything that should stay in the picture: the robot, its claw and the team's containers.
     const spots = CONTAINER_SPOTS.filter((spot) => spot.team === team);
     const first = spots[0]!.position;
@@ -155,6 +165,7 @@ class DriverRig implements Rig {
       up: y - eye[1],
     });
     const ways = points.map(wayTo);
+    const soon = [-ROBOT_REACH, ROBOT_REACH].map((side) => wayTo([robot[0] + side, 0, nearest]));
     // The trees of both teams only need room below the score, not at the sides.
     const trees = CONTAINER_SPOTS.map(({ position: [x, , z] }) => wayTo([x, TREE_TOP, z]));
     // In half a window there is no room to give away at the sides.
@@ -162,7 +173,11 @@ class DriverRig implements Rig {
     const edge = mix(degrees(6.5), degrees(1.5), Math.min(1, slim));
     const most = degrees(67 + 14 * slim);
     const inwards = Math.atan2(-eye[0], eye[2]);
-    let [aim, tilt, view] = [ways[0]!.yaw, degrees(-20), degrees(40)];
+    let [aim, tilt, view, wide] = [ways[0]!.yaw, degrees(-20), degrees(40), 0];
+    const fit = (seen: typeof ways) => {
+      const pitches = seen.map(({ yaw, far, up }) => Math.atan2(up, far * Math.cos(yaw - aim)));
+      return fitBetween(Math.min(...pitches), Math.max(...pitches), wide, most, covered);
+    };
     // How high something appears depends on how far it is to the side, and the other way round.
     for (let i = 0; i < 6; i++) {
       const across = ways.map(({ yaw, far, up }) => {
@@ -178,12 +193,10 @@ class DriverRig implements Rig {
       // Without room for both, the robot comes first and the containers go out of the picture.
       const missing = Math.max(0, half - Math.atan(Math.tan(most / 2) * aspect));
       aim += 1.2 * missing * Math.sign(ways[0]!.yaw - middle);
-      const pitches = [...ways, ...trees].map(({ yaw, far, up }) =>
-        Math.atan2(up, far * Math.cos(yaw - aim)),
-      );
-      const wide = clamp(2 * Math.atan(Math.tan(half) / aspect), degrees(25), most);
-      [tilt, view] = fitBetween(Math.min(...pitches), Math.max(...pitches), wide, most, covered);
+      wide = clamp(2 * Math.atan(Math.tan(half) / aspect), degrees(25), most);
+      [tilt, view] = fit([...ways, ...trees]);
     }
+    [tilt, view] = fit([...ways, ...soon, ...trees]);
     const fov = this.fov.update(view, dt);
     const yaw = this.yaw.update(aim, dt);
     const pitch = this.pitch.update(tilt, dt);
@@ -203,6 +216,14 @@ export const EYE_HEIGHT = 1.5;
 const TREE_TOP = 0.2;
 /** From the middle of a robot to its edge on the driver's side. */
 const ROBOT_REACH = 0.21;
+/** So many seconds the eyes of the driver need to follow up and down. */
+const EYES_LAG = 0.7;
+/** So many seconds ahead they look. They begin slowly, so it is a little more than they need. */
+const LOOK_AHEAD = 1;
+/** And so fast they turn up and down, and look nearer or wider: faster than this is no calm picture. */
+const EYES_FASTEST = { pitch: degrees(9), fov: degrees(27) } as const;
+/** No robot drives faster, in m/s. A rescue moves it at once, and that is no speed. */
+const FASTEST = 1.7;
 export const driverEye = (team: Team): Point => [
   START_POSES[team].x,
   EYE_HEIGHT - MAT_THICKNESS,

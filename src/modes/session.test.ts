@@ -181,6 +181,10 @@ test('the player hears that the hand is too low for the bumper, and nothing else
   keys(['forward']);
   expect(run(1.9).status.robot.isHandAtBumper).toBe(false);
   expect(run(3).status.robot).toMatchObject({ isHandAtBumper: true, wayFree: null });
+  // A turn key alone gets it nowhere, too.
+  const turning = await start({ modeId: 'free-practice' }, atFoot);
+  turning.keys(['left']);
+  expect(turning.run(2.1).status.robot.isHandAtBumper).toBe(true);
 });
 
 test('the player hears that the hand is still in the container, but only when backing off', async () => {
@@ -537,6 +541,28 @@ describe('a match against a bot', () => {
     const result = run(0.1).result!;
     expect(result.log).toEqual([]);
     expect(rulesOf(result.opponent!.log)).toEqual(['P-TOUCH']);
+  });
+
+  test('the display hears why the bot stands still, as long as it does', async () => {
+    const { makeBot } = scripted((time) =>
+      time < 1 ? {} : { standstill: time < 2 ? 'waits for rescue' : time < 3 ? 'finished' : null },
+    );
+    const { run } = await start(AGAINST, bothHome, makeBot);
+    const hears = (seconds: number) => run(seconds).status.rivalStandstill;
+    expect(hears(3.5)).toBeUndefined();
+    expect(hears(1)).toBe('waits for rescue');
+    expect(hears(1)).toBe('finished');
+    expect(hears(1)).toBeUndefined();
+  });
+
+  test.each([
+    ['a match to judge', { modeId: 'judging', careless: { blue: [], red: [] } }],
+    ['the strategy lab', { pilot: { skill: 'regular' } }],
+    ['a drill', { modeId: 'nursery-rush' }],
+  ] as const)('nobody hears it in %s', async (_name, change) => {
+    const { makeBot } = scripted(() => ({ standstill: 'stuck' }));
+    const { run } = await start({ ...AGAINST, ...change }, bothHome, makeBot);
+    expect(run(5).status.rivalStandstill).toBeUndefined();
   });
 
   test('the result has both teams', async () => {

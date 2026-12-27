@@ -10,6 +10,7 @@ import { makeUp } from './made-up';
 import {
   chooseMode,
   display,
+  expectAboveButtons,
   FIRST_PICTURE,
   hintLine,
   leaveMatch,
@@ -27,7 +28,7 @@ const FIRST = 'Get over the bumper';
 const SECOND = 'Place a block';
 const DRILL = 'Two trees in one container';
 const WIDEST = 'Three trees in one match';
-const drills = ['precision', 'ramp-run', 'nursery-rush'];
+const drills = SKILLS.find(({ id }) => id === 'two-stars')!.modeIds;
 const decided = bestRun('last-seconds', 100, { situation: 'missing-cone', date: '2027-01-09' });
 const offer = (page: Page) => page.locator('.next .main-button');
 const link = (page: Page) => page.getByRole('button', { name: /^Path/ });
@@ -89,7 +90,11 @@ test('whoever has done everything gets the oldest record to beat', async ({ page
   await visitWith(page, {
     results: [against('champion', 620, 570), result(560, { trees: 4 })],
     'best-runs': [
-      ...drills.map((id, i) => bestRun(id, 9.7 + i, { date: `2027-01-0${8 - i}` })),
+      ...drills.map((id) =>
+        id === 'nursery-rush'
+          ? bestRun(id, 11.7, { date: '2027-01-06' })
+          : bestRun(id, 9.7, { date: '2027-01-08' }),
+      ),
       decided,
     ],
     steps: ['tournament'],
@@ -214,6 +219,34 @@ test('a finished step leads on to the next one, once', async ({ page }) => {
   await end.getByRole('button', { name: 'Home' }).click();
   await expect(link(page)).toHaveAccessibleName(`Path, 4 of ${ALL} skills`);
 });
+
+for (const [width, height, textSize] of [
+  // The window of a browser on a notebook with 1366 x 768, with many bars and with few.
+  [1366, 641, 'normal'],
+  [1366, 700, 'normal'],
+  [1366, 641, 'largest'],
+  [640, 360, 'normal'],
+  [640, 360, 'largest'],
+] as const) {
+  test(`at ${width} x ${height} with ${textSize} text three steps and a new best push no button away`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const say = await makeUp(page);
+    await visitWith(page, {
+      settings: { quality: 'fast', textSize },
+      steps: ['bumper', 'first-block'],
+      results: [result(10)],
+    });
+    await offer(page).click();
+    await matchBegins(page);
+    await say({ result: matchResult(side('blue', trees(3))) });
+    await expect(resultPage(page)).toContainText('New best!');
+    const steps = resultPage(page).locator('.step-done');
+    await expect(steps).toContainText(`Steps 3, 5 and 10 of ${ALL} done`);
+    await expectAboveButtons(page, steps);
+  });
+}
 
 test('with the keyboard alone: look along the path and start any skill', async ({ page }) => {
   await page.goto('/');

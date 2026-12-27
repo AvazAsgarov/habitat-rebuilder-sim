@@ -46,8 +46,10 @@ const HEAD_START = 6;
 const LONGEST_START = 24;
 const NOTHING: Truth = { type: 'truth', log: [], free: [], known: 0, end: null };
 
-const SIDES = TEAMS.map((team) => ({ team, part: 'side' }) as const);
-const LOOKS: readonly Overview[] = ['field', ...SIDES];
+const LOOKS: readonly Overview[] = [
+  'field',
+  ...TEAMS.map((team) => ({ team, part: 'robot' }) as const),
+];
 
 export class JudgeRoom implements JudgeActions {
   private stage: JudgeStage | null = null;

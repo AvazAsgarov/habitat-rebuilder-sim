@@ -8,7 +8,6 @@ import {
   type Lesson,
   type TableRow,
 } from '../../modes/tournament';
-import type { Advice } from './advice';
 import { RIVALS } from '../../modes/tournament/rivals';
 import { BOOK, OWN, playAll, playNext } from '../../modes/tournament/testing';
 import { RULES, type PenaltyId } from '../../spec/rules';
@@ -74,25 +73,22 @@ test('says why most matches won can still mean a low place, and only then', () =
 });
 
 test('before the last match it says who is within reach', () => {
-  const after = (...points: number[]): Advice => stakes(tableOf(playAll(day, points)));
+  const after = (...points: number[]): string => stakes(tableOf(playAll(day, points)));
   // The teams of this book stay the same, whatever the player has.
   const teams = tableOf(playAll(day, [0, 0, 0, 0])).filter(({ rival }) => rival);
   const [first, next] = teams as [TableRow, TableRow];
   const worst = teams.at(-1)!;
-  expect(after(worst.sum - 30, 0, 0, 0)).toEqual({
-    title: 'You are 6th now',
-    text: `${worst.rival!.name} is 30 points ahead.`,
-  });
-  expect(after(9999, 9999, 9999, 9999)).toEqual({
-    title: 'You are 1st now',
-    text: `${first.rival!.name} is ${4 * 9999 - first.sum} points behind.`,
-  });
-  const between = after(first.sum - 10, 0, 0, 0);
-  expect(between).toEqual({
-    title: 'You are 2nd now',
-    text: `${first.rival!.name} is 10 points ahead. ${next.rival!.name} is ${first.sum - 10 - next.sum} points behind.`,
-  });
-  expect(after(first.sum, 0, 0, 0).title).toBe('You share the 1st place');
+  expect(after(worst.sum - 30, 0, 0, 0)).toBe(`${worst.rival!.name} is 30 points ahead.`);
+  expect(after(9999, 9999, 9999, 9999)).toBe(
+    `${first.rival!.name} is ${4 * 9999 - first.sum} points behind.`,
+  );
+  expect(after(first.sum - 10, 0, 0, 0)).toBe(
+    `${first.rival!.name} is 10 points ahead. ${next.rival!.name} is ${first.sum - 10 - next.sum} points behind.`,
+  );
+  // Whoever shares the place is neither ahead nor behind.
+  expect(after(first.sum, 0, 0, 0)).toBe(
+    `${next.rival!.name} is ${first.sum - next.sum} points behind.`,
+  );
 });
 
 test('says how often a match was left', () => {
@@ -102,17 +98,27 @@ test('says how often a match was left', () => {
   expect(leftLine(start(start(start(day))))).toContain('3 times');
 });
 
-test('the advice is about the rule that cost most', () => {
+test('the advice is about the rule that cost most, or about one more tree when that brings more', () => {
   const now = playNext(playNext(day, { points: 0, penalties: { 'P-LOOSE': 2 } }), {
     ...{ points: 0, penalties: { 'P-LOOSE': 1, 'P-WALL': 2 } },
   });
-  expect(dayAdvice(lessonOf(now)!)).toEqual({
+  expect(dayAdvice(lessonOf(now)!, 140)).toEqual({
     title: 'Leave no loose piece behind',
     text: `It cost you 150 points in 2 matches. ${RULES['P-LOOSE'].tip}`,
   });
-  expect(dayAdvice(lesson(140)).title).toBe('No penalty so far');
-  expect(dayAdvice(lesson(140), true).title).toBe('No penalty all day');
-  expect(dayAdvice(lesson(0)).title).toBe('Place one block first');
+  // Lost by 440 points, and only 20 of them were a penalty.
+  const lost = lessonOf(
+    playNext(day, { points: 130, rivalPoints: 570, penalties: { 'P-WALL': 1 } }),
+  )!;
+  const tree = 'Two blocks and a cone on top: 140 points.';
+  expect(dayAdvice(lost, 140)).toEqual({ title: 'Build one more tree', text: tree });
+  expect(dayAdvice(lost, 140, true)).toEqual({ title: 'Next time: one more tree', text: tree });
+  expect(trainingFor(lost, 140, false)).toBe('nursery-rush');
+  expect(dayAdvice(lesson(140), 140, true).text).toBe(`No penalty all day. ${tree}`);
+  expect(dayAdvice(lesson(0), 140).title).toBe('Place one block first');
+  // Without any points a small penalty is still more than the first block.
+  const below = lessonOf(playNext(day, { points: -20, penalties: { 'P-WALL': 1 } }))!;
+  expect(dayAdvice(below, 140).title).toBe('Keep the pieces off the wall');
 });
 
 test('says how steady the matches were', () => {
@@ -127,12 +133,15 @@ test('says how steady the matches were', () => {
 test('there is something to train against every penalty, and a crew trains together', () => {
   const costing = (rule: PenaltyId): Lesson => ({
     ...lesson(10),
-    costliest: { rule, points: -50, matches: 1 },
+    costliest: { rule, points: -140, matches: 1 },
   });
   const rules = Object.keys(RULES).filter((id) => id.startsWith('P-')) as PenaltyId[];
   for (const rule of rules) {
-    expect(getMode(trainingFor(costing(rule), false)).opponent).not.toBe('friend');
-    expect(trainingFor(costing(rule), true)).toBe('free-practice');
+    expect(getMode(trainingFor(costing(rule), 140, false)).opponent).not.toBe('friend');
+    expect(trainingFor(costing(rule), 140, true)).toBe('free-practice');
   }
-  expect(getMode(trainingFor(lesson(140), false)).drill).toBeDefined();
+  for (const rule of ['P-LOOSE', 'P-HELD'] as const) {
+    expect(trainingFor(costing(rule), 140, false)).toBe('last-seconds');
+  }
+  expect(getMode(trainingFor(lesson(140), 140, false)).drill).toBeDefined();
 });

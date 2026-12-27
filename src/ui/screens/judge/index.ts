@@ -26,8 +26,7 @@ export interface JudgeScreen {
 
 const nameOfLook = (look: Overview): string => {
   if (look === 'field') return 'Whole field';
-  const side = SIDE_NAMES[look.team];
-  return look.part === 'side' ? `${side}\u2019s side` : `${side}\u2019s containers`;
+  return `${SIDE_NAMES[look.team]}\u2019s ${look.part}`;
 };
 
 export function createJudge(actions: UiActions): JudgeScreen {

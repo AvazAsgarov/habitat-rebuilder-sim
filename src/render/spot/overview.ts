@@ -1,5 +1,5 @@
 /** Cameras for somebody who watches a match and drives in none: they see a whole part of the field. */
-import type { Vec3 } from '../../shared/math';
+import type { Vec2, Vec3 } from '../../shared/math';
 import { CONTAINER, CONTAINER_SPOTS, FIELD_SIZE, sideOf } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import type { Overview } from '../types';
@@ -11,10 +11,22 @@ const HALF = FIELD_SIZE / 2;
 const TREE_TOP = 0.2;
 /** Air round the outermost things, in metres. */
 const AIR = 0.05;
+/** What is seen round a robot, across and along the field, in metres. */
+const NEAR_ROBOT = [1.25, 0.95] as const;
+/**
+ * Into the containers one looks from far above. Their walls lean outwards by 11 degrees, so from
+ * there no wall hides the floor beside it, and a gap of a few millimetres is one in the picture too.
+ */
+const INTO = { elevation: degrees(83), fov: degrees(20) } as const;
 
 interface View {
   readonly extent: Extent;
   readonly angle: Angle;
+  /**
+   * The middle of the picture goes with the robot, so far from the middle of the field and no
+   * farther, across and along: nobody has to look at the floor of the hall.
+   */
+  readonly walk?: Vec2;
 }
 
 /** Everything between two corners on the mat, up to a height. */
@@ -34,6 +46,12 @@ export function overviewOf(place: Overview): View {
     return { extent: between([-HALF, -HALF], [HALF, HALF], TREE_TOP), angle };
   }
   const { team, part } = place;
+  if (part === 'robot') {
+    const [wide, deep] = NEAR_ROBOT;
+    const extent = between([-wide / 2, -deep / 2], [wide / 2, deep / 2], TREE_TOP);
+    const walk = [HALF - wide / 2, HALF - deep / 2] as const;
+    return { extent, angle: { azimuth: 0, elevation: degrees(50) }, walk };
+  }
   if (part === 'side') {
     const { planting, lane } = sideOf(team);
     const extent = between([planting.minX, planting.minZ], [planting.maxX, lane.maxZ], TREE_TOP);
@@ -47,5 +65,6 @@ export function overviewOf(place: Overview): View {
     [Math.max(...xs) + wide, z + deep],
     TREE_TOP,
   );
-  return { extent, angle: { azimuth: 0, elevation: degrees(60) } };
+  const { elevation, fov } = INTO;
+  return { extent: { ...extent, fov }, angle: { azimuth: 0, elevation } };
 }

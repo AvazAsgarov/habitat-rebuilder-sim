@@ -128,6 +128,8 @@ The engine sometimes gets a push wrong. We count that in clumsy matches: two rob
 
 5 m/s and 40 rad/s are the net. Version 0.5.0 had none.
 
+Both times that the net was needed, a hand met a block at 1.3 to 1.4 m/s. Once it came down on it, and once the block bounced back from the bumper. Three or four parts of the hand touched the block for the first time in the same step. For the parts above it the block counted 0.25 kg, for the ones beside it 2 g. The hand jumped, and the net held it at 5 m/s. Two steps later it had 2.8 and 3.6 m/s, and the frame of the robot did not jump. We tried one repair, and it did not work. [What to try next](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/171).
+
 Why does a robot stand so high? We looked at all nine matches of version 0.6.0 in which one did. Each time the hand of the other robot was under it and lifted one side. In two of them the robot then fell over. The notes of version 0.6.0 said that no robot did. That was a mistake in our counting.
 
 The net and the other changes of version 0.6.0 do most of the work here. We also played the first 200 matches without rule 6, but with the net. They had one jump, as many as with the rule, and no part of a robot reached the net. So these matches do not show that rule 6 helps. One moment does: in the match in which a robot flew off, we went on from one step before with rule 6 and without it. Without it the robot is gone, with it nothing happens.
@@ -135,6 +137,10 @@ The net and the other changes of version 0.6.0 do most of the work here. We also
 **A contact on the wrong side.** In version 0.6.0 a robot still jumped in 4 of these 600 matches. Within one step it moved by 4 to 13 cm and leaned by 19 to 49 degrees, and then it fell back on its wheels. The cause was the same each time. Two robots touched, one of them with the guard of a wheel, and the engine took the wrong direction. It said that the contact was 2 mm deep. But the points of this contact lay on the far sides, about 40 cm deep in the other robot. So the engine pushed the robot out through the far side.
 
 Such a contact contradicts itself, and that gives it away. In a healthy contact between two robots no point lies more than 6 mm deeper than the contact itself. In the wrong ones it is 13 mm or more. So we leave out every contact between two robots with more than 10 mm, for one step. That happened 111 times, in 70 of the 600 matches. No robot jumps in them any more. The other 530 matches went exactly as before.
+
+**Set down on pieces.** In a test we set robots down on stacks of three blocks. The blocks can sink into the mat for a moment, up to 1 cm. In a match that hardly ever happens: a rescue looks for a free place first. We tried it with Class Bot Plus and loose pieces at random places. With ten pieces on one half of its side it found a free place in all 200 tries. With 15 in the lane of the driver it had to stand on some of them in 10 of 200.
+
+**A hand that comes down on a block.** A real robot stays where it is. We put a block at 341 places under the hand of each robot. None of the robots was pushed away. They moved by 2.4 cm at most, at 5 cm per second or slower.
 
 ## Foam gives way
 
@@ -347,7 +353,7 @@ At calm speed nothing broke in 504 tries. At full speed the lifts lose their han
 
 ## Looks odd, but is right
 
-- **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. A real one would do this too. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the display says so.
+- **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. A real one would do this too. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the display says so. With the hand down the robot often cannot turn there, because the hand lies against the bumper. Then the display says to lift the hand first.
 - **Roller Tube walks.** When a turning roller stands on top of a block, it is a driven wheel. It pulls the tube up to 6 cm along until the block is inside. Then the robot stops.
 - **A robot rears up at the wall and backs off,** or it stops pushing although `W` is down. Both are [programs that protect it](#how-the-robot-follows-the-keys). Let go of `W` and drive back.
 - **An arm pushes its robot away.** A hand that is pressed against something keeps trying to reach its position, so the robot can move slowly without a driving key.

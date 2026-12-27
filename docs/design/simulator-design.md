@@ -202,9 +202,11 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 
 **What it does next.** `plan.ts` lists what it could do: take a piece, set down what it holds, or carry a loose piece away. `errands.ts` finds the places on the field for it, and `ways.ts` searches the way. One number compares them all, in seconds: the drive, what may go wrong on the way, and how much less a thing brings than the best one.
 
-**When nothing works.** The longer it has no success, the more trouble it accepts: a way through loose pieces is better than no way. When it cannot turn any more, or has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last one it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points.
+**When nothing works.** The longer it has no success, the more trouble it accepts: a way through loose pieces is better than no way. When it cannot turn any more, or has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last one it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points. When it has not moved for 5 seconds, it tells the match why: a rescue comes, it is stuck, or it has finished. The display says that in one line, but a hint for the player's own robot comes first.
 
 **The end of the match.** A piece in the hand costs 50 points when the time is over. So it takes only what it can also deliver in time. When there is no time left for a second try, a load that it cannot set down goes back into the nursery. With nothing left to do the bot drives back to its start.
+
+**Keeping its distance.** As long as it holds a driving key, the bot asks where the robot would stop if it let go now. When that is less than 4 cm away from the other robot, it lets go. Three things make this way longer: the speed, the power that the motors still have while the robot is getting faster, and in a fast turn the wheels that slip. For a robot that comes here anyway it does not stop far ahead, because that would not help. And whoever is being pushed may push itself free.
 
 **Which rules earn their place.** A rule that nobody can notice makes the bot harder to read. So we took the doubtful rules out, one at a time, and let the Champion bot play against robots that push and ram it: 72 matches each, with the same pieces. With all rules it got -165 points on average.
 
@@ -218,6 +220,8 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 | It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone. In two later trials it was -2 ± 14 and -35 ± 24, and all tests pass without it |
 
 The number behind ± is the standard error. No difference here is twice as large as that, so none of them is proven. These matches ran on commit 04faa3f, with the seeds 301 to 312. The bot and the physics have changed since.
+
+A robot that the other one holds at a wall may push itself free. The bot looks for a way out first. We tried a bot that pushes at once: it got 63 ± 43 points less, in 144 matches with the seeds 365 to 388, half of them pushed and half rammed. So it still looks first.
 
 With a whole tree in its claw, Tree Lifter holds the slow key over the bumper, as the app tells you to. Alone on the field this costs it 60 ± 17 points (24 matches, seeds 401 to 424): it often lacks the seconds for the eighth tree. The bot does it all the same, because it should show what the app teaches.
 
@@ -341,13 +345,13 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 
 Two bots play a match and break rules on purpose. The student stops the match, names the team and the rule, and sees at once whether that was right.
 
-- **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` held down makes it four times as fast, and `C` looks at one side only.
+- **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` held down makes it four times as fast, and `C` follows one robot from near by, so one can count what it holds.
 - **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast. The desk says that the mouse turns and zooms the picture: from the usual place nobody can count the pieces in a hand.
 - **After a wrong call** the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
 - **A rescue in the own Starting Plot** looks like every other one, but it is free. Whoever calls it is wrong and reads why.
 - **After a right call** the scene from the replay shows the moment. A link opens the rule.
 - **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one.
-- **The end.** Loose pieces, pieces that a robot still holds, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers.
+- **The end.** Loose pieces, pieces that a robot still holds, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers. That camera looks down at 83 degrees. The walls lean outwards by 11, so none of them hides a gap.
 
 | The student calls | It counts as |
 |---|---|
@@ -355,10 +359,11 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 | The wrong team, the wrong rule, or something that did not happen | wrong |
 | The right one, but later | missed, not wrong as well |
 | The same one again | wrong, because it was called already |
+| One of two robots that drove into each other | right, and nothing is missed. Whoever calls the other one, too, is right twice |
 | Something that the official rules leave open | nothing, and the desk says "Rule not clear" |
 | Something that another referee could see differently | nothing, and the desk says "Hard to say" |
 
-**"Rule not clear"** is for the questions in `src/spec/readings.ts`: a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. **"Hard to say"** is for what lies close to a limit, whether our referee counted it or not: a robot on the second tape of the border, a touch in which both robots are slow, a fourth loose piece that is gone within a second, a gap of less than 4 mm between two trees. `src/modes/judging/truth.ts` and `final.ts` have the list.
+**"Rule not clear"** is for the questions in `src/spec/readings.ts`: a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. **"Hard to say"** is for what lies close to a limit, whether our referee counted it or not: a robot on the second tape of the border, a touch in which both robots are slow, anything but a hit that can be seen for less than a second, a gap of less than 4 mm between two trees. `src/modes/judging/truth.ts` and `final.ts` have the list.
 
 **The mark** is the share of right calls in all that were right, wrong or missed. The page keeps the best one of each match. The next match is always the first without a mark, and later the one that went worst.
 
@@ -391,7 +396,7 @@ Five matches against five other teams, as on the day of the finals. The matches 
 
 **Stopping is allowed.** The browser keeps the tournament after every match. A match that was left does not count and begins again with other pieces, and the page says how often that happened. When two tabs play the same match, only the first result counts.
 
-**Between two matches** the page shows the table, the other two matches of this round, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most.
+**Between two matches** the page shows the table, the other two matches of this round, the robot of the next opponent, and one piece of advice. It is about the rule that has cost most points so far. When all its penalties together cost less than a tree, it is one more tree: a team that lost by 440 points learns nothing from 20 points at the wall. After the last match the page shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what the advice says.
 
 ## Sound
 

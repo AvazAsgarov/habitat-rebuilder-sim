@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { REACH_SECONDS } from '../../src/modes/rescues';
 import { tabTo } from './keyboard';
 import { clock, display, lostPoints, pauseMenu, replayPage, resultPage, startMatch } from './pages';
 import { expect, test } from './problems';
@@ -46,9 +47,12 @@ test('one key shows the last mistake again and stops where it counted @everywher
   // Single pictures, by key and by button.
   await page.keyboard.press('ArrowLeft');
   await expect.poll(async () => Number(await time(page).inputValue())).toBeLessThan(stopped);
-  await expect(board).toContainText('Score0');
   await room.getByRole('button', { name: 'One picture on' }).click();
   await expect.poll(async () => Number(await time(page).inputValue())).toBeCloseTo(stopped, 2);
+  // The points were lost with the key. The hands reach the robot a moment later, and only then it stops.
+  const pictures = Math.ceil(REACH_SECONDS * 60) + 2;
+  for (let step = 0; step < pictures; step++) await page.keyboard.press('ArrowLeft');
+  await expect(board).toContainText('Score0');
 
   // An eighth of the speed: two seconds of waiting are a quarter of a second in the match.
   await page.keyboard.press('Digit8');
@@ -58,7 +62,8 @@ test('one key shows the last mistake again and stops where it counted @everywher
   );
   await room.getByRole('button', { name: 'Watch it again' }).click();
   await expect(room.getByText('Stop', { exact: true })).toBeVisible();
-  await expect(room.getByText('Play', { exact: true })).toBeVisible({ timeout: 10_000 });
+  // More than four seconds at 60 pictures a second, and much longer where a picture takes a second.
+  await expect(room.getByText('Play', { exact: true })).toBeVisible({ timeout: 60_000 });
   expect(Number(await time(page).inputValue())).toBeCloseTo(stopped, 2);
 
   // It begins close to the spot, with the keys to look around it. The next camera has none.

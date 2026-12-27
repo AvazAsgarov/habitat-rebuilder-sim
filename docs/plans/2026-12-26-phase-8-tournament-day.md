@@ -32,9 +32,9 @@
   - Each round keeps the results of the others, too. So a new measurement never changes a tournament that has begun.
   - `start` counts how often a match has begun. That number is part of the seed, so a match that was left gets other pieces.
 - `src/modes/tournament/match-book.json`: the matches of the other teams. `npm run measure:tournament` writes it, on GitHub from a branch `measure-tournament/<anything>`.
-- `src/sound`: a layer beside `src/render`, with `SoundView`: `push(scene, status)`, `celebrate(moments)`, `pause`, `setVolume`. It knows nothing about pages.
+- `src/sound`: a layer beside `src/render`, with `SoundView`. A match tells it `load(setup, listeners)`, `push(scene, status, atMs)` and `celebrate(moments)`, a replay `show(scene, status, time, speed)`, and both `pause` and `setVolume`. It knows nothing about pages.
 - `Settings.volume: 0 | 1 | 2 | 3`.
-- `src/render/world`: every part of the hall says what it costs, and the quality level chooses the parts.
+- `src/render/world/venue`: the hall. The quality level chooses its parts, and it knows nothing about modes: `hasSpectators(mode)` in `src/modes/people.ts` says who has an audience.
 
 ## Tasks
 

@@ -18,6 +18,15 @@
   height: 4.25rem;
 }
 
+/* Beside so many trees the words would stand in a narrow column and push the buttons out of sight. */
+.step-done:has(.skill-tree:nth-child(5)) {
+  grid-template-columns: 1fr;
+}
+
+.step-trees:has(.skill-tree:nth-child(5)) {
+  grid-row: auto;
+}
+
 .step-done h2 {
   align-self: end;
   font-size: 1.75rem;

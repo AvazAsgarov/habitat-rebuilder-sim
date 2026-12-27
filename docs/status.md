@@ -21,7 +21,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Two players | A script played their match to its end |
 | Replay, and five seconds back | Reviewed by somebody who did not build them. A test plays on from an earlier second and finds everything that a match forgot |
 | Drills | An automatic driver [measured the stars](design/simulator-design.md#stars) with every robot at every speed. In the last 30 seconds it played every choice |
-| Tournament | Scripts played several to their end, alone and as a crew, most of the matches cut short. The results of the other teams come from [matches that our bots really played](design/simulator-design.md#tournament) |
+| Tournament | A bot in the seat of the player drove a whole day in a browser, five matches of three minutes, and we added its table up by hand. Scripts played more, alone and as a crew, most of the matches cut short. The results of the other teams come from [matches that our bots really played](design/simulator-design.md#tournament) |
 | Be the referee | Our own referee knows the right answer to every call. A script judged a match from the first call to the mark |
 | Strategy lab | Plays whole matches with the real physics, and calls a plan better only when that is no luck |
 | Rules page | Its numbers are those that the referee uses. A test holds each of its open questions against [our readings](competition/rule-interpretations.md) |
@@ -36,7 +36,6 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 ### Before version 1.0
 
 - The matches of the other teams in a tournament are a trial: two for each pair of teams, by a bot that has changed since. The finished bot has to play them again, six for each pair, and the matches to judge as well.
-- A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing, and the pushed robot does not pay either. And when a robot shoves the other one through a piece, backs off and does it again within a second, that counts once.
 - On a notebook that other programs keep busy, the strategy lab stuttered for the first ten seconds of a comparison.
 - On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
 
@@ -75,26 +74,23 @@ You can close one of these gaps. Try it, and [tell us](https://github.com/AvazAs
 ### In the physics
 
 - Friction and foam are estimates. They need a measurement with real pieces on a real mat.
-- The chains hang lower than the bumper is high, and the simulator lets them pass through it. [A real robot needs a guard there](robots/robots.md#the-shared-chassis).
-- The current of the motors is computed, but the fuse never blows and the battery never gets weak.
-- When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
+- The chains hang lower than the bumper is high, and the simulator lets them pass through it. [A real robot needs a guard there](robots/robots.md#the-shared-chassis), and the page of each robot says so.
+- The current of the motors is computed, but the fuse never blows and the battery never gets weak. The page of each robot says that, too.
 - With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more. The new bars and the lighter foam did not help: it is about as often as in version 0.5.0, in 129 of 1,776 tries against 109. For each robot that is 45 of 592 against 36 with Class Bot Plus, 34 against 33 with Tree Lifter, and 50 against 40 with Roller Tube. After five seconds 130 robots were still not over, and 140 in version 0.5.0. We found nothing in the model that is wrong there.
 - Three or four fallen cones under the frame can carry the whole robot. Then no wheel has grip, and only a rescue helps. A real team would have to lift it too. [Why](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
 - A standing cone can fall under the frame and brake a robot for a moment, more than a real one would ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block take 4 to 5 % of the speed at full power on average, and 44 % in the worst of 288 tries. In version 0.5.0 it was half on average. Five cones in a row once took 55 %.
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
 - Nobody has measured how far the bars of a real lift bend. [Our number](design/physics-notes.md#the-bars-of-a-lift) is an estimate for thin aluminium. The rotor inside the lift motor is missing in the simulator. On a real robot it makes the hand harder to push up or down.
 - A robot that hits the bumper 15 degrees askew with a low hand can come back with up to 0.7 m/s: Roller Tube at 3 of 61 heights of its hand, Class Bot Plus at one. In version 0.5 Roller Tube came back with up to 0.5 m/s at these heights. [How we tried it](design/physics-notes.md#the-bars-of-a-lift).
-- The engine can still get a push wrong at the first touch of a piece ([#171](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/171)). In version 0.5.0 that threw a robot away in 2 of 200 matches of 90 seconds with rough driving. Now [a net](design/physics-notes.md#when-the-engine-goes-wrong) stops it: no part of a robot gets faster than 5 m/s. The net was needed for one step in 2 of 600 such matches, and no robot was thrown away.
-- When a robot is set down on stacks of three blocks, the blocks can sink into the mat for a moment, up to 1 cm. That happens about twice as often as in version 0.5.
+- The engine can still get a push wrong at the first touch of a piece ([#171](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/171)). In version 0.5.0 that threw a robot away in 2 of 200 matches of 90 seconds with rough driving. Now [a net](design/physics-notes.md#when-the-engine-goes-wrong) stops it: no part of a robot gets faster than 5 m/s. The net was needed for one step in 2 of 600 such matches. Each time a hand jumped up from a block, and the frame of the robot did not. We know the cause, but our first repair did not work.
 - A robot that comes very slanted can still get stuck between the bumper and the side wall. With modelled players who steer late and sometimes the wrong way, that was 0 of 288 tries at calm and normal pace, 6 of 144 at full pace and 19 of 432 in slow mode. A player at full pace who holds `W` and never steers got stuck in 6 of 24 tries with Class Bot Plus.
 
 ### In the bot
 
-- A robot that only pushes or rams it all the time spoils its match ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). It loses points itself, too: it ended lower than the bot in 134 of 144 matches. This is what the Champion bot gets, as an average of 24 matches with the lowest and the highest:
+- A robot that only pushes or rams it all the time spoils its match ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). It loses points itself, too: it ended lower than the bot in 134 of 144 matches. This is what the Champion bot gets, as an average of 24 matches with the lowest and the highest. The numbers are from version 0.6.0 and will be measured again for 0.8.0. [Alone on the field](robots/robots.md#the-bot) it does well.
 
   | Champion bot | Class Bot Plus | Tree Lifter | Roller Tube |
   |---|---|---|---|
-  | Alone on the field | 559 (420 to 570) | 990 (790 to 1120) | 850 (580 to 980) |
   | A robot pushes it all the time | -140 (-1150 to 460) | -400 (-1200 to 600) | -277 (-950 to 510) |
   | A robot rams it again and again | -233 (-900 to 420) | -98 (-1170 to 510) | -269 (-1130 to 370) |
 
@@ -102,7 +98,8 @@ You can close one of these gaps. Try it, and [tell us](https://github.com/AvazAs
 - Alone on the field, Tree Lifter's Champion bot is weaker than the one of 0.5: 990 points, not 1093, in the same 24 matches. It mostly builds 7 trees, not 8. About 60 of these 103 points are the price of the [slow key at the bumper](design/simulator-design.md#the-bot). With the other two robots the difference is not bigger than chance.
 - When it finds no way, it calls for a rescue after 15 seconds, and the rescue takes 5 more. So it can stand still for about 20 seconds. In the last 25 seconds of a match it does not call, because a rescue would cost more than it brings. A robot that is held there stays held until the end, together with the piece in its hand. In 16 of these 144 matches it stood for more than 20 seconds, at worst for 32 seconds.
 - It pushes back only when the other robot started it. Even so it got 12 penalties for hits in these 144 matches.
-- Sometimes it hits a robot that plays its own match. Against a second Champion it got a penalty for a hit in 7 of 54 matches. The bot of 0.5 got one in 2 of the same 54, with the same referee. In the match that we traced it drove into a robot that stood still. It let go of the key where its speed asked for it, but it was still getting faster and rolled farther than it expected.
+- Two Champions can still touch each other while both drive. In 54 matches one of them got a penalty for a hit in 2, before 0.8.0 in 7.
+- When another robot holds it at a wall, it may push itself free, but first it looks for a way out. In the match that we traced it stood still for 6 seconds because of that. We tried a bot that pushes at once. It got 63 ± 43 points less, so we took that out again. [The numbers](design/simulator-design.md#the-bot)
 - A robot that rams it at the start can shove four pieces onto its side. That costs it 300 points. The bot looks at the other robot before it drives over the bumper, but it cannot always avoid this.
 - When three pieces hang in its hand and another robot pushes it, a fourth one can ride along on its frame. That is a penalty for carrying too many.
 - With another robot after it, the bot thinks harder, and that takes time from the physics. We timed 6 matches of 40 seconds on our notebook. In one of them, half a second of play once took 0.6 seconds. When we played this match again three times, the same moment took between 0.3 and 0.8 seconds. The match then runs a little slower for a moment, without a jump.

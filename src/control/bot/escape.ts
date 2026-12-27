@@ -235,6 +235,14 @@ export class Escape {
     return time - this.rescuedAt >= pause && MATCH_SECONDS - time >= LAST_RESCUE;
   }
 
+  /** When nothing changes, a rescue still comes, at the latest after the longest stand and pause. */
+  get isHelpComing(): boolean {
+    if (!this.trouble || (this.rescued && !this.hasMovedSince(this.rescued))) return false;
+    const { time } = this.player;
+    const at = Math.max(time, this.trouble.since + LONGEST_STAND, this.rescuedAt + NEXT_RESCUE);
+    return MATCH_SECONDS - at >= LAST_RESCUE;
+  }
+
   private hasMovedSince(places: readonly Vec3[]): boolean {
     return this.player.state.robots.some(
       ({ position: [x, , z] }, i) => Math.hypot(x - places[i]![0], z - places[i]![2]) > FREE,
