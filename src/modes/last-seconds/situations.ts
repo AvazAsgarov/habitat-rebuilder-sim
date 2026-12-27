@@ -70,36 +70,43 @@ export const SITUATIONS: readonly Situation[] = [
         plan: [{ take: 1 }, { put: 'block', at: outer(2), on: 1 }],
       },
     ],
-    why: 'The cone finishes a tree, and nothing else earns as much with one piece.',
+    why: 'The cone goes first: it finishes a tree for 100, and the block brings only 30.',
   },
   {
     id: 'four-loose',
-    title: 'Four loose pieces',
+    title: 'The fourth loose piece',
     scene: {
       loose: [
-        { kind: 'block', at: [0.93, -1.2] },
-        { kind: 'block', at: [0.62, -1.1] },
-        { kind: 'block', at: [1.25, -1.05] },
-        { kind: 'cone', at: [0.45, -0.85] },
+        { kind: 'cone', at: [0.9, -1.1] },
+        { kind: 'block', at: [0.58, -1.05] },
+        { kind: 'block', at: [1.53, -1.05] },
       ],
       stacks: [stack(outer(1), ONE)],
-      robot: { at: [0.93, -0.6], turned: 0 },
+      robot: { at: [1.18, -0.72], turned: 0, holds: 'block' },
     },
     choices: [
       {
-        id: 'containers',
-        title: 'One by one into containers',
+        id: 'tree',
+        title: 'Finish a tree with the loose cone',
         plan: [
+          { put: 'block', at: outer(1), on: 1 },
           { take: 0 },
+          { put: 'cone', at: outer(1), on: 2 },
+        ],
+      },
+      {
+        id: 'containers',
+        title: 'Block after block into containers',
+        plan: [
           { put: 'block', at: outer(1), on: 1 },
           { take: 1 },
           { put: 'block', at: outer(2), on: 0 },
         ],
       },
-      { id: 'hold', title: 'Lift one and hold it', plan: [{ take: 0 }] },
-      { id: 'mat', title: 'Set one down again', plan: [{ take: 0 }, { drop: true }] },
+      { id: 'hold', title: 'Keep holding the block', plan: [] },
+      { id: 'mat', title: 'Set it down on the mat', plan: [{ drop: true }] },
     ],
-    why: 'The 300 is gone, but every piece inside saves 50; back on the mat it is the fourth again.',
+    why: 'The loose cone finishes a tree, and a fourth loose piece on the mat would cost 300.',
   },
   {
     id: 'at-the-wall',
@@ -121,7 +128,7 @@ export const SITUATIONS: readonly Situation[] = [
         plan: [{ take: 1 }, { put: 'block', at: outer(2), on: 0 }],
       },
     ],
-    why: 'A loose piece costs 50, a piece at the wall only 20.',
+    why: 'The cone goes first: a loose piece costs 50, a piece at the wall only 20.',
   },
   {
     id: 'too-close',
@@ -176,7 +183,7 @@ export const SITUATIONS: readonly Situation[] = [
         plan: [{ put: 'cone', at: outer(1), on: 1 }],
       },
     ],
-    why: 'A cone earns nothing on one block, and in the nursery you can set it down for free.',
+    why: 'On one block the cone earns nothing, it only saves the 50 that it costs in the claw.',
   },
   {
     id: 'too-long',
@@ -186,10 +193,10 @@ export const SITUATIONS: readonly Situation[] = [
         { kind: 'cone', at: [0.7, 0.48] },
         { kind: 'cone', at: [0.42, 0.5] },
         { kind: 'block', at: [-0.7, 0.55] },
-        { kind: 'block', at: [-0.65, 1.7] },
+        { kind: 'block', at: [-0.3, 1.5] },
       ],
       stacks: [stack(outer(2), TWO), stack(outer(3), TWO)],
-      robot: { at: [0.75, -0.6], turned: 0 },
+      robot: { at: [1.1, 0.95], turned: -RIGHT },
     },
     choices: [
       {
