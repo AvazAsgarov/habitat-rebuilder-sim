@@ -2,6 +2,7 @@
 import { mightDisqualify } from '../../rules';
 import type { Team } from '../../spec/field';
 import { RULES, wordsFor, type CrossedAt, type RuleId } from '../../spec/rules';
+import { capital } from './format';
 
 /** Whose robot it was. A single player reads "you", two friends share a screen and have colours. */
 export type Side = 'you' | 'bot' | Team;
@@ -108,8 +109,7 @@ const LOSSES: Partial<Record<RuleId, string>> = {
 };
 export function lossTitle(rule: RuleId, side: Side = 'you'): string | null {
   if (rule !== 'S-TREE') return LOSSES[rule] ?? null;
-  const own = OWN[side];
-  return `${own[0]!.toUpperCase()}${own.slice(1)} tree fell`;
+  return `${capital(OWN[side])} tree fell`;
 }
 
 /** Said when the same robot hits again. `count` is how often its team broke this rule. */

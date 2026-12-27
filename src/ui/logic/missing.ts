@@ -5,7 +5,7 @@ import { MATCH_SECONDS } from '../../spec/rules';
 import type { Advice } from './advice';
 import { makeBill } from './bill';
 import { starGoal } from './drill';
-import { formatClock } from './format';
+import { formatClock, formatCount } from './format';
 import { opponentName } from './names';
 
 export interface EndedMatch {
@@ -74,7 +74,7 @@ function sentence(
       const mode = modes.find(({ id }) => id === result.modeId)!;
       if (missing.includes(mode.id)) {
         const goal = starGoal(mode.drill!, result, stars);
-        return `${stars === 1 ? '1 star' : `${stars} stars`}: ${goal}.`;
+        return `${formatCount(stars, 'star')}: ${goal}.`;
       }
       const others = missing.map((id) => modes.find((one) => one.id === id)!.title);
       return `Still open: ${others.join(' and ')}.`;

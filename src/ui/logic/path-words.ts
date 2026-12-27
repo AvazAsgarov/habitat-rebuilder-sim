@@ -14,7 +14,7 @@ import type { RobotDefinition } from '../../robots/types';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { starGoal } from './drill';
 import { drillRecord } from './drill-record';
-import { formatMeasure } from './format';
+import { formatCount, formatMeasure } from './format';
 import { SKILL_NAMES } from './names';
 
 /** What has to be reached, in the unit of the drill or in trees and points. */
@@ -33,7 +33,7 @@ export function goalOf(
     case 'block':
       return '1 block in a container';
     case 'trees':
-      return target.trees === 1 ? '1 finished tree' : `${target.trees} finished trees`;
+      return formatCount(target.trees, 'finished tree');
     case 'clean':
       return `${MATCH_SECONDS / 60} minutes, 1 tree, no penalty`;
     case 'win':

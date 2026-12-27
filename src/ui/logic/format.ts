@@ -54,3 +54,5 @@ export function formatDate(iso: string): string {
 /** "1 block", "2 blocks". */
 export const formatCount = (count: number, one: string, many = `${one}s`): string =>
   `${count} ${count === 1 ? one : many}`;
+
+export const capital = (words: string): string => words[0]!.toUpperCase() + words.slice(1);
