@@ -1,4 +1,4 @@
-/** The one line below the scoreboard: a warning first, then what to do now. */
+/** The one line above the keys: a warning first, then what to do now. */
 import { needsRepair } from '../../control/repair';
 import { needsSlowKey } from '../../control/slow-bumper';
 import type { SessionStatus } from '../../modes/types';
