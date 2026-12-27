@@ -5,6 +5,7 @@ import { robotBuilder } from './index';
 import { RobotShelf, type DrawnRobot } from './shelf';
 import { ROBOTS } from '../../robots/index';
 import { chainOf } from '../../sim/robot/chains';
+import { DRAWN } from '../testing/drawn';
 
 const [first, second] = ROBOTS as [(typeof ROBOTS)[number], (typeof ROBOTS)[number]];
 
@@ -95,7 +96,7 @@ describe('robot shelf', () => {
     expect(red.wheels['wheel-rear-left']).not.toBe(blue.wheels['wheel-rear-left']);
   });
 
-  it.each(ROBOTS.map((robot) => [robot.id, robot] as const))(
+  it.each(DRAWN.map((robot) => [robot.id, robot] as const))(
     '%s looks different with a broken chain and with a broken hand',
     (id, robot) => {
       const { fittings, fitting } = robotBuilder(id)(robot, 'blue');
@@ -152,7 +153,10 @@ describe('robot shelf', () => {
         const key = draw.key ?? `${robot.id} ${id}`;
         const shape = content(draw());
         expect(drawn.get(key) ?? shape, `${robot.id} ${id} is what its key says`).toBe(shape);
-        expect(keys.get(shape) ?? key, `${robot.id} ${id} is drawn twice`).toBe(key);
+        expect(
+          keys.get(shape) ?? key,
+          `${robot.id} ${id} is drawn twice: give both the same key`,
+        ).toBe(key);
         drawn.set(key, shape);
         keys.set(shape, key);
       }

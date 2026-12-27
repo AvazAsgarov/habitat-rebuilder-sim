@@ -44,6 +44,13 @@ describe('what to try after a run', () => {
   });
 });
 
+test('a drill or a robot that is still being built has no star, and says why', () => {
+  const unknown = { ...race, targets: () => [NaN, NaN, NaN] as const };
+  expect(starsInReach(unknown, ANY, 5)).toBe(0);
+  expect(limitFor(unknown, ANY, 3)).toBe('not measured yet');
+  expect(starGoal(unknown, ANY, 1)).toBe('not measured yet');
+});
+
 describe('the stars during a run', () => {
   test('are all in reach at first, and go out one by one', () => {
     const left = (drill: typeof race | typeof room, values: (number | null)[]) =>

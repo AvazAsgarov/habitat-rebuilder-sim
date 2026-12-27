@@ -6,7 +6,7 @@ import { playMatch } from './match';
 import { allowedMiss } from './miss';
 import { serve } from './serve';
 
-async function answer(job: Job): Promise<Answer> {
+export async function answer(job: Job): Promise<Answer> {
   if (job.type === 'match') {
     return { job, match: await playMatch(job) };
   }
