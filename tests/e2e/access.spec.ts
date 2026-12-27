@@ -1,5 +1,5 @@
 /** For everybody: larger text, no colours, only the keyboard, only the ears. */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { begin } from '../../src/modes/tournament';
 import { OWN } from '../../src/modes/tournament/testing';
 import type { Moment } from '../../src/modes/types';
@@ -11,6 +11,7 @@ import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
 const SMALL_NOTEBOOK = { width: 1366, height: 641 };
+const SMALLEST = { width: 640, height: 360 };
 
 const textSize = (page: Page): Promise<number> =>
   page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
@@ -54,6 +55,29 @@ const outOfReach = (page: Page): Promise<string[]> =>
 const allInReach = (page: Page, name = 'home'): Promise<void> =>
   expect.poll(() => outOfReach(page), name).toEqual([]);
 
+const open = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: true }).first().click();
+
+/** Every page that the menu leads to, one after the other. */
+async function lookAtAllPages(page: Page): Promise<void> {
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  const look = async (name: string | RegExp): Promise<void> => {
+    await open(page, name);
+    await expect(back).toBeInViewport({ ratio: 1 });
+    await allInReach(page, String(name));
+  };
+  for (const name of [/^Path/, 'Robot', 'Keys', 'Results', /^Two players/, /^Tournament/]) {
+    await look(name);
+    await back.click();
+  }
+  await page.locator('.group', { hasText: 'Think' }).click();
+  await look(/^Strategy lab/);
+  await back.click();
+  await look('Rules');
+  await page.getByRole('tab', { name: 'Not clear yet' }).click();
+  await allInReach(page, 'Not clear yet');
+}
+
 test('very large text: chosen in the settings, every page still shows everything @everywhere', async ({
   page,
 }) => {
@@ -74,13 +98,19 @@ test('very large text: chosen in the settings, every page still shows everything
   await page.reload();
   await expect.poll(() => textSize(page), 'it stays').toBeGreaterThan(1.6 * normal);
   await allInReach(page, 'home');
-  const back = page.getByRole('button', { name: 'Back', exact: true });
-  for (const name of [/^Path/, 'Robot', 'Keys', 'Results', /^Two players/, /^Tournament/]) {
-    await page.getByRole('button', { name, exact: true }).first().click();
-    await expect(back).toBeInViewport({ ratio: 1 });
-    await allInReach(page, String(name));
-    await back.click();
-  }
+  await lookAtAllPages(page);
+});
+
+test('in the smallest window every page still shows everything', async ({ page }) => {
+  await drawRarely(page);
+  await page.setViewportSize(SMALLEST);
+  await visitWith(page, {
+    settings: { quality: 'fast', modeId: 'bot-match', robotId: OWN.robotId },
+    results: [result(230), result(-60)],
+    tournament: begin(2027, OWN),
+  });
+  await allInReach(page, 'home');
+  await lookAtAllPages(page);
 });
 
 test('very large text: match and pause show everything, and the pause can change it', async ({
@@ -103,6 +133,36 @@ test('very large text: match and pause show everything, and the pause can change
   const large = await textSize(page);
   await pause.getByRole('group', { name: 'Text size' }).getByText('Normal').click();
   await expect.poll(() => textSize(page)).toBeLessThan(large / 1.4);
+});
+
+test('very large text and no colours: the referee sees every button, and what is marked', async ({
+  page,
+}) => {
+  await page.setViewportSize(SMALL_NOTEBOOK);
+  await page.emulateMedia({ forcedColors: 'active' });
+  await visitWith(page, {
+    settings: { quality: 'fast', modeId: 'judging', textSize: 'largest' },
+  });
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const desk = page.getByRole('region', { name: 'Your calls' });
+  await expect(desk).toBeVisible({ timeout: 30_000 });
+  await allInReach(page, 'the match runs');
+  await page.keyboard.press('Space');
+  const [hit, carry] = [/^Hitting the opponent/, /^Too many pieces/].map((name) =>
+    desk.getByRole('button', { name }),
+  );
+  await page.keyboard.press('Digit2');
+  await expect(hit!).toHaveAttribute('aria-pressed', 'true');
+  const paint = (button: Locator): Promise<string> =>
+    button.evaluate((part) => getComputedStyle(part).backgroundColor);
+  expect(await paint(hit!)).not.toBe(await paint(carry!));
+  // Nobody has hit anybody in the first second.
+  await page.keyboard.press('ArrowLeft');
+  await expect(desk.getByRole('status')).toContainText('Blue did not do that just now.');
+  await allInReach(page, 'a wrong call');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await allInReach(page, 'the pause');
 });
 
 test('the font size of the browser counts', async ({ page }) => {
@@ -146,11 +206,19 @@ test('without the colours of the page one sees what is chosen, and how long a ba
   await page.getByRole('button', { name: /^Two players/ }).click();
   const [blue, red] = [await look('.two-head'), await look('.two-head:last-child')];
   expect(blue.backgroundColor).not.toBe(red.backgroundColor);
+  await page.keyboard.press('Escape');
+
+  // Dark lines and dark words need light paper.
+  await page.locator('.group', { hasText: 'Think' }).click();
+  await open(page, 'Rules');
+  for (const drawing of ['.tree-plan', '.rules .field-map']) {
+    expect((await look(drawing)).backgroundColor, drawing).toBe('rgb(255, 255, 255)');
+  }
 });
 
 test('in a low window the row that the keys change is in view', async ({ page }) => {
   await drawRarely(page);
-  await page.setViewportSize({ width: 640, height: 360 });
+  await page.setViewportSize(SMALLEST);
   await visitWith(page, { settings: { quality: 'fast', crew: true, modeId: 'bot-match' } });
   await page.getByRole('button', { name: /^Two players/ }).click();
   const here = page.locator('.two-together .is-here');
