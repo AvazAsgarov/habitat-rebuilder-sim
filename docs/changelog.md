@@ -28,7 +28,9 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 - A scene in a replay says in a word whose it is, also in a small window. Before, only its colour did.
 - Two players in a small window see the row that their keys change. A window that is too narrow says what helps, and the keyboard check scrolls.
-- With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which.
+- After a match that you have judged, every scene says in a word whose mistake it was.
+- With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which. The drawings of the rules and the curves of the strategy lab stay on white paper.
+- While you judge a match, the Tab key stays on the page, and in the break it stays in the menu.
 - After a match of two friends your results say "Blue 230" and "Red 340".
 - A screen reader hears your points and the last 30 seconds in a solo match, and how many pieces you carry.
 - When a chain is off, the display says which way the robot turns and which way to steer.
