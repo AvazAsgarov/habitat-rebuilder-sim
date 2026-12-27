@@ -40,7 +40,7 @@ for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
   });
 }
 
-const REASON = 'In the claw it costs 50, in the nursery nothing.';
+const REASON = 'Back in the nursery it saves 50.';
 
 test('Last 30 seconds shows what is at stake, and afterwards what each choice brings', async ({
   page,
@@ -181,8 +181,7 @@ test('in a drill against the bot both show their steps', async ({ page }) => {
 test('a long sentence leaves everything in a small window', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page, 'nursery-rush', { rival: { done: 3, of: 4 }, value: 107.3 });
-  const task =
-    'First! The rival had 2 of 3 pieces. Your longest step: the second piece, 42.3 seconds.';
+  const task = 'First! The rival had 2 of 4. Your longest step: the second piece, 42.3 seconds.';
   await say({ status: { drill: { ...running, task }, phase: 'settling' } });
   await expect(display(page).getByText(task).first()).toBeVisible();
   for (const part of ['.drill-board', '.tools', '.message']) {
@@ -193,8 +192,7 @@ test('a long sentence leaves everything in a small window', async ({ page }) => 
 test('the task stands right above the keys, and from above beside the field', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page, 'nursery-rush', { rival: { done: 3, of: 4 }, value: 107.3 });
-  const task =
-    'First! The rival had 2 of 3 pieces. Your longest step: the second piece, 42.3 seconds.';
+  const task = 'First! The rival had 2 of 4. Your longest step: the second piece, 42.3 seconds.';
   await say({ status: { drill: { ...running, task }, phase: 'settling' }, isSlow: true });
   const boxOf = async (part: string) => (await page.locator(part).boundingBox())!;
   const below = await boxOf('.message');
