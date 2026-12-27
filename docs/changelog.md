@@ -11,6 +11,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - A loose piece counts in "Penalties" on the board of a match without an opponent, too. The board said "Penalties 0" while the score was at −50. In every match, the points that you earned minus the penalties are now the score.
 - The result says what you earned and what you lost: "150 earned, 100 lost". When all your mistakes together cost as much as a tree, the advice is about the costliest one, not about the next tree.
 - Robot, Keys, Results and Settings are in view in every window now. With "Two trees in one container" as the next step, windows such as 1366 x 641 or 1280 x 720 cut them off.
+- On your first visit the title screen says what the game is about.
 - Crossing the border has one name everywhere. The card says where it happened.
 - With large text or in a small window no card and no list lies on the hint or on the keys any more. The penalty list, with `L`, shows the last five penalties and counts the others.
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.

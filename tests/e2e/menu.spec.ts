@@ -167,38 +167,45 @@ const cutOff = (page: Page, heights: readonly number[] = []): Promise<string[]> 
     [OFFERS, heights] as const,
   );
 
-test(`the menu fits into a window of any height`, async ({ page }) => {
-  // Nobody looks at the field here, and so many sizes of it would take long.
-  await holdView(page);
-  // As narrow as this, the text has the same size in every height.
-  await page.setViewportSize({ width: 640, height: 800 });
-  await page.goto('/');
-  const heights = Array.from({ length: 56 }, (_, index) => 360 + 8 * index);
-  expect(await cutOff(page, heights)).toEqual([]);
-});
+for (const steps of [[], ['bumper']]) {
+  const who = steps.length === 0 ? 'on the first visit' : 'after the first step';
+  test(`${who} the menu fits into a window of any height`, async ({ page }) => {
+    // Nobody looks at the field here, and so many sizes of it would take long.
+    await holdView(page);
+    // As narrow as this, the text has the same size in every height.
+    await page.setViewportSize({ width: 640, height: 800 });
+    await visitWith(page, { steps });
+    const game = page.getByText('Build trees out of foam');
+    await expect(game).toBeVisible({ visible: steps.length === 0 });
+    const heights = Array.from({ length: 56 }, (_, index) => 360 + 8 * index);
+    expect(await cutOff(page, heights)).toEqual([]);
+  });
 
-test(`the menu fits into ordinary windows, with every size of the text`, async ({ page }) => {
-  await holdView(page);
-  await page.goto('/');
-  for (const [width, height] of [
-    [640, 360],
-    [960, 540],
-    [1024, 600],
-    [1280, 585],
-    [1366, 641],
-    [1366, 768],
-    [1920, 1080],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    for (const textSize of ['normal', 'large', 'largest']) {
-      await page
-        .locator(`[name="home-text"][value="${textSize}"]`)
-        .evaluate((answer: HTMLInputElement) => answer.click());
-      expect(await cutOff(page), textSize).toEqual([]);
-      await expect(page.locator('html')).toHaveAttribute('data-text-size', textSize);
+  test(`${who} the menu fits into ordinary windows, with every size of the text`, async ({
+    page,
+  }) => {
+    await holdView(page);
+    await visitWith(page, { steps });
+    for (const [width, height] of [
+      [640, 360],
+      [960, 540],
+      [1024, 600],
+      [1280, 585],
+      [1366, 641],
+      [1366, 768],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      for (const textSize of ['normal', 'large', 'largest']) {
+        await page
+          .locator(`[name="home-text"][value="${textSize}"]`)
+          .evaluate((answer: HTMLInputElement) => answer.click());
+        expect(await cutOff(page), textSize).toEqual([]);
+        await expect(page.locator('html')).toHaveAttribute('data-text-size', textSize);
+      }
     }
-  }
-});
+  });
+}
 
 for (const [width, height] of [
   [1366, 641],

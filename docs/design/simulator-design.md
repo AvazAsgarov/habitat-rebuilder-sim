@@ -233,7 +233,7 @@ You need this only when you want to change the bot. A rule that nobody can notic
 
 ## Modes
 
-The home screen shows them under three words. Each has at most four entries, so everything stays in view on a small notebook, however many ways to play there are. A test looks at windows from 360 to 1080 pixels high, with every mode chosen and every step on the yellow button.
+The home screen shows them under three words. Each has at most four entries, so everything stays in view on a small notebook, however many ways to play there are. A test looks at windows from 360 to 1080 pixels high, with every mode chosen and every step on the yellow button. Before the first step is done, one sentence below the title says what the game is about.
 
 | | Mode | What the student does | What it teaches |
 |---|---|---|---|

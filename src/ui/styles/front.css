@@ -52,6 +52,14 @@
   letter-spacing: 0;
 }
 
+/* It belongs to the title. */
+.game {
+  margin-top: -0.4rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
 .front :focus-visible,
 .front .taped input:focus-visible + span {
   outline-color: #fff;
@@ -370,6 +378,11 @@
     font-size: 2.1rem;
   }
 
+  .game {
+    margin-top: -0.3rem;
+    font-size: 1rem;
+  }
+
   .front .lid {
     padding-block: 0.4rem 0.5rem;
   }
@@ -429,6 +442,11 @@
   .front {
     gap: 0.45rem;
     padding: 0.6rem 1rem 0.4rem 3.5rem;
+  }
+
+  .game {
+    margin-top: -0.2rem;
+    font-size: 0.9375rem;
   }
 
   .front h1 {
@@ -525,6 +543,16 @@
 
   .front .lid {
     padding-block: 0.18rem 0.28rem;
+  }
+
+  .front:has(.game:not([hidden])) h1 {
+    font-size: 1.25rem;
+  }
+
+  .game {
+    margin-block: -0.2rem 0.15rem;
+    font-size: 0.8125rem;
+    line-height: 1.1;
   }
 
   .next {
