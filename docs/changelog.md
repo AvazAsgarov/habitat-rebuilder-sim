@@ -9,6 +9,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
 - The card of a penalty is low and wide now. You see more of the field below it, and it still says why you lost points.
 - A loose piece counts in "Penalties" on the board of a match without an opponent, too. The board said "Penalties 0" while the score was at −50. In every match, the points that you earned minus the penalties are now the score.
+- The result says what you earned and what you lost: "150 earned, 100 lost". When all your mistakes together cost as much as a tree, the advice is about the costliest one, not about the next tree.
 - With large text or in a small window no card and no list lies on the hint or on the keys any more. The penalty list, with `L`, shows the last five penalties and counts the others.
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
 - On a slow computer a match runs closer to its real speed. When it stays late, the page draws only every second picture and says so, and the match gets the time. All pictures come back when the match is on time again.

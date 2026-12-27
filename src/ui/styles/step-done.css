@@ -85,11 +85,6 @@
   font-size: 4rem;
 }
 
-.cost {
-  margin-top: 0.3rem;
-  font-size: 1.125rem;
-}
-
 /* Room for a step below a defeat with its reason. The words say themselves what they are about. */
 @container page (height <= 47rem) and (height > 40rem) {
   .decided:has(~ .step-done) {
