@@ -1,3 +1,4 @@
+/** What the choices of a player are called on the screen. */
 import type { BotSkill } from '../../control/bot/types';
 import type { AssistLevel, Pace } from '../../control/types';
 import type { SavedResult } from '../../progress/types';

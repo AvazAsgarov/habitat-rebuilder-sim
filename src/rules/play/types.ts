@@ -1,3 +1,4 @@
+/** What a rule for a penalty during play is made of. */
 import type { RobotState } from '../../sim/types';
 import type { StateView } from '../state-view';
 import type { RuleEvent } from '../types';

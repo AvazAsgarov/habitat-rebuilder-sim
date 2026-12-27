@@ -3,11 +3,8 @@ import type { BotSkill } from '../../control/bot/types';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { BOT_ANSWERS } from '../logic/answers';
-import { SKILL_NAMES } from '../logic/names';
 import { choice, type Choice } from './choice';
 import { createStepper, type Stepper } from './stepper';
-
-export { SKILL_NAMES };
 
 type Change = (part: Partial<Settings>) => void;
 

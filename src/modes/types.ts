@@ -1,3 +1,4 @@
+/** What a mode is, what a match is started with, what it tells while it runs, and its result. */
 import type { WayOff } from '../control';
 import type { BotOptions, BotSkill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
@@ -9,6 +10,7 @@ import type { RuleId, TreeValue } from '../spec/rules';
 import type { Vec3 } from '../shared/math';
 import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill';
 import type { Track } from '../replay/track';
+import type { Rescues } from './rescues';
 import type { Work } from './work';
 
 /** Where the home screen shows a mode: under Play, Train or Think. */
@@ -22,7 +24,6 @@ export interface ModeDefinition {
   readonly summary: string;
   /** Without one the mode starts from a page of its own, like a match against a friend. */
   readonly group?: ModeGroup;
-  readonly teaches: string;
   /** Null plays without a clock. */
   readonly seconds: number | null;
   /** A second robot is on the field, driven by a bot or by a friend at the same keyboard. */
@@ -153,6 +154,8 @@ export interface SessionStatus {
   readonly friend?: RobotStatus;
   /** What hard hits did to each robot. Only in a match with breakdowns. */
   readonly damage?: Readonly<Partial<Record<Team, Damage>>>;
+  /** The robots that their teams have in their hands, for the picture. */
+  readonly rescues?: Rescues;
   /** Only in drills. */
   readonly drill?: DrillStatus;
   /** How often the player went back in this match. */

@@ -1,7 +1,17 @@
-import { Matrix4, Mesh, Texture, Vector3, WebGLRenderTarget, type Camera, type Scene } from 'three';
+import {
+  Matrix4,
+  Mesh,
+  Texture,
+  Vector3,
+  WebGLRenderTarget,
+  type Camera,
+  type Material,
+  type Scene,
+} from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Clip } from '../modes/clips';
 import type { DrillStatus, Mark } from '../modes/drill';
+import type { Rescues } from '../modes/rescues';
 import type { Moment, SessionStatus } from '../modes/types';
 import type { CameraMode } from '../progress/types';
 import { packTrack } from '../replay/track';
@@ -14,6 +24,7 @@ import { moment, type Recorder } from './effects/testing';
 import type { Eye } from './eye';
 import { standAt } from './testing/hiding';
 import { piecesFrame, placeRobot } from './stage';
+import { ORDER } from './spot/light';
 import { View } from './view';
 import { strokesFor } from './world/venue/board';
 import { PARTS } from './world/venue/parts';
@@ -311,6 +322,84 @@ describe('the view', () => {
     expect(parts[0]!.position.x - lane[0]!).toBeGreaterThan(1);
     // The track itself rounds and blends by less than this.
     expect(apart).toBeLessThan(0.002);
+  });
+
+  describe('while a robot is rescued', () => {
+    const shown = (): Mesh[] =>
+      (['blue', 'red'] as const).flatMap((team) =>
+        view['hands'].of(team).filter(({ visible }) => visible),
+      );
+    const rescue = (rescues?: Rescues): void => {
+      const status = { elapsed: now / 1000, ...(rescues && { rescues }) } as SessionStatus;
+      view.push(scene, status, now);
+      run(0.1);
+    };
+    const place = (mesh: Mesh): Vector3 => new Vector3().setFromMatrixPosition(mesh.matrix);
+    const opacity = (mesh: Mesh): number => (mesh.material as Material).opacity;
+
+    it('two hands hold it at both sides, and none are there before and after', () => {
+      rescue();
+      expect(shown()).toHaveLength(0);
+      rescue({ red: { since: 1 } });
+      const hands = shown();
+      expect(hands).toEqual(view['hands'].of('red'));
+      const [one, other] = hands.map(place) as [Vector3, Vector3];
+      const width = 0.3;
+      expect(one.distanceTo(other)).toBeGreaterThan(width);
+      expect(one.distanceTo(other)).toBeLessThan(width + 0.1);
+      const { position } = view['match']!.robots[1]!.frameIn(scene.robots[1]!);
+      expect(one.add(other).multiplyScalar(0.5).x).toBeCloseTo(position[0], 5);
+      rescue();
+      expect(shown()).toHaveLength(0);
+    });
+
+    it('they come and go calmly, although nothing else moves', () => {
+      const hands = [0.05, 0.15, 0.25, 0.35].map((since) => {
+        rescue({ blue: { since } });
+        return { there: opacity(shown()[0]!), height: place(shown()[0]!).y };
+      });
+      const there = hands.map((one) => one.there);
+      expect(there).toEqual([...there].sort((a, b) => a - b));
+      expect(there[0]).toBeLessThan(0.2);
+      expect(there[3]).toBeCloseTo(1, 5);
+      // From above they come, and up there they go again.
+      const heights = hands.map((one) => one.height);
+      expect(heights).toEqual([...heights].sort((a, b) => b - a));
+      rescue({ blue: { since: 5.2, over: 0.2 } });
+      expect(opacity(shown()[0]!)).toBeLessThan(0.5);
+      expect(place(shown()[0]!).y).toBeGreaterThan(heights[3]! + 0.1);
+    });
+
+    it('their sleeves fade out, because nobody is drawn behind them', () => {
+      const [hand] = view['hands'].of('blue');
+      const { position, color } = hand!.geometry.attributes;
+      const heights = Array.from({ length: position!.count }, (_, i) => position!.getY(i));
+      const [low, high] = [Math.min(...heights), Math.max(...heights)];
+      const left = (from: number, to: number): number[] =>
+        heights.flatMap((y, i) => {
+          const share = (y - low) / (high - low);
+          return share >= from && share <= to ? [color!.getW(i)] : [];
+        });
+      expect(Math.min(...left(0, 0.5))).toBe(1);
+      expect(Math.max(...left(0.97, 1))).toBeLessThan(0.05);
+      // What shines through a sleeve has to be drawn before it, also the floor and the hall.
+      const others: number[] = [];
+      view['arena'].scene.traverse((one) => {
+        const isHand = one.parent === view['hands'].group;
+        if (one instanceof Mesh && !isHand && !one.material.transparent)
+          others.push(one.renderOrder);
+      });
+      const solid = others.filter((order) => order < ORDER.veil);
+      expect(solid.length).toBeGreaterThan(10);
+      expect(hand!.renderOrder).toBeGreaterThan(Math.max(...solid));
+    });
+
+    it('the menu shows none of them', () => {
+      rescue({ blue: { since: 1 } });
+      view.showIdle(robots[0]);
+      run(0.1);
+      expect(shown()).toHaveLength(0);
+    });
   });
 
   it('takes the marks and the ghost of a drill away with the next match', () => {

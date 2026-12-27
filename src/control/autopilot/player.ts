@@ -1,3 +1,4 @@
+/** Eyes and fingers: sees the world as it is now and presses keys. Every other file uses it. */
 import type { RobotDefinition } from '../../robots/types';
 import { headingOf } from '../../shared/math';
 import { createRandom, type Random } from '../../shared/random';
@@ -21,7 +22,6 @@ export interface Stand {
 
 const NONE: ReadonlySet<Action> = new Set();
 
-/** Eyes and fingers: sees the world as it is now and presses keys. Every other file uses it. */
 export class Player {
   state!: WorldState;
   /** What the keys of the last step tell the robot. It follows them with a delay. */

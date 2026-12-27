@@ -5,7 +5,7 @@
 import type { TeamScore } from '../../rules/types';
 import { TEAMS, type Team } from '../../spec/field';
 import { penaltiesOf } from '../logic/bill';
-import { formatPoints } from '../logic/format';
+import { formatCount, formatPoints } from '../logic/format';
 import { leaderOf } from '../logic/leader';
 import { NO_TREES, treesOf } from '../logic/trees';
 import { createClock } from './clock';
@@ -55,14 +55,20 @@ export function createDuelBoard(): DuelBoard {
 function createSide(team: Team) {
   const score = createScore('', team);
   const trees = createTreeRow();
+  // Instead of the small pictures, where the board has no room beside the scores.
+  const count = el('span', { class: 'team-count' });
+  const setCount = onChange((finished: number) => {
+    count.textContent = formatCount(finished, 'tree');
+  });
   const penalties = el('span', { class: 'team-penalties' });
   const setPenalties = onChange((points: number) => {
-    penalties.textContent = points < 0 ? `${formatPoints(points)} penalties` : '';
+    const word = el('span', { class: 'team-penalties-word' }, ' penalties');
+    penalties.replaceChildren(...(points < 0 ? [formatPoints(points), word] : []));
   });
   const element = el(
     'div',
     { class: `team team-${team}`, role: 'group' },
-    el('div', { class: 'team-work' }, trees.element, penalties),
+    el('div', { class: 'team-work' }, trees.element, count, penalties),
     score.element,
   );
   return {
@@ -74,12 +80,14 @@ function createSide(team: Team) {
     reset() {
       score.reset();
       trees.show(NO_TREES);
+      setCount(0);
       setPenalties(0);
     },
     update(now: TeamScore) {
       score.set(now.total);
       setPenalties(penaltiesOf(now));
       trees.show(treesOf(now));
+      setCount(now.trees);
     },
   };
 }

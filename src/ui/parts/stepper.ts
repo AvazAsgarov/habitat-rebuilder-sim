@@ -1,4 +1,5 @@
 /** One of a few names that are too long to stand side by side, with an arrow to each side. */
+import { capital } from '../logic/format';
 import { walk } from '../logic/walk';
 import { button } from './button';
 import { el, liveText } from './dom';
@@ -22,7 +23,7 @@ export function createStepper(options: {
   readonly inTabOrder: boolean;
 }): Stepper {
   const { title, thing, names, onChoose, inTabOrder } = options;
-  const { label = thing[0]!.toUpperCase() + thing.slice(1) } = options;
+  const { label = capital(thing) } = options;
   let at = 0;
   const step = (by: 1 | -1): void => onChoose(names[walk(at, by, names.length)]!.id);
   const arrow = (side: 'left' | 'right', which: string, by: 1 | -1): HTMLElement =>

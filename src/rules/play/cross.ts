@@ -1,3 +1,7 @@
+/**
+ * P-CROSS: the robot is on the opponent's side. Counts again once it has left and has come back by a
+ * hand's width. A robot that did not get there by itself has a short time to drive home.
+ */
 import { rotate } from '../../shared/math';
 import type { RobotState } from '../../sim/types';
 import { insideRect, otherTeam, type FloorRect } from '../../spec/field';
@@ -32,10 +36,6 @@ type Memory = {
   excused: { readonly since: number; readonly depth: number } | null;
 };
 
-/**
- * P-CROSS: the robot is on the opponent's side. Counts again once it has left and has come back by a
- * hand's width. A robot that did not get there by itself has a short time to drive home.
- */
 export const crossRule: PlayRule<Memory> = {
   start: () => ({ deepest: null, excused: null }),
   watch(view, robot, memory, encounter) {

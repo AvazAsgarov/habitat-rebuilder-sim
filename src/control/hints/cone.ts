@@ -1,3 +1,4 @@
+/** Notices a robot that hangs on a fallen cone, with its frame on the foam and its wheels in the air. */
 import { overlaps } from '../../rules/zones';
 import { headingOf, tiltAngle, wrapAngle } from '../../shared/math';
 import type { PieceState, RobotState, WorldState } from '../../sim/types';
@@ -18,7 +19,6 @@ export interface ConeMemory {
   readonly way: WayOff | null;
 }
 
-/** Notices a robot that hangs on a fallen cone, with its frame on the foam and its wheels in the air. */
 export class ConeWatch {
   /** The way off from the moment the hint should appear until the robot is free, otherwise null. */
   way: WayOff | null = null;

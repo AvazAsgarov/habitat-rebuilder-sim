@@ -1,3 +1,4 @@
+/** Drives any robot from the keys that its definition gives to its joints. */
 import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
 import { clamp, dot, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
@@ -70,7 +71,6 @@ export interface DriverMemory {
   readonly thrownBack: ThrownBackMemory;
 }
 
-/** Drives any robot from the keys that its definition gives to its joints. */
 export class ArmDriver implements Driver {
   private pacing!: Pacing;
   private readonly driveKeeper: SpeedKeeper;

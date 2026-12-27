@@ -1,3 +1,4 @@
+/** How well and how carefully the autopilot plays. */
 import { MATCH_SECONDS } from '../../spec/rules';
 import { degrees } from '../../spec/units';
 import type { Pace } from '../types';
