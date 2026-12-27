@@ -9,6 +9,7 @@ import type { RuleId, TreeValue } from '../spec/rules';
 import type { Vec3 } from '../shared/math';
 import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill';
 import type { Track } from '../replay/track';
+import type { Rescues } from './rescues';
 import type { Work } from './work';
 
 /** Where the home screen shows a mode: under Play, Train or Think. */
@@ -153,6 +154,8 @@ export interface SessionStatus {
   readonly friend?: RobotStatus;
   /** What hard hits did to each robot. Only in a match with breakdowns. */
   readonly damage?: Readonly<Partial<Record<Team, Damage>>>;
+  /** The robots that their teams have in their hands, for the picture. */
+  readonly rescues?: Rescues;
   /** Only in drills. */
   readonly drill?: DrillStatus;
   /** How often the player went back in this match. */

@@ -3,6 +3,8 @@ import { judgeKey, pageKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { el, keepTabIn, liveText, onChange } from '../../parts/dom';
+import { icon } from '../../parts/icons';
+import { LOOK_AROUND } from '../../parts/keys';
 import { listenToRuleLinks } from '../../parts/rule-link';
 import type { Overview } from '../../../render/types';
 import type { JudgedMatchInfo, JudgedResult, JudgeState, UiActions } from '../../types';
@@ -31,6 +33,8 @@ const nameOfLook = (look: Overview): string => {
 export function createJudge(actions: UiActions): JudgeScreen {
   const judge = () => actions.judge;
   let seconds = 0;
+  /** The mark is in the list, also while a scene of the match is watched again. */
+  let isKept = false;
   const number = el('span', {});
   const clock = el('strong', {});
   const setClock = liveText(clock);
@@ -46,10 +50,13 @@ export function createJudge(actions: UiActions): JudgeScreen {
     ruled: createJudgeRuling(judge),
     'end-picture': createEndPicture(judge),
   };
+  // From the usual place nobody can count the pieces in a hand.
+  const lookAround = el('p', { class: 'judge-around' }, icon('turn'), LOOK_AROUND);
   const desk = el(
     'section',
     { class: 'judge-desk', 'aria-label': 'Your calls' },
     ...Object.values(pages).map(({ element }) => element),
+    lookAround,
   );
   // Whoever has read a rule goes on with the next Space. When the rules close, the browser gives the
   // focus back to what had it before, and that must not be the link, which opens them again.
@@ -138,12 +145,13 @@ export function createJudge(actions: UiActions): JudgeScreen {
     element,
     open(about) {
       seconds = about.seconds;
+      isKept = false;
       number.textContent = `Match ${about.number} of ${about.of}`;
       tape.open(seconds);
       pages.watch.open(seconds);
     },
     draw(state) {
-      const { stage, shown, isFaster, isPaused, picture, ruling } = state;
+      const { stage, shown, isFaster, isPaused, picture, ruling, calls } = state;
       setClock(clockAt(shown, seconds));
       setLook(nameOfLook(state.look));
       setFaster(isFaster);
@@ -153,9 +161,15 @@ export function createJudge(actions: UiActions): JudgeScreen {
       if (stage === 'call') pages.call.draw(state);
       if (stage === 'ruled') pages.ruled.draw(ruling!);
       if (stage === 'end-picture') pages['end-picture'].draw(picture!, ruling);
+      // An answer needs the room, and then there is nothing left to look for.
+      lookAround.hidden =
+        !(stage === 'call' && !ruling) && !(stage === 'end-picture' && !picture?.answers);
       setStage(stage);
-      pause.show(isPaused);
+      pause.show(isPaused, !isKept && (calls.length > 0 || picture !== null));
     },
-    showResult: result.show,
+    showResult(judged) {
+      isKept = true;
+      result.show(judged);
+    },
   };
 }

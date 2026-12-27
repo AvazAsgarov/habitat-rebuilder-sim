@@ -35,7 +35,7 @@ The physical world knows nothing about the picture, so a match can run without a
 - **Keys.** `W` `A` `S` `D` or the arrow keys drive. One key moves the hand to a ready position, such as "pick up a block", and one grips and lets go. On Hard there are no ready positions, and every joint is driven by hand.
 - **Blue or red.** The settings let one player take either side. Everything follows: cameras, hints, result, replay. Blue always stands on the left of the screen, as on the field. The best run of a drill drives along as its mirror image.
 - **Start direction.** The rules let a robot look in any direction at the start. The settings offer two: toward the containers and toward the nursery. The other two look at a wall. A drill keeps its own start, because its stars belong to it, and the bot always looks at its containers.
-- **Rescue.** A robot that is stuck can be lifted with one key, for the price of P-TOUCH. [The referee](#the-referee) says where it goes on. Inside the own Starting Plot it is free, and the hints say so.
+- **Rescue.** A robot that is stuck can be lifted with one key, for the price of P-TOUCH. [The referee](#the-referee) says where it goes on. Inside the own Starting Plot it is free, and the hints say so. As long as it takes, two hands hold the robot, with sleeves in the colour of the team. They belong to the picture alone: nothing can touch them, and the time of the match says when they are there (`src/modes/rescues.ts`).
 - **Breakdowns.** With this setting a hard crash breaks a chain or the servo of the hand, and a softer one gives a warning. The robot drives on with what works, and a rescue repairs it. The display says what is lost and whether a repair is worth it: one missing chain is not worth 50 points, a broken hand is. The bot decides by the same rule. The setting is off at first, so no beginner meets it by surprise. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
 
 **Four cameras,** and `C` goes from one to the next: the place of the driver outside the field, behind the robot, above, and at the claw. The way between them is a walk round the robot, so the eye never loses it. A drag or the wheel takes the camera into the hand, and `C` gives it back.
@@ -180,7 +180,7 @@ A match against the bot that somebody stops early has no winner and does not cou
 
 **The replay** opens on the player's last mistake, because that is the question in the player's head. It begins two seconds before the decision and stops at it. A card names the points, the rule and the reason. Whoever plays on sees what became of it. When the replay closes, the match stands where it stood.
 
-The list holds every penalty, every finished tree, every tree that fell and every new leader, each in one scene only. What the referee counts only at the end, such as a piece at a wall, is in the list if nobody put it right. In a drill it holds only penalties.
+The list holds every penalty, every finished tree, every tree that fell and every new leader, each in one scene only. What the referee counts only at the end, such as a piece at a wall, is in the list if nobody put it right. In a drill it holds only penalties. A scene of a rescue goes on until the hands have reached the robot.
 
 **The spot.** At the decision the picture shows where and why, before anybody has read the card:
 
@@ -274,7 +274,9 @@ A drill has one number that can get better. It ends as soon as that number is fi
 **Last 30 seconds** measures the points that the student wins or loses in the last half minute, compared with leaving everything as it is.
 
 - There are eight prepared situations, such as a missing cone, two penalties at once, or a tempting new tree that takes too long. They are plain data in `src/modes/last-seconds/situations.ts`: what stands where, what the robot holds, the choices, and one sentence that says why the first choice is the best. After them come new situations from a seed.
-- The match has gone on before. So the 300 for four loose pieces is already paid, and it comes again only when three have become four again. That is one of the things to find out.
+- Every loose piece is in the first picture of the camera "Driver", and the robot hides none that lies in the nursery. A test checks that.
+- The match has gone on before, so what happened then costs nothing now.
+- A piece that ends on the side of the other team wins nothing, and such a run gets two stars at most. The result says that a real referee may send the team out for it. The score of a match does not do that, because our referee cannot see what somebody wants ([reading 37](../competition/rule-interpretations.md)). But here it would be the cheapest way out of a full field, and nobody should learn that.
 - Signs stand over the field. Red ones say what a place costs now, white ones what one more piece would earn there. They show what is at stake and never what to do. The stars stay away until the end, because they would give the answer.
 - The robot may start with a piece in its claw. Before the clock starts it closes the open hand around the piece and goes up, so the claw really holds it (`src/modes/start-holding.ts`).
 - The points are always those that would count if the match ended now. So a piece in the claw costs its 50 from the first moment. To lift a loose piece wins nothing, only a good place for it does.
@@ -340,8 +342,9 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 Two bots play a match and break rules on purpose. The student stops the match, names the team and the rule, and sees at once whether that was right.
 
 - **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` held down makes it four times as fast, and `C` looks at one side only.
-- **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast.
+- **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast. The desk says that the mouse turns and zooms the picture: from the usual place nobody can count the pieces in a hand.
 - **After a wrong call** the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
+- **A rescue in the own Starting Plot** looks like every other one, but it is free. Whoever calls it is wrong and reads why.
 - **After a right call** the scene from the replay shows the moment. A link opens the rule.
 - **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one.
 - **The end.** Loose pieces, pieces that a robot still holds, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers.
