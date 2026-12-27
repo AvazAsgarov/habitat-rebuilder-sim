@@ -46,7 +46,6 @@ What no person has tried yet stands [below](#not-tried-yet).
 
 ### Before version 1.0
 
-- On a notebook that other programs keep busy, the strategy lab stuttered for the first ten seconds of a comparison.
 - On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
 
 ### Limits that the page tells you
@@ -58,10 +57,11 @@ What no person has tried yet stands [below](#not-tried-yet).
 | A robot that was pushed may push back until the two are apart. The referee cannot see when it is free | Rules, "Not clear yet" |
 | The strategy lab knows three plans, and a bot drives them | On the page of the lab |
 | With fewer than six matches a plan can be ahead by luck. A slow computer needs several rounds for them | On the page of the lab, with the button "More matches" |
+| When other programs keep the computer busy, the picture of the strategy lab can stop when a comparison begins: in 15 tries at worst for 5 seconds. [What we measured](design/physics-notes.md#a-slow-computer) | On the page of the lab, while the bot plays |
 | Two bots that break rules make clearer mistakes than people do | In the result of a judged match, when the window has room for it |
 | In the last 30 seconds a choice is worth what an average driver gets from it. A better one can do more | In the result, below "All situations" |
 | On a slow computer a match to judge has to wait in between | In the match: "One moment…" |
-| On a slow computer, or without a graphics card, a match can run in slow motion. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
+| On a slow computer, or without a graphics card, a match can run in slow motion, with fewer pictures. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
 | No team has the small picture of the claw in a real match | In the settings, at the camera "Driver" |
 | Safari deletes your results when you do not open the page for seven days | Below the results |
 | Phones and tablets have no keys to drive with. With a keyboard they can play | On a page of their own |
@@ -79,7 +79,7 @@ You can close one of these gaps. Try it, and [tell us](https://github.com/AvazAs
 - **Two people** on one keyboard. We worked out on paper [which keys get lost](design/simulator-design.md#two-people-one-keyboard), for the wiring of one laptop.
 - **A whole tournament** by a person.
 - **Larger text, high contrast or a screen reader,** by somebody who needs them.
-- **A slower laptop,** and any browser but Chrome on Windows on a real one ([#16](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/16)). So far we only [made ours four times as slow](design/physics-notes.md#a-slow-computer).
+- **A slower laptop,** and any browser but Chrome on Windows on a real one ([#16](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/16)). So far we only [made ours slower](design/physics-notes.md#a-slow-computer). A laptop with an Intel N100 should play everything. One with two weak cores, such as a Celeron N4020, should play alone at its real speed, and against Champion in slow motion.
 
 ### In the physics
 
