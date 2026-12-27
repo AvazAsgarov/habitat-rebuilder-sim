@@ -6,29 +6,19 @@ import type { Locator, Page } from '@playwright/test';
 import type { MatchResult } from '../../src/modes/types';
 import type { Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
-import { side, trees } from '../../src/ui/logic/testing';
-import { makeUp, type MadeUp } from './made-up';
+import { matchResult, side, trees } from '../../src/ui/logic/testing';
+import { makeUp, type Say } from './made-up';
+import { clock, FIRST_PICTURE, pauseMenu, resultPage, startMatch } from './pages';
 import { expect, test } from './problems';
 import { holdClock } from './still-clock';
-import { visitWith } from './visit';
+import { FRIEND, visitWith } from './visit';
 
 const robotId = ROBOTS[0]!.id;
-const FRIEND = {
-  robotId: ROBOTS[1]!.id,
-  level: 'easy',
-  pace: null,
-  camera: 'driver',
-  facing: 'containers',
-} as const;
 const CLAWS = ['Space', 'Enter', 'NumpadEnter'];
 
-const run: MatchResult = {
-  ...{ modeId: 'solo-match', robotId, level: 'easy', pace: 'calm', team: 'blue' },
-  ...{ seed: 1, treeValue: 140, seconds: 180, rewinds: 0, ...side('blue', trees(1)) },
-};
+const run = matchResult(side('blue', trees(1)));
 const friend = { ...FRIEND, team: 'red', pace: 'calm', ...side('red', trees(2)) } as const;
-const drill = { value: null, unit: 'seconds', better: 'lower', because: 'You lost a cone.' };
-const nothing = { ...run, ...side('blue', {}), seconds: 30 };
+const drill = { value: null, stars: 0, because: 'You lost a cone.' } as const;
 
 interface Way {
   name: string;
@@ -41,7 +31,7 @@ const WAYS: Way[] = [
   {
     name: 'a drill',
     settings: { modeId: 'ramp-run' },
-    result: { ...nothing, modeId: 'ramp-run', drill: { ...drill, stars: 0 } } as MatchResult,
+    result: matchResult({ modeId: 'ramp-run', seconds: 30, drill }),
   },
   {
     name: 'two friends',
@@ -51,23 +41,19 @@ const WAYS: Way[] = [
   },
 ];
 
-const result = (page: Page) => page.getByLabel('Result', { exact: true });
-const paused = (page: Page) => page.getByRole('dialog', { name: 'Paused' });
-
 /** A match that runs, on a page whose clock stands still. */
 async function play(
   page: Page,
   { settings, isForTwo }: Omit<Way, 'name' | 'result'>,
-): Promise<(next: MadeUp) => Promise<void>> {
+): Promise<Say> {
   if (isForTwo) await page.setViewportSize({ width: 960, height: 400 });
   await page.clock.install();
   const say = await makeUp(page);
   await visitWith(page, { settings: { quality: 'fast', robotId, ...settings } });
   if (isForTwo) await page.getByRole('button', { name: /^Two players/ }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await startMatch(page, page.getByRole('button', { name: 'Start', exact: true }));
   await say({ status: { phase: 'running', countdown: 0, elapsed: 60, remaining: 42 } });
-  await expect(page.getByRole('timer')).toHaveText('0:42');
+  await expect(clock(page)).toHaveText('0:42');
   await holdClock(page);
   return say;
 }
@@ -90,24 +76,24 @@ for (const way of WAYS) {
     await page.keyboard.down('Space');
     await say({ status: { phase: 'finished' }, result: way.result });
     // The clock stands still, so no picture of this page is drawn yet.
-    await expect(result(page)).toBeVisible();
+    await expect(resultPage(page)).toBeVisible();
     await page.keyboard.press('Enter');
-    await expect(result(page)).toBeVisible();
+    await expect(resultPage(page)).toBeVisible();
     // A slow computer needs two seconds for the first picture of the page.
     await page.clock.fastForward(2000);
     await page.keyboard.press('NumpadEnter');
-    await expect(result(page)).toBeVisible();
+    await expect(resultPage(page)).toBeVisible();
     await draw(page);
     await page.clock.fastForward(300);
     await page.keyboard.up('Space');
-    await hammer(page, 8, result(page));
+    await hammer(page, 8, resultPage(page));
     // Now it is quiet for almost a second, then for a whole one.
     await page.clock.fastForward(800);
     await page.keyboard.press('Space');
-    await expect(result(page)).toBeVisible();
+    await expect(resultPage(page)).toBeVisible();
     await page.clock.fastForward(1000);
     await page.keyboard.press('Enter');
-    await expect(result(page)).toBeHidden({ timeout: 30_000 });
+    await expect(resultPage(page)).toBeHidden(FIRST_PICTURE);
   });
 }
 
@@ -121,19 +107,19 @@ for (const way of WAYS.filter(({ name }) => name !== 'a drill')) {
       document.hasFocus = () => false;
       window.dispatchEvent(new Event('blur'));
     });
-    await expect(paused(page)).toBeVisible();
+    await expect(pauseMenu(page)).toBeVisible();
     await draw(page);
-    await hammer(page, 5, paused(page));
+    await hammer(page, 5, pauseMenu(page));
     // Another window was in front for a while.
     await page.clock.fastForward(20_000);
     await page.evaluate(() => {
       document.hasFocus = () => true;
       window.dispatchEvent(new Event('focus'));
     });
-    await hammer(page, 5, paused(page));
+    await hammer(page, 5, pauseMenu(page));
     await page.clock.fastForward(1000);
     await page.keyboard.press('Enter');
-    await expect(paused(page)).toBeHidden();
+    await expect(pauseMenu(page)).toBeHidden();
   });
 }
 
@@ -142,10 +128,10 @@ test('one of two friends takes a break, and the claw of the other one does not e
 }) => {
   await play(page, WAYS[2]!);
   await page.keyboard.press('Escape');
-  await expect(paused(page)).toBeVisible();
+  await expect(pauseMenu(page)).toBeVisible();
   await draw(page);
-  await hammer(page, 8, paused(page));
+  await hammer(page, 8, pauseMenu(page));
   await page.clock.fastForward(1000);
   await page.keyboard.press('Space');
-  await expect(paused(page)).toBeHidden();
+  await expect(pauseMenu(page)).toBeHidden();
 });

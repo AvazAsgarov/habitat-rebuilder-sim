@@ -1,14 +1,15 @@
 import type { Page } from '@playwright/test';
-import type { MatchResult, SessionStatus } from '../../src/modes/types';
 import { SKILLS } from '../../src/progress/path';
 import type { SavedResult } from '../../src/progress/types';
 import { EDITION } from '../../src/replay/edition';
 import { ROBOTS } from '../../src/robots';
-import { side, trees } from '../../src/ui/logic/testing';
+import { matchResult, robotStatus, side, trees } from '../../src/ui/logic/testing';
 import { drawRarely } from './draw-rarely';
 import { tabTo } from './keyboard';
 import { makeUp } from './made-up';
+import { display, FIRST_PICTURE, hintLine, leaveMatch, matchBegins, resultPage } from './pages';
 import { expect, test } from './problems';
+import { pressUntil } from './quiet-keys';
 import { bestRun, result, visitWith } from './visit';
 
 test.use({ viewport: { width: 900, height: 506 } });
@@ -26,9 +27,8 @@ const skill = (page: Page, title: string) => page.getByRole('radio', { name: tit
 
 /** Ends the match that was started and waits for the home screen. */
 async function leave(page: Page): Promise<void> {
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Leave/ }).click();
+  await matchBegins(page);
+  await leaveMatch(page);
   await expect(offer(page)).toBeFocused();
 }
 
@@ -73,7 +73,7 @@ test('the next step against a bot brings the bot along', async ({ page }) => {
   });
   await expect(offer(page)).toContainText('Beat Rookie');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Rookie bot')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Rookie bot')).toBeVisible(FIRST_PICTURE);
 });
 
 test('whoever has done everything gets the oldest record to beat', async ({ page }) => {
@@ -108,27 +108,10 @@ test('the second step leads to a block in a container, and says so at once', asy
   await visitWith(page, { steps: ['bumper'] });
   await expect(offer(page)).toContainText(SECOND);
   await page.keyboard.press('Enter');
-  const match = page.getByLabel('Match display');
-  await expect(match).toBeVisible({ timeout: 30_000 });
-  const line = match.locator('.message');
-  const robot: SessionStatus['robot'] = {
-    team: 'blue',
-    ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: false, isHandOpening: false },
-    ...{
-      carrying: 0,
-      cones: 0,
-      rescueIn: null,
-      isStuckOnBumper: false,
-      isHandAtBumper: false,
-      isHandInContainer: false,
-      wayOffCone: null,
-      wayFree: null,
-      isRescueAsked: false,
-      isRescueFree: false,
-      isKeepingFree: false,
-      loose: 0,
-    },
-  };
+  const match = display(page);
+  await matchBegins(page);
+  const line = hintLine(page);
+  const robot = robotStatus();
   const block = side('blue', { 'S-BLOCK1': 1, 'P-LOOSE': 1 });
   const nothing = side('blue', { 'P-LOOSE': 1 });
 
@@ -149,12 +132,9 @@ test('the second step leads to a block in a container, and says so at once', asy
 
   // The block falls out again. The step stays done, and it is the news above a score below zero.
   await say({
-    result: {
-      ...{ modeId: 'free-practice', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm' },
-      ...{ team: 'blue', seed: 1, treeValue: 140, seconds: 44, rewinds: 0, ...nothing },
-    },
+    result: matchResult({ modeId: 'free-practice', seconds: 44, ...nothing }),
   });
-  const end = page.getByLabel('Result', { exact: true });
+  const end = resultPage(page);
   await expect(end.locator('.step-done')).toHaveText(`Step 2 of ${ALL} done${SECOND}`);
   await expect(end.locator('.step-done ~ .total')).toHaveText(/50\s+points/);
   await expect(end.getByText('Loose piece: \u221250')).toBeVisible();
@@ -169,7 +149,7 @@ test('a step that is done stays done when the match is left', async ({ page }) =
   const say = await makeUp(page);
   await visitWith(page, { steps: ['bumper'] });
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await matchBegins(page);
   await say({ status: { scores: { blue: side('blue', { 'S-BLOCK1': 1 }).score } } });
   await expect(page.locator('.banner')).toHaveText('Step 2 done');
   await leave(page);
@@ -182,34 +162,26 @@ test('a finished step leads on to the next one, once', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await makeUp(page);
   await visitWith(page, { steps: ['bumper', 'first-block'] });
-  const end = page.getByLabel('Result', { exact: true });
+  const end = resultPage(page);
   const main = end.locator('.main-button');
   const step = end.locator('.step-done');
-  const played = (change: Partial<MatchResult>): MatchResult => ({
-    ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm', team: 'blue' },
-    ...{ seed: 1, treeValue: 140, seconds: 180, rewinds: 0, ...side('blue', trees(1)) },
-    ...change,
-  });
   const begin = async (): Promise<void> => {
     // The keys sleep until the player could see how it ended.
-    await expect(async () => {
-      await page.keyboard.press('Enter');
-      await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 500 });
-    }).toPass({ timeout: 30_000 });
+    await pressUntil(page, 'Enter', () => expect(display(page)).toBeVisible({ timeout: 500 }));
   };
 
   await begin();
-  await say({ result: played(side('blue', trees(1, { 'P-WALL': 1 }))) });
+  await say({ result: matchResult(side('blue', trees(1, { 'P-WALL': 1 }))) });
   await expect(step).toHaveText(`Step 3 of ${ALL} doneFinish a tree`);
   await expect(main).toHaveText(`Next step ${DRILL}`);
   await expect(main).toBeFocused();
 
   await begin();
   // After a whole match the keys hide by themselves. The one that starts a drill again stays.
-  const keys = page.getByLabel('Match display').locator('.match-keys .plate');
+  const keys = display(page).locator('.match-keys .plate');
   await expect(keys.filter({ visible: true })).toHaveText('AgainBackspaceKeysH');
   const drill = { value: 9, stars: 1, because: 'The second tree stood too close.' } as const;
-  const run = played({ modeId: 'precision', seconds: 30, ...side('blue', {}), drill });
+  const run = matchResult({ modeId: 'precision', seconds: 30, drill });
   await say({ result: run });
   await expect(step).toHaveText(`Step 4 of ${ALL} done${DRILL}`);
   await expect(end.locator('.next-step')).toHaveText(/^Next star: \d+ mm or more$/);
@@ -220,11 +192,8 @@ test('a finished step leads on to the next one, once', async ({ page }) => {
   }
 
   // The same once more is nothing new.
-  await expect(async () => {
-    await page.keyboard.press('Backspace');
-    await expect(end).toBeHidden({ timeout: 500 });
-  }).toPass({ timeout: 30_000 });
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await pressUntil(page, 'Backspace', () => expect(end).toBeHidden({ timeout: 500 }));
+  await matchBegins(page);
   await say({ result: run });
   await expect(end).toBeVisible();
   await expect(step).toHaveCount(0);

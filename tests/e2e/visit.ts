@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import manifest from '../../package.json' with { type: 'json' };
 import type { BestRun } from '../../src/progress/best-runs';
-import type { SavedResult, Settings, Tournament } from '../../src/progress/types';
+import type { FriendSettings, SavedResult, Settings, Tournament } from '../../src/progress/types';
 import { EDITION } from '../../src/replay/edition';
 import { ROBOTS } from '../../src/robots';
 
@@ -62,3 +62,12 @@ export const bestRun = (modeId: string, value: number, change: Partial<BestRun> 
   edition: EDITION,
   ...change,
 });
+
+/** The second player of two friends, as the settings keep them. */
+export const FRIEND: FriendSettings = {
+  robotId: ROBOTS[1]!.id,
+  level: 'easy',
+  pace: null,
+  camera: 'driver',
+  facing: 'containers',
+};
