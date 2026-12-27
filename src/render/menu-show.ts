@@ -1,5 +1,6 @@
 /** The robot behind the menu: its show, and how it lies in the player's hand. */
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { STRIDE } from '../sim/frame';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import { idlePose, MENU, NARROW_MENU, type CameraPose } from './cameras';
 import { IdleScene } from './idle';
@@ -90,8 +91,8 @@ export class MenuShow {
       outline.addBox(boxAround(geometry), matrix);
     }
     for (const i of this.scene!.carried) {
-      place.fromArray(scene.pieces, i * 7);
-      turn.fromArray(scene.pieces, i * 7 + 3);
+      place.fromArray(scene.pieces, i * STRIDE);
+      turn.fromArray(scene.pieces, i * STRIDE + 3);
       outline.addBox(PIECE_BOXES[kinds[i]!], frame.compose(place, turn, ONE));
     }
   }

@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
-import { scene, type Scene } from '../rules/testing/scene';
-import type { DriveOrder } from '../sim/types';
-import type { PieceKind } from '../spec/pieces';
-import { ConeWatch, type WayOff } from './cone-hint';
+import { scene, type Scene } from '../../rules/testing/scene';
+import type { DriveOrder } from '../../sim/types';
+import type { PieceKind } from '../../spec/pieces';
+import { ConeWatch } from './cone';
+import type { WayOff } from './touching';
 
 const DT = 1 / 120;
 

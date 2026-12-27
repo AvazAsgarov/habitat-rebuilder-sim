@@ -3,7 +3,7 @@ import { clamp } from '../../shared/math';
 import type { EffectKind } from './plan';
 import type { Story } from './stories';
 
-export interface Stance {
+interface Stance {
   /** Way up since the beginning, in heights of the text. Losses sink. */
   readonly rise: number;
   readonly scale: number;

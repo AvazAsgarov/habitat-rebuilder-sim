@@ -105,7 +105,7 @@ test('the last step opens the page of the tournament', async ({ page }) => {
   await visitWith(page, {
     settings: { modeId: 'solo-match' },
     results: [against('champion', 620, 570), result(560, { trees: 4 })],
-    'best-runs': drills.map((id) => bestRun(id, 9.7)),
+    'best-runs': [...drills.map((id) => bestRun(id, 9.7)), decided],
   });
   await expect(offer(page)).toHaveText('Next step Play a tournament');
   await page.keyboard.press('Enter');

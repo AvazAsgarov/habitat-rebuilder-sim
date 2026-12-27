@@ -160,6 +160,22 @@ describe('a match begins together with its first picture', () => {
     expect(inputs()).toEqual([{ type: 'input', hands: [{ held: [KEYS['KeyW']], pressed: [] }] }]);
   });
 
+  test('Escape before that is not lost: the match opens and stands still', async () => {
+    press(PAGE_KEYS.pause);
+    press(PAGE_KEYS.pause);
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showMatch).toHaveBeenCalledOnce();
+    expect(ui.showPause).toHaveBeenCalledOnce();
+    drawPage();
+    expect(inputs()).toEqual([]);
+    // The next match knows nothing of it.
+    startMatch();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showPause).toHaveBeenCalledOnce();
+  });
+
   test('of two starts only the last one begins', async () => {
     const endFirst = finish;
     actions.quit();
@@ -867,6 +883,19 @@ describe('the strategy lab', () => {
     expect(view.showIdle).toHaveBeenCalledOnce();
     // The worker of the match had nothing to do with it.
     expect(physics.sent).toEqual([]);
+  });
+
+  test('Escape while one of its matches opens leads back to it', async () => {
+    let finish = (): void => {};
+    view.firstPicture!.mockImplementation(() => new Promise<void>((good) => (finish = good)));
+    compare();
+    actions.lab.watch('blocks-first', 90);
+    worker.onmessage({ data: LAB_REVIEW });
+    press(PAGE_KEYS.pause);
+    expect(ui.returnToLab).not.toHaveBeenCalled();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.returnToLab).toHaveBeenCalledOnce();
   });
 
   test('stops at once when a match starts: the two never share the computer', () => {
