@@ -1,7 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 import { ROBOTS } from '../../src/robots';
+import { event, side, trees } from '../../src/ui/logic/testing';
 import { drawRarely } from './draw-rarely';
 import { pressTab, tabTo } from './keyboard';
+import { makeUp } from './made-up';
 import {
   clock,
   display,
@@ -37,6 +39,19 @@ const painted = (group: Locator) =>
     );
 const expectPainted = (group: Locator, name: string, options?: { timeout: number }) =>
   expect.poll(() => painted(group), options).toEqual([name]);
+
+/**
+ * Whether a penalty card is there and none covers the scoreboard. A card leaves by itself, so both
+ * are measured at the same moment.
+ */
+const cardsClearOfBoard = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const { right, bottom } = document.querySelector('.scoreboard.duel')!.getBoundingClientRect();
+    const cards = [...document.querySelectorAll('.card')].map((card) =>
+      card.getBoundingClientRect(),
+    );
+    return cards.length > 0 && cards.every(({ left, top }) => left >= right || top >= bottom);
+  });
 
 test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhere', async ({
   page,
@@ -155,14 +170,26 @@ test('a match without an opponent shows no trace of one', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Two robots' })).toBeHidden();
 });
 
-test('the scoreboard stays in the middle and clear of the other plates in every window', async ({
+test('in every window the scoreboard shows the work of both, clear of the other plates', async ({
   page,
 }) => {
+  const say = await makeUp(page);
   await page.goto('/');
   await choices(page, 'Mode').getByText('Full match').click();
   await choices(page, 'Bot').getByText('Champion').click();
   await startButton(page).click();
   await expect(board(page, 'Champion bot')).toBeVisible(FIRST_PICTURE);
+  const scores = {
+    blue: side('blue', trees(2, { 'P-CROSS': 1 })).score,
+    red: side('red', trees(1, { 'P-HIT': 1 })).score,
+  };
+  await say({ status: { scores } });
+  // The small pictures say in words what they show, and where they have no room the words stand there.
+  const work = (name: string, count: RegExp) =>
+    board(page, name)
+      .getByRole('img', { name: count })
+      .or(board(page, name).getByText(count))
+      .filter({ visible: true });
 
   for (const [width, height] of [
     [1920, 1080],
@@ -180,5 +207,12 @@ test('the scoreboard stays in the middle and clear of the other plates in every 
     expect(middle!.x + middle!.width / 2, size).toBeCloseTo(width / 2, 0);
     expect(left!.x + left!.width, size).toBeLessThan(middle!.x);
     expect(middle!.x + middle!.width, size).toBeLessThan(right!.x);
+
+    await expect(work('You', /^2 (finished )?trees$/), size).toBeInViewport({ ratio: 1 });
+    await expect(work('Champion bot', /^1 (finished )?tree$/), size).toBeInViewport({ ratio: 1 });
+    await expect(board(page, 'You').getByText('−50'), size).toBeInViewport({ ratio: 1 });
+    await expect(board(page, 'Champion bot').getByText('−100'), size).toBeInViewport({ ratio: 1 });
+    await say({ events: [event('P-CROSS')] });
+    await expect.poll(() => cardsClearOfBoard(page), `a card at ${size}`).toBe(true);
   }
 });

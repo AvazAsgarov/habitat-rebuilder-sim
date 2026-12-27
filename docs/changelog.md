@@ -35,11 +35,12 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause and while another window is in front.
 - A full hall when you play against a bot or a friend, and in a tournament: barriers, a referee, tables of other teams and people who watch. They look round, and some of them lift their arms for a finished tree. A practice still has the hall to itself.
 - A scoreboard on a stand shows the time and both scores. In a replay it shows those of the moment that you see.
-- Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too, and the signs over the field grow with it.
+- Text size: normal, large or very large, as the first question of the settings and in the pause menu. The font size of your browser counts, too, and the signs over the field grow with it. When the text cannot grow any more, the settings say that it needs a larger window.
 
 **Better**
 
 - A scene in a replay says in a word whose it is, also in a small window. Before, only its colour did.
+- With little room, a match for two robots shows the trees and the penalties of both in words below the scores. The page of the tournament keeps the other matches of the round.
 - Two players in a small window see the row that their keys change. A window that is too narrow says what helps, and the keyboard check scrolls.
 - After a match that you have judged, every scene says in a word whose mistake it was.
 - With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which. The drawings of the rules and the curves of the strategy lab stay on white paper.
