@@ -6,6 +6,7 @@ import { ORDERS } from '../../logic/advice';
 import { modeTitle } from '../../logic/catalogue';
 import { formatPoints } from '../../logic/format';
 import { stepsDone } from '../../logic/path-words';
+import { lossOf } from '../../logic/bill';
 import { compareWithBest, isNewBest, practiceNote } from '../../logic/verdict';
 import { countUp } from '../../parts/count-up';
 import { el } from '../../parts/dom';
@@ -42,6 +43,7 @@ export function soloResult(data: UiData, result: MatchResult, about: AboutResult
   // The step is what comes next, and the sentence above names it.
   const advice = lost.length > 0 || result.crew ? null : nextStep(data, result, bill, about);
   const { costliest } = bill;
+  const loss = lossOf(bill);
   const isTold =
     step !== null
       ? step.skill.target.kind === 'clean'
@@ -60,6 +62,9 @@ export function soloResult(data: UiData, result: MatchResult, about: AboutResult
         countUp(score.total),
         ' ',
         el('span', {}, 'points'),
+        // The score alone would hide how much was built, and how much of it was given away.
+        ' ',
+        loss < 0 ? el('small', {}, `${score.earned} earned, ${-loss} lost`) : null,
       ),
       cost && el('p', { class: 'cost' }, `${cost.rule.title}: ${formatPoints(cost.sum)}`),
       savedNote(saved),

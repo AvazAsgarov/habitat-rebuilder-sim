@@ -1,15 +1,27 @@
 /** Which matches of the strategy lab the chart shows, and where its curves stand. */
 import { BUILDING_PLANS, type BuildingPlan } from '../../control/bot';
 import { scaleFor, type Scale } from './scale';
-import { curveOf, finished, sharedSeeds, type CurvePoint, type LabView } from '../../modes/lab';
+import {
+  curveOf,
+  finished,
+  firstField,
+  middleRuns,
+  sharedSeeds,
+  type CurvePoint,
+  type LabView,
+} from '../../modes/lab';
 
 /**
- * While the bot plays, every match draws along. Afterwards only the fields count that every plan has
+ * The line of each plan is one match: the one in the middle, and before there is one the match on
+ * the first field, as far as it has been played. The shade shows how far all matches lie apart. While
+ * the bot plays, every match draws along there. Afterwards only the fields count that every plan has
  * played to the end: the chart must not say anything else than the words below it. If it was stopped
  * before there was such a field, the chart keeps what it had.
  */
 export function curvesOf({ matches, isRunning }: LabView): Map<BuildingPlan, CurvePoint[]> {
-  const seeds = sharedSeeds(finished(matches), BUILDING_PLANS);
+  const runs = finished(matches);
+  const seeds = sharedSeeds(runs, BUILDING_PLANS);
+  const middles = middleRuns(runs, BUILDING_PLANS);
   const shown =
     isRunning || seeds.length === 0
       ? matches
@@ -17,7 +29,9 @@ export function curvesOf({ matches, isRunning }: LabView): Map<BuildingPlan, Cur
   return new Map(
     BUILDING_PLANS.map((plan) => {
       const own = shown.filter((match) => match.plan === plan);
-      return [plan, curveOf(own.map(({ seconds }) => seconds))];
+      const line = middles.get(plan) ?? firstField(own);
+      const all = own.map(({ seconds }) => seconds);
+      return [plan, line ? curveOf(line.seconds, all) : []];
     }),
   );
 }

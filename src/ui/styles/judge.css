@@ -450,14 +450,14 @@ button.judged-row:hover {
   color: var(--red-text);
 }
 
-.judge-scenes {
+.judge-clips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
   margin-top: 0.35rem;
 }
 
-.judge-scene {
+.judge-clip {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -470,7 +470,7 @@ button.judged-row:hover {
   cursor: pointer;
 }
 
-.judge-scene:hover {
+.judge-clip:hover {
   background: var(--tile);
 }
 

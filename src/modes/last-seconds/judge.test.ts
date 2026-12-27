@@ -47,7 +47,11 @@ function judge(start: Scene) {
 
 test('counts from what was there at the start, up and down', () => {
   const { watched, show } = judge(loose());
-  expect(watched.status).toMatchObject({ task: situation.title, value: 0, of: 0 });
+  expect(watched.status).toMatchObject({
+    task: `${situation.title}. Decide what brings most.`,
+    value: 0,
+    of: 0,
+  });
   expect(show(field())).toBe(50);
   expect(show(loose().block(2).onMat(30, 40))).toBe(-50);
 });
@@ -75,6 +79,17 @@ describe('a piece in the hand', () => {
     const { show, points } = judge(holding().block(1).onMat(20, 28));
     expect(show(inClaw())).toBe(0);
     expect(points().sort()).toEqual([-50, 30]);
+  });
+
+  test('has a sign that says so, and on the mat it has not', () => {
+    const { watched, show } = judge(holding().block(1).onMat(20, 28));
+    const carried = () =>
+      watched.status.marks.flatMap((mark) =>
+        mark.kind === 'stake' && mark.points < 0 ? [mark.inHand] : [],
+      );
+    expect(carried()).toEqual([false]);
+    show(inClaw());
+    expect(carried()).toEqual([true]);
   });
 
   test('is part of the start when the robot begins with it, and the end counts it only once', () => {

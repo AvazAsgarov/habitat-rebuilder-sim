@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/trailer.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/trailer.jpg"><img src="docs/media/trailer.webp" alt="Trailer: a match against the bot begins. Roller Tube takes a cone and two blocks, climbs over the yellow bumper and sets a tree into a blue container" width="100%"></picture></a>
+  <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/trailer.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/trailer.jpg"><img src="docs/media/trailer.webp" alt="Trailer: Roller Tube takes a cone and two blocks, climbs over the yellow bumper and sets a tree into a blue container" width="100%"></picture></a>
 </p>
 
 <h1 align="center">Habitat Rebuilder Simulator</h1>
@@ -22,13 +22,15 @@ Foam blocks and cones lie in a shared area. Your robot takes at most three at a 
 
 You need a laptop with a keyboard. There is nothing to install and no account, and your results stay in your browser. Our tests play it in Chrome, Edge, Firefox and Safari's engine. On a real laptop we have tried [only Chrome on Windows](docs/status.md#not-tried-yet).
 
+Curious how it is built? The physics is real, and the tests play whole matches without a screen: [how it works](#how-it-works), [how true it is](#how-true-is-it), [the map of the code](AGENTS.md#map).
+
 > Unofficial. GENIUS Olympiad did not make, check or endorse this project. The [official rules](https://geniusolympiad.org) always win.
 
 ## What you can do
 
 ### Play against a bot
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/duel.jpg"><img src="docs/media/duel.webp" alt="Two robots set their first trees into the blue and the red containers. The score above counts 140 points for each" width="100%"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/duel.jpg"><img src="docs/media/duel.webp" alt="Two robots set their first trees into the blue and the red containers. The scoreboard of the hall counts 140 points for each" width="100%"></picture>
 
 The bot has the same robots, keys and rules as you. Of its three levels Rookie stops to think, and Champion does not. After the match you read why one of you had more, and the one thing to try next. You can also play alone against your best score, or practise without a clock.
 
@@ -46,7 +48,7 @@ Five matches against five other teams, as on the day of the finals. They get str
 
 ### Learn the penalties before they cost you a match
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/penalty.jpg"><img src="docs/media/penalty.webp" alt="The blue robot runs into the red one. A red card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%"></picture>
+<img src="docs/media/penalty.jpg" alt="The blue robot runs into the red one. A card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%">
 
 The referee says at once what you lost and why.
 
@@ -64,11 +66,11 @@ Each drill gives you one number to beat and up to three stars.
 
 **Precision.** Build a tree beside a finished one, in the same container. Small rules measure the room on each side in millimetres, and the smallest one counts.
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/precision.jpg"><img src="docs/media/precision.webp" alt="Tree Lifter sets a whole tree beside a finished one. A rule turns from red to green, and at the end the smallest room is 30 millimetres" width="100%"></picture>
+<img src="docs/media/precision.jpg" alt="Tree Lifter sets a whole tree beside a finished one. A rule turns from red to green, and at the end the smallest room is 30 millimetres" width="100%">
 
 **Ramp run.** Take a full load over the bumper, turn round and come home. Your best run drives along as a robot of glass.
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/ramp-run.jpg"><img src="docs/media/ramp-run.webp" alt="Tree Lifter drives over the yellow bumper and back with a tree in its claw. It crosses the finish line after 3.44 seconds, 0.7 seconds ahead of a robot of glass" width="100%"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/ramp-run.jpg"><img src="docs/media/ramp-run.webp" alt="Tree Lifter drives over the yellow bumper and back with a tree in its claw. It crosses the finish line after 3.99 seconds, 0.8 seconds ahead of a robot of glass" width="100%"></picture>
 
 **Nursery rush.** Bring two blocks and a cone home before the bot does. That is the first star, the other two are for your time.
 
@@ -84,7 +86,7 @@ One tree after the other, all blocks first, or always the nearest piece? A bot p
 
 ## Which robot would you build?
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/build.jpg"><img src="docs/media/build.webp" alt="Three robots build trees side by side. Class Bot Plus finishes its first tree when the other two finish their second" width="100%"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/build.jpg"><img src="docs/media/build.webp" alt="Three robots build trees side by side. Class Bot Plus finishes its first tree, and a moment later the other two set down their second" width="100%"></picture>
 
 | Robot | How it works | The catch |
 |---|---|---|
@@ -114,16 +116,16 @@ All three are built from the parts of one real kit and stand on the same wheels.
 
 ## Your first tree
 
-<a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/first-tree.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/first-tree.jpg"><img src="docs/media/first-tree.webp" alt="Tutorial: Class Bot Plus builds a tree, and the pressed keys light up below" width="100%"></picture></a>
+<a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/first-tree.mp4"><img src="docs/media/first-tree.jpg" alt="Tutorial: Class Bot Plus builds a tree, and the pressed keys light up below" width="100%"></a>
 
-Click the picture and watch it once. Then do the same with Class Bot Plus on Easy: the robot drives calmly, keeps you straight and moves the arm to ready positions. `W` `A` `S` `D` drive, `Space` grips and lets go.
+Click the picture and watch it once. Then press the yellow button on the home screen and do the same: the first three steps of the path are your first tree. You drive Class Bot Plus on Easy, so the robot is calm, keeps you straight and moves the arm to ready positions. `W` `A` `S` `D` drive, `Space` grips and lets go.
 
 1. Put the ring under the claw on a block. Press `1`, `Space`, `3`: down, grip, up.
 2. Cross the bumper and stop with the ring in a container. Press `4`, `Space`, `3`.
 3. Bring a second block, but set it down with `5`.
 4. Bring a cone: take it with `2`, set it down with `6`.
 
-`Shift` drives slowly, `C` [changes the camera](docs/design/simulator-design.md#driving), `T` rescues a stuck or broken robot for 50 points (free in your own Starting Plot), `M` switches the sound off and on, and `H` shows all keys of your robot. Too slow for you? Calm, normal and full speed are in the settings.
+`Shift` drives slowly, `C` [changes the camera](docs/design/simulator-design.md#driving), `T` rescues a stuck or broken robot for 50 points (free in your own Starting Plot), `M` switches the sound off and on, and `H` shows or hides all keys of your robot. Too slow for you? Calm, normal and full speed are in the settings.
 
 ## How true is it?
 

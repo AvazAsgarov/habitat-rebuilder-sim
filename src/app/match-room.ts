@@ -109,6 +109,8 @@ export class MatchRoom {
   private readonly pathWatch: PathWatch;
   private readonly runToBeat: RunToBeat;
   private readonly speed = new SpeedWatch();
+  /** The help that is on the screen now. */
+  private speedLine: SpeedHelp | null = null;
   private readonly lastTree = new LastTree();
   /** Whose tree or robot is beside the result. */
   private shown: Pick<MatchResult, 'team' | 'score'> | null = null;
@@ -170,36 +172,32 @@ export class MatchRoom {
   /** What the worker has to know. A tournament keeps the value of a tree to its end. */
   options(treeValue: SessionOptions['treeValue']): SessionOptions {
     const { breakdowns } = this.settings;
-    const { robotId, level, pace, facing } = this.choiceOf();
     return {
+      ...this.seatOf(),
       modeId: this.mode.id,
-      robotId,
-      level,
-      pace: paceOf({ level, pace }),
       treeValue,
       breakdowns,
       team: this.team,
-      facing,
       seed: this.seed,
       opponent: this.opponent(),
       crew: this.isCrew,
     };
   }
 
+  /** What a match has to know about one player. */
+  private seatOf(team?: Team) {
+    const { robotId, level, pace, facing } = this.choiceOf(team);
+    return { robotId, level, pace: paceOf({ level, pace }), facing };
+  }
+
   private opponent(): OpponentOptions {
-    const { robotId, botRobot, botSkill, friend } = this.settings;
+    const { robotId, botRobot, botSkill } = this.settings;
     if (this.round) {
       const { rival } = this.round;
       return { robotId: rival.robotId, skill: rival.skill };
     }
-    return this.isAgainstFriend
-      ? {
-          robotId: friend.robotId,
-          level: friend.level,
-          pace: paceOf(friend),
-          facing: friend.facing,
-        }
-      : { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill };
+    if (this.isAgainstFriend) return this.seatOf(TEAM_AT.right);
+    return { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill };
   }
 
   /** One picture for each player, but only one behind the menu. */
@@ -323,10 +321,14 @@ export class MatchRoom {
     const { fps, quality } = this.view.stats();
     // A match that runs late is slow as well, however quick the picture is.
     const rate = isLate ? 0 : fps;
-    if (!this.speed.update(rate, remaining, performance.now())) return null;
-    if (this.house.stage.withoutCard) return 'no-card';
-    if (isLate) return 'slow-motion';
-    return quality === 'fast' ? 'slow-at-lowest' : 'slow';
+    if (!this.speed.update(rate, remaining, performance.now())) return (this.speedLine = null);
+    const fromNow = (): SpeedHelp => {
+      if (this.house.stage.withoutCard) return 'no-card';
+      if (isLate) return 'slow-motion';
+      return quality === 'fast' ? 'slow-at-lowest' : 'slow';
+    };
+    // A match is late one moment and on time the next. Nobody can read a line that changes like that.
+    return (this.speedLine ??= fromNow());
   }
 
   /** Kept at this moment: a step that is done stays done, whatever happens in the rest of the match. */

@@ -41,7 +41,7 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     expect(stars, because).toBeGreaterThanOrEqual(2);
   });
 
-  // The room differs by 1 to 3 mm from try to try, because foam falls a little to one side.
+  // The gap differs by 1 to 3 mm from try to try, because foam falls a little to one side.
   test.each([
     [0, 2],
     [0.1, 1],

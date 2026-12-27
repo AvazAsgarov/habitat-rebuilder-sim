@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { BUILDING_PLANS, type BuildingPlan } from '../../control/bot';
-import type { CurvePoint, Standing, Summary, Verdict } from '../../modes/lab';
+import type { CurvePoint, PlanRun, Standing, Summary, Verdict } from '../../modes/lab';
 import { getRobot, ROBOTS } from '../../robots';
 import { earlyWords, planNote, planOrder, verdictWords, whyWords } from './plan-words';
 
@@ -118,17 +118,36 @@ const curve = (...middles: number[]): CurvePoint[] =>
     ...{ trees: 0, unfinished: 0, penalties: 0 },
   }));
 
-test('names the second in which two plans were farthest apart', () => {
-  const curves = (blocks: number[]) =>
-    new Map([
-      ['tree-by-tree', curve(0, 140, 280, 420)],
-      ['blocks-first', curve(...blocks)],
+describe('the second in which two plans were farthest apart', () => {
+  const TREES = [0, 140, 280, 420];
+  /** On each field one match with each plan. The first field has the two in the middle. */
+  const words = (...blocks: number[][]): string | null => {
+    const run = (plan: BuildingPlan, seed: number, totals: number[]) =>
+      ({ plan, seed, seconds: totals.map((total) => ({ total })) }) as unknown as PlanRun;
+    const curves = new Map([
+      ['tree-by-tree', curve(...TREES)],
+      ['blocks-first', curve(...blocks[0]!)],
     ] as const);
-  expect(earlyWords(curves([0, 60, 100, 420]))).toBe(
-    'After 0:02 tree by tree had 280 points, blocks first 100.',
-  );
-  // As far apart at the end as ever: the verdict has said it already.
-  expect(earlyWords(curves([0, 60, 100, 240]))).toBeNull();
+    const runs = blocks.flatMap((totals, seed) => [
+      run('tree-by-tree', seed, TREES),
+      run('blocks-first', seed, totals),
+    ]);
+    return earlyWords(curves, runs);
+  };
+  const LATE = [0, 60, 100, 420];
+
+  test('is named when the plan was ahead there on enough fields', () => {
+    const said = 'After 0:02 tree by tree had 280 points, blocks first 100.';
+    expect(words(...Array<number[]>(6).fill(LATE))).toBe(said);
+    // As far apart at the end as ever: the verdict has said it already.
+    expect(words(...Array<number[]>(6).fill([0, 60, 100, 240]))).toBeNull();
+  });
+
+  test('is not named when that can be luck', () => {
+    expect(words(...Array<number[]>(5).fill(LATE))).toBeNull();
+    const other = [0, 60, 290, 420];
+    expect(words(...Array<number[]>(5).fill(LATE), other)).toBeNull();
+  });
 });
 
 test('a robot that cannot set a cone on two blocks does something else with "Blocks first"', () => {

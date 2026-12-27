@@ -1,9 +1,9 @@
 /** Going back makes a match practice. The player is told before, at the press and on the result. */
-import type { Page } from '@playwright/test';
 import type { MatchResult } from '../../src/modes/types';
 import { SKILLS } from '../../src/progress/path';
 import { matchResult, side, trees } from '../../src/ui/logic/testing';
 import { makeUp } from './made-up';
+import { overlaps } from './overlaps';
 import { display, expectAboveButtons, hintLine, pauseMenu, resultPage, startMatch } from './pages';
 import { playFor } from './play-for';
 import { expect, test } from './problems';
@@ -61,24 +61,6 @@ for (const [width, height] of [
   });
 }
 
-/** Pairs of plates that lie on each other. */
-const overlaps = (page: Page) =>
-  page.evaluate(() => {
-    const plates = [...document.querySelectorAll('.match .plate, .match .message, .speed-line')]
-      .map((plate) => ({ name: plate.className, box: plate.getBoundingClientRect() }))
-      .filter(({ box }) => box.width > 0);
-    return plates.flatMap(({ name, box }, i) =>
-      plates
-        .slice(i + 1)
-        .filter(
-          (other) =>
-            Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left) > 1 &&
-            Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top) > 1,
-        )
-        .map((other) => `${name} and ${other.name}`),
-    );
-  });
-
 for (const [width, height] of [
   [1280, 720],
   [800, 600],
@@ -129,12 +111,20 @@ for (const [width, height] of [
 test('a first tree counts, however often the player went back', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await playFor(page, 'first-tree');
-  const goal = 'Build a tree: two blocks and a cone on top.';
-  await expect(hintLine(page)).toHaveText(goal);
+  await expect(hintLine(page)).toHaveText('Build a tree: two blocks and a cone on top.');
+  // All that a screen reader hears. The words may be gone before a slow machine looks.
+  const heard = await display(page)
+    .getByRole('status')
+    .evaluateHandle((node) => {
+      const texts: (string | null)[] = [];
+      new MutationObserver(() => texts.push(node.textContent)).observe(node, { childList: true });
+      return texts;
+    });
   await say({ status: { rewinds: 2 } });
   await expect(display(page).locator('.rewinds')).toHaveText('2 rewindsPractice: no best score');
-  await expect(display(page).getByRole('status')).toHaveText('2 rewinds. Practice: no best score');
-  await expect(hintLine(page)).toHaveText(goal);
+  await expect.poll(() => heard.jsonValue()).toContain('2 rewinds. Practice: no best score');
+  // The step goes on as before.
+  await expect(hintLine(page)).toHaveText('Drive to a flat block and take it:1Space3');
   await say({ status: { scores: { blue: side('blue', trees(1)).score } } });
   await expect(display(page).locator('.banner')).toHaveText('Step 3 done');
   await expect(hintLine(page)).toHaveText('Play on, or end the match:Esc');

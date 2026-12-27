@@ -4,7 +4,7 @@ import type { Pace } from './types';
 
 /**
  * A whole tree can tip out of some claws on the bumper. The recipe of the robot says so. At calm
- * speed the robot is slow enough without the key.
+ * speed that is rare, and nobody asks for the key. docs/robots/robots.md says how often it happens.
  */
 export const needsSlowKey = (
   { recipe, capacity }: RobotDefinition,

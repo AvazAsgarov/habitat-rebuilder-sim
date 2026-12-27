@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { wrapAngle } from '../shared/math';
-import { idlePose, MENU, type CameraPose, type Point } from './cameras';
+import { idlePose, type CameraPose, type Point } from './cameras';
 import { MenuHand } from './menu-hand';
+import { MENU } from './menu-view';
 import { orbitOf } from './orbit';
 import { project } from './testing';
 

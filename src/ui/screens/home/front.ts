@@ -20,7 +20,7 @@ import { createChooser, type PageEntry } from './chooser';
 import { createNextStep } from './next-step';
 import type { HomeState } from './state';
 
-export interface FrontActions {
+interface FrontActions {
   change(part: Partial<Settings>): void;
   /** Starts the chosen mode, after this change and for this step of the path. */
   start(part?: Partial<Settings>, stepId?: string): void;
@@ -75,6 +75,8 @@ export function createFront(
     el('strong', {}, 'Two players'),
     el('small', {}, 'on one keyboard', icon('right')),
   );
+  // Whoever opens the page for the first time does not know the game. After one step they do.
+  const game = el('p', { class: 'game' }, 'Build trees out of foam in your containers.');
   const best = el('p', { class: 'best' });
   // Until there is something to beat, its place says what the mode is.
   const about = el('p', { 'aria-hidden': 'true' });
@@ -88,6 +90,7 @@ export function createFront(
       'section',
       { class: 'front', 'aria-label': 'Play' },
       el('h1', {}, 'Habitat Rebuilder ', el('span', {}, 'Simulator')),
+      game,
       next.element,
       choices,
       go,
@@ -98,6 +101,7 @@ export function createFront(
     show(state: HomeState) {
       const { settings, robot, mode, results, runs, path, marks } = state;
       next.show(offerOf(path, modes, runs, robot), path);
+      game.hidden = path.some(({ isDone }) => isDone);
       chooser.show(state);
       // Bots drive both robots there, always the same ones.
       const isJudged = mode.isJudged === true;

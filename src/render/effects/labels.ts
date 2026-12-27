@@ -18,7 +18,7 @@ import type { Team } from '../../spec/field';
 import { TEAM_COLOR } from '../shade/palette';
 import { Squares } from '../squares';
 import { PLATE as COUNT } from './counting';
-import { CELL, Glyphs, TICK, type Alphabet } from './glyphs';
+import { CELL, Glyphs, TICK, TIMES, type Alphabet } from './glyphs';
 import type { Size } from './layout';
 import { signed, type EffectKind } from './plan';
 
@@ -57,9 +57,9 @@ export interface SignPainter {
   /** The number of a rule: white on red with too little room, and green on white with enough. */
   number(mm: string, stand: Stand, isTight: boolean, target?: Target): void;
   numberExtent(mm: string, height: number): Size;
-  /** What a place costs now, or what one more piece would earn there. */
-  stake(points: number, stand: Stand): void;
-  stakeExtent(points: number, height: number): Size;
+  /** What a place costs now, or what one more piece would earn there. `count` places share it. */
+  stake(points: number, count: number, stand: Stand): void;
+  stakeExtent(points: number, count: number, height: number): Size;
   /** One of several things that are counted. The last one is what is too much. */
   count(text: string, stand: Stand, isLast: boolean, target?: Target): void;
   end(): void;
@@ -88,7 +88,7 @@ const MARK = 3;
 const SQUARES = 11;
 /** Six rules with a line, a plate, three digits and the unit. */
 const NUMBERS = 6 * 7;
-/** Ten places with a plate and up to four signs each. */
+/** Ten places with a plate and up to four signs each. One sign for several places takes less. */
 const STAKES = 10 * 5;
 const LETTER_SPACING = 0.03;
 /** A tilted card looks as if somebody held it up. */
@@ -109,6 +109,9 @@ const RIM = 0.09;
 
 /** All labels share one texture. */
 let usual: Glyphs | null = null;
+
+const stakeText = (points: number, count: number): string =>
+  count > 1 ? `${count} ${TIMES} ${signed(points)}` : signed(points);
 
 export class Labels implements SignPainter {
   readonly mesh: Mesh;
@@ -280,18 +283,18 @@ export class Labels implements SignPainter {
     this.letters('mm', small, ink, { along });
   }
 
-  stakeExtent(points: number, height: number): Size {
+  stakeExtent(points: number, count: number, height: number): Size {
     return {
-      halfWidth: this.width(signed(points), height) / 2 + AIR * height,
+      halfWidth: this.width(stakeText(points, count), height) / 2 + AIR * height,
       halfHeight: PLATE_HALF * height,
     };
   }
 
   /** A loss looks as when it happens. A gain is not won yet, so it stands on paper. */
-  stake(points: number, stand: Stand): void {
+  stake(points: number, count: number, stand: Stand): void {
     const [paper, ink] = points < 0 ? [RED, WHITE] : [PAPER, GREEN];
-    this.plate(this.stakeExtent(points, stand.height), stand, paper, ink);
-    this.letters(signed(points), stand, ink);
+    this.plate(this.stakeExtent(points, count, stand.height), stand, paper, ink);
+    this.letters(stakeText(points, count), stand, ink);
   }
 
   count(text: string, stand: Stand, isLast: boolean, target?: Target): void {

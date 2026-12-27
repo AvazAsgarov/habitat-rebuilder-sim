@@ -6,14 +6,13 @@
 import wasmUrl from 'jolt-physics/jolt-physics.wasm.wasm?url';
 import { Session } from '../modes';
 import type { SessionOptions } from '../modes/types';
-import { createWorld, fetchEngine } from '../sim';
+import { createWorld, fetchEngine, RATE } from '../sim';
 import type { WorldSetup } from '../sim/types';
 import { Pacer } from './pacer';
 import type { FromWorker, Hands, ToWorker } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
-const RATE = 120;
 /** Milliseconds of a match that runs ahead, until the page may ask for a picture again. */
 const PORTION = 6;
 /** Milliseconds between two messages of how far it is. */
@@ -58,7 +57,7 @@ async function start(options: SessionOptions): Promise<void> {
   if (session.truth) runAhead(session);
 }
 
-/** A match without a driver: as fast as it can, so that every scene is there when it is asked for. */
+/** A match without a driver: as fast as it can, so that every clip is there when it is asked for. */
 function runAhead(match: Session): void {
   let told = -Infinity;
   const { port1: here, port2: there } = new MessageChannel();

@@ -4,7 +4,6 @@
  */
 import { keySet } from '../../control';
 import type { Pace } from '../../control/types';
-import type { Instruction } from '../../modes/drill';
 import type { NextMatch } from '../../modes/tournament';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import { paceOf, SKILLS, type BestRun, type Skill } from '../../progress';
@@ -13,16 +12,14 @@ import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
-import { CALLS, CallWatch } from '../logic/crew-calls';
 import { robotOf } from '../logic/catalogue';
 import { formatCount } from '../logic/format';
-import { goalLine } from '../logic/goal';
-import { firstOf, hintsNow, NO_HINT, type Hint } from '../logic/hints';
-import { ALONE, crewSigns, keyFor, nameOf as nameOfKey, pageKey } from '../logic/key-names';
-import { SKILL_NAMES } from '../logic/names';
-import { createRivalLine } from '../logic/rival-line';
+import { createGuide, type Guide } from '../logic/guide';
+import { NO_HINT } from '../logic/hints';
+import { ALONE, crewSigns, nameOf as nameOfKey, pageKey } from '../logic/key-names';
+import { CAMERA_NAMES, SKILL_NAMES } from '../logic/names';
+import { Speech } from '../logic/speech';
 import { spokenWords } from '../logic/spoken';
-import { createSteadyLine } from '../logic/steady';
 import { SIDE_NAMES, sideOf, withName } from '../logic/team-words';
 import { matchName } from '../logic/tournament-words';
 import { createCountdown } from '../parts/countdown';
@@ -37,7 +34,6 @@ import { createMatchNews } from '../parts/match-news';
 import { placeNews } from '../parts/news-place';
 import { pauseButton } from '../parts/pause-button';
 import { createPenaltyList } from '../parts/penalty-list';
-import { CAMERA_NAMES } from '../parts/settings';
 import { createSoloBoard } from '../parts/solo-board';
 import { wipe } from '../parts/wipe';
 import type { UiData } from '../types';
@@ -72,7 +68,7 @@ export interface MatchScreen {
 }
 
 /** Two friends play for no step, in no drill, and cannot go back. */
-export interface SoloMatchScreen extends MatchScreen {
+interface SoloMatchScreen extends MatchScreen {
   /** `next`: the display goes on with this step. */
   reachStep(next: Skill | null): void;
   /** The best run of a drill so far. */
@@ -83,9 +79,8 @@ export interface SoloMatchScreen extends MatchScreen {
   forgetAfter(time: number): void;
 }
 
-/** After a step with none to follow it in this match, for this many seconds of play: what now? */
-const WHAT_NOW_SECONDS = 12;
-const WHAT_NOW: Hint = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
+const seconds = (): number => performance.now() / 1000;
+
 /** What going back costs, on the plate that counts it. */
 const PRACTICE = 'Practice: no best score';
 
@@ -95,15 +90,14 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   /** The team of the other robot, in a tournament. */
   let rival: string | null = null;
   let last: SessionStatus | null = null;
-  let step: Skill | null = null;
+  let guide: Guide;
   let level: Settings['level'] = 'easy';
   let pace: Pace = 'calm';
-  /** Match time when the step was reached. */
-  let reachedAt: number | null = null;
-  /** Only for two people who share the robot. */
-  let calls: CallWatch | null = null;
+  /** Two people share the robot. */
+  let isShared = false;
   let signs = ALONE;
   let ownRobot: RobotDefinition;
+  let speech: Speech;
 
   const soloBoard = createSoloBoard();
   const duelBoard = createDuelBoard();
@@ -127,7 +121,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const setRewinds = onChange((count: number) => {
     rewinds.hidden = count === 0;
     rewindCount.textContent = formatCount(count, 'rewind');
-    if (count > 0) announce(`${rewindCount.textContent}. ${PRACTICE}`);
+    if (count > 0) speech.news(`${rewindCount.textContent}. ${PRACTICE}`, seconds());
   });
 
   // Camera and pause
@@ -151,10 +145,10 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   /** A crew may have found out in the pause that other keys work better. */
   function drawKeys({ keySet: id, driver }: Settings): void {
     const set = keySet(id);
-    signs = calls ? crewSigns(set, driver) : ALONE;
-    penalties.setKey(calls ? nameOfKey(set.both.penalties) : pageKey('penalties'));
+    signs = isShared ? crewSigns(set, driver) : ALONE;
+    penalties.setKey(isShared ? nameOfKey(set.both.penalties) : pageKey('penalties'));
     keyList.replaceChildren(
-      ...(calls ? crewKeyList(ownRobot, level, set, driver) : matchKeys(ownRobot, level, mode!)),
+      ...(isShared ? crewKeyList(ownRobot, level, set, driver) : matchKeys(ownRobot, level, mode!)),
     );
   }
   const showKeys = (shown: boolean): void => {
@@ -169,19 +163,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 
   const spoken = el('p', { class: 'only-spoken', role: 'status' });
   const announce = liveText(spoken);
-  const hint = createHintLine(() => calls !== null);
-  /** Said once for each move, with its keys. */
-  const say = onChange((line: string) => line && announce(line));
+  const hint = createHintLine(() => isShared);
 
-  let steady = createSteadyLine();
-  let rivalLine = createRivalLine();
-  /** What to do now, in a drill or for a step of the path. */
-  function moveOf(status: SessionStatus): Hint {
-    if (status.drill) return drillLine(status.drill);
-    if (!step) return NO_HINT;
-    if (reachedAt === null) return steady(goalLine(step, status, level), performance.now());
-    return status.elapsed - reachedAt < WHAT_NOW_SECONDS ? WHAT_NOW : NO_HINT;
-  }
   const countdown = createCountdown();
 
   const left = el('div', { class: 'match-left' }, counters.element, rewinds);
@@ -224,17 +207,14 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 
   return {
     element,
-    start({ mode: nextMode, robots, settings, step: nextStep, isCrew, round }) {
+    start({ mode: nextMode, robots, settings, step, isCrew, round }) {
       mode = nextMode;
       last = null;
-      step = nextStep;
       ownRobot = robotOf({ robots }, settings.robotId);
-      calls = isCrew ? new CallWatch() : null;
+      isShared = isCrew;
       level = settings.level;
       pace = paceOf(settings);
-      reachedAt = null;
-      steady = createSteadyLine();
-      rivalLine = createRivalLine();
+      guide = createGuide({ robot: ownRobot, level, step, isCrew });
       team = settings.side;
       rival = round?.rival.name ?? null;
       const botName = rival ?? `${SKILL_NAMES[settings.botSkill]} bot`;
@@ -254,7 +234,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       news.start({ team, isFriends: false, isDuel: isDuel(), rival });
       penalties.start(mode.seconds, isDuel() ? nameOf : null);
       announce('');
-      say('');
+      speech = new Speech(announce);
       counters.reset();
       hint.set(NO_HINT);
       countdown.start(round ? matchName(round) : undefined);
@@ -277,35 +257,23 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       counters.update(status);
       setRewinds(status.rewinds);
       countdown.update(status);
-      if (drill) announce(spokenHint(drillLine(drill)));
-      const { warning, tree, pull } = hintsNow(status, ownRobot, { level, pace }, signs);
-      // Also behind a warning, so that no old line comes back after it.
-      const goal = moveOf(status);
-      const call = calls?.now(status);
-      // The driver may leave when the operator has it. Then comes how to drive.
-      const move = firstOf(warning, call === CALLS['got-it'] ? NO_HINT : tree, goal);
-      const other = rivalLine(status);
-      if (move.text) hint.set(move);
-      else if (call && level === 'easy') hint.set({ ...NO_HINT, call });
-      // Whatever the own robot needs is more important than the other one.
-      else hint.set(firstOf(pull, other));
-      if (!warning.text && !drill && reachedAt === null) say(spokenHint(firstOf(move, other)));
+      const { shown, said } = guide.lines(status, { pace, signs }, performance.now());
+      hint.set(shown);
+      // Nothing else is said in a drill, so its old task goes even when there is no new one.
+      if (said && drill) announce(spokenHint(said));
+      else if (said) speech.line(spokenHint(said), seconds());
     },
     reachStep(next) {
-      if (!step || !last) return;
-      const text = `Step ${SKILLS.indexOf(step) + 1} done`;
+      if (!last || !guide.step) return;
+      const text = `Step ${SKILLS.indexOf(guide.step) + 1} done`;
       news.addStep(text);
-      steady = createSteadyLine();
-      if (next) step = next;
-      else reachedAt = last.elapsed;
-      say(`${text}. ${spokenHint(moveOf(last))}`);
+      const goal = spokenHint(guide.reachStep(next, last, performance.now()));
+      speech.news(`${text}. ${goal}`, seconds(), goal);
     },
     setBest: (best) => drillBoard.setBest(best),
     setGap: (gap) => drillBoard.setGap(gap),
     forgetAfter(time) {
-      // What going back has changed shows at once.
-      steady = createSteadyLine();
-      if (reachedAt !== null) reachedAt = Math.min(reachedAt, time);
+      guide.goBackTo(time);
       news.forget();
       penalties.forgetAfter(time);
       wipe(element);
@@ -321,7 +289,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       if (!last) return;
       for (const moment of moments) {
         const words = spokenWords(moment, last.scores, { team, isFriends: false });
-        if (words) announce(withName(words, rival));
+        if (words) speech.news(withName(words, rival), seconds());
       }
     },
     setSettings(settings) {
@@ -342,8 +310,3 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     },
   };
 }
-
-const drillLine = ({ task, keys = [] }: Instruction): Hint => ({
-  text: task,
-  keys: keys.map(keyFor),
-});

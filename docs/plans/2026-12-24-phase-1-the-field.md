@@ -1,6 +1,6 @@
 # Phase 1, "The field": implementation plan
 
-Finished on 2026-12-24 and released as v0.1.0. What was measured is in [the physics notes](../design/physics-notes.md), what is still open in [the status page](../status.md).
+Finished with v0.1 on 2026-12-24. History: the documents under [docs/design](../design) say how it is today. Every box below was held against the game again on 2026-12-27.
 
 **Goal:** a student opens a link, drives the Class Bot Plus on the exact field, builds trees, and plays a 3-minute solo match with full scoring and a penalty log.
 
@@ -34,19 +34,20 @@ Jolt stays behind one folder, `src/sim/jolt/`. Any `RobotDefinition` can be buil
 
 Tests:
 
-- [ ] A tree (block, block, cone) dropped 2 mm in a container stands for 10 s, for 10 random offsets.
-- [ ] The Class Bot Plus picks up a block from the mat, lifts it, turns once on the spot, and still holds it; the same for a cone.
-- [ ] It builds a whole tree in a container by commands alone, starting from pieces placed in front of it.
-- [ ] It crosses the bumper from both sides, empty and with a held cone, at full and half speed; the frame never touches the bumper.
-- [ ] Top speed is within 5 % of theory; with the turn key held it turns on the spot at 120 to 260 deg/s.
-- [ ] In every pose the pads settle within 4 mm of the height the pose asks for.
-- [ ] Standing on a block lifts the robot instead of sinking through it.
-- [ ] At the start every part is inside the 0.508 m cube.
-- [ ] `contacts` reports a piece 1 mm from a wall as not touching, and a leaning piece as touching.
-- [ ] A rescue takes 5 s, costs no held piece, and never puts the robot on the far side of the bumper from where it was.
-- [ ] Same setup and commands give the same final state; `restore` gives the same future as the first time.
-- [ ] `fillNursery` gives 24 flat blocks and 12 upright cones, inside the tape, at least 2 cm apart, for 200 seeds.
-- [ ] One robot and 36 pieces: 1 simulated second costs under 300 ms in Node.
+- [x] A tree (block, block, cone) dropped 2 mm in a container stands for 10 s, for 10 random offsets. [Test](../../src/sim/stack.test.ts)
+- [x] The Class Bot Plus picks up a block from the mat, lifts it, turns once on the spot, and still holds it; the same for a cone. [Test](../../src/sim/grip.test.ts)
+- [x] It builds a whole tree in a container by commands alone, starting from pieces placed in front of it. [Test](../../src/sim/tree.test.ts)
+- [x] It crosses the bumper from both sides, empty and with a held cone, at full and half speed; the frame never touches the bumper. [Test](../../src/sim/bumper.test.ts)
+- [x] Top speed is within 5 % of theory. [Test](../../src/sim/drive.test.ts)
+- [x] With the turn key held it turns on the spot at 120 to 260 deg/s, at normal and at full speed. The calm speed came later and is slower on purpose. [The numbers](../design/physics-notes.md#how-the-robot-follows-the-keys)
+- [x] In every pose the pads settle within 4 mm of the height the pose asks for. [Test](../../src/sim/pose.test.ts)
+- [x] Standing on a block lifts the robot instead of sinking through it. [Test](../../src/sim/robustness.test.ts)
+- [x] At the start every part is inside the 0.508 m cube. [Test](../../src/sim/pose.test.ts)
+- [x] `contacts` reports a piece 1 mm from a wall as not touching, and a leaning piece as touching. [Test](../../src/sim/contacts.test.ts)
+- [x] A rescue takes 5 s, costs no held piece, and never puts the robot on the far side of the bumper from where it was. [Test](../../src/sim/rescue.test.ts)
+- [x] Same setup and commands give the same final state; `restore` gives the same future as the first time. [Test](../../src/sim/state.test.ts)
+- [x] `fillNursery` gives 24 flat blocks and 12 upright cones, inside the tape, at least 2 cm apart, for 200 seeds. [Test](../../src/sim/nursery.test.ts)
+- [x] One robot and 36 pieces: 1 simulated second costs under 300 ms in Node. [Test](../../src/sim/performance.test.ts)
 
 ## Task 3: Referee, match and controls
 
@@ -73,11 +74,12 @@ Files: `src/render/**`. Produces `createGameView(canvas: HTMLCanvasElement, opti
 
 The field, pieces, containers, bumper and robot look like the real products described in [materials](../competition/materials.md). Everything is built in code; no downloaded models or pictures.
 
-- [ ] Every size comes from `src/spec`; robot parts follow the colliders of the definition and add detail.
-- [ ] Four cameras: driver's spot outside the field, behind the robot, above, claw.
-- [ ] A ring under the claw shows where a piece will land.
-- [ ] 1920 x 1080 on the integrated GPU: under 10 ms per picture in `balanced`; `auto` steps down when pictures take too long.
-- [ ] `dispose` and `load` leave no geometry or texture behind.
+- [x] Every size comes from `src/spec`; robot parts follow the colliders of the definition and add detail. [A test](../../src/render/robots/fit.test.ts) compares the drawn robots with the shapes of the physics.
+- [x] Four cameras: driver's spot outside the field, behind the robot, above, claw. [Test](../../src/render/cameras.test.ts)
+- [x] A ring under the claw shows where a piece will land. [Code](../../src/render/aim.ts)
+- [x] 1920 x 1080 on the integrated GPU: under 10 ms per picture in `balanced`. [Measured](../design/physics-notes.md#the-speed-of-the-picture)
+- [x] `auto` steps down when pictures take too long. [Test](../../src/render/quality.test.ts)
+- [x] `dispose` and `load` leave no geometry or texture behind. [Test](../../tests/e2e/all-evening.spec.ts)
 
 ## Task 5: Menus and match display
 
@@ -85,17 +87,19 @@ Files: `src/ui/**`, `index.html`. Produces `createGameUi(root: HTMLElement, data
 
 Home (modes, robot, help level, settings, own results), match display (time, score if it ended now, penalties so far, carried and loose pieces), penalty card with rule, reason and points, penalty log, key help, pause, result with every single item and a tip for each penalty.
 
-- [ ] Works with the keyboard alone and at 1280 x 720; text contrast at least 4.5 : 1.
+- [x] Works with the keyboard alone. [Test](../../tests/e2e/opponent.spec.ts)
+- [x] Everything fits at 1280 x 720. [Test](../../tests/e2e/menu.spec.ts)
+- [x] Text contrast at least 4.5 : 1. There was no test for it until 2026-12-27. Now [one](../../tests/styles.test.ts) works it out for the colours of the text.
 
 ## Task 6: Putting it together
 
 Files: `src/app/**`, `src/main.ts`, `tests/e2e/**`.
 
-- [ ] The worker keeps real time: it never runs more than 0.1 s behind, and slows the clock instead of jumping.
-- [ ] Leaving the tab or the window pauses the match and releases all keys.
-- [ ] In the browser: start, drive, pause, resume, finish, see the result, find it in the list after a reload.
-- [ ] A physics or graphics start that fails shows a message that says what to do.
-- [ ] 60 pictures per second in a solo match at 1920 x 1080 on this laptop.
+- [x] The worker keeps real time: it never catches up more than 0.1 s, and slows the clock instead of jumping. [Test](../../src/app/pacer.test.ts)
+- [x] Leaving the tab or the window pauses the match and releases all keys. [Test](../../tests/e2e/play.spec.ts)
+- [x] In the browser: start, drive, pause, resume, finish, see the result, find it in the list after a reload. [Test](../../tests/e2e/play.spec.ts)
+- [x] A physics or graphics start that fails shows a message that says what to do. [Test](../../tests/e2e/play.spec.ts)
+- [x] 60 pictures per second at 1920 x 1080 on this laptop. [Measured](../design/physics-notes.md#the-speed-of-the-picture)
 
 ## Task 7: Publishing
 

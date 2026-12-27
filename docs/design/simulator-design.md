@@ -26,7 +26,7 @@ A web page in TypeScript. [three.js](https://threejs.org) draws, and [Jolt](phys
 
 The physical world knows nothing about the picture, so a match can run without a screen. That is how we test rules, measure robots and compare plans.
 
-**The menu loads first.** It answers before the field is there, because the 3D view is two thirds of the code and has to be built on the graphics card. Its file is on its way while the menu is being built. Then the page builds the view in portions with short breaks, so that a click is answered in between. The physics comes last, while somebody still reads the menu, so the first match does not wait for it. Whoever presses Start earlier sees "Setting up the field". So nothing that the menu needs may import from `src/render`, only its types. The pages under Think need no field at all. `tests/first-load.test.ts` adds up what is sent: at most 300 kB before the menu can be used, and 3 MB for the whole game without its films.
+**The menu loads first.** It answers before the field is there, because the 3D view is two thirds of the code and has to be built on the graphics card. Its file is on its way while the menu is being built. Then the page builds the view in portions with short breaks, so that a click is answered in between. For that, whatever is large is built in steps (`src/render/steps.ts`): the hall, the frame of a robot, the letters of the signs. And before the first picture only a few things at a time go to the graphics card. Meanwhile a small still picture lies behind the menu: the same place in the same light, still without a robot. The field then comes in its place, and nothing jumps. [How it is made](films.md#the-picture-before-the-field). The physics comes last, while somebody still reads the menu, so the first match does not wait for it. Whoever presses Start earlier sees "Setting up the field". So the menu may import nothing from `src/render` but its types and `menu-view.ts`: a few numbers that say where the field will be. The pages of the menu wait too. Each is drawn when somebody opens it, because all of them after every click made each click slow. We measured it on 27 December 2026 in Chrome with the processor slowed down six times, in five starts, with a click every 0.2 seconds from the first moment on. The latest answer of a start came after 0.21 to 0.57 seconds. Before, that was 0.73 to 1.16 seconds. The price: the robot came 0.7 and 1.6 seconds later than before, in the two starts of each that we compared. At normal speed nothing changed: only a click in the first half second waits up to 0.4 seconds, while the browser opens the graphics card. The pages under Think need no field at all. `tests/first-load.test.ts` adds up what is sent: at most 300 kB before the menu can be used, and 3 MB for the whole game without its films.
 
 **How a match begins.** The display, the clock and the keys come together with the first picture of the match, however long a slow computer needs for it. The physics waits too. A key that is held at that moment drives from the first step, and one that was only tapped before does nothing. `Escape` is not lost: the match then opens in its pause menu. The same robots once more start at once, because the graphics card has drawn them already.
 
@@ -43,12 +43,13 @@ The physical world knows nothing about the picture, so a match can run without a
 - From the driver's place the robot hides its container exactly while it sets something down, as in the real match. So a small picture opens in the lower corner and shows the hand from the side. The large picture stays still: a camera that moves by itself takes away the feeling for where things are.
 - The camera behind the robot goes to the side at a container, towards the middle of the field, where no wall is in its way.
 - The robot always stands in the part of the picture that score, messages and keys leave free. From above that part holds the whole field.
+- The card of a penalty stands on the right for both teams, low and wide, because the field begins right below it. On the left it would cover the containers of the blue robot.
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/cameras.jpg"><img src="../media/cameras.webp" alt="The same moment from the place of the driver, from behind the robot, from above and from the claw" width="100%"></picture>
 
 ### Two people, one keyboard
 
-- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own, in one half of the picture. The first player sits on the left and is blue.
+- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own, in one half of the picture. The first player sits on the left and is blue. In the first match of two both begin with what this player has when playing alone, so that it is fair. As soon as one of them has more speed or other help, the page says so beside both names, and the result names both speeds.
 - **As a crew.** One drives, the other one has the arm and the claw. [The rules allow two controllers](../competition/rules.md). It is a choice in free practice, in the solo match, in the match against a bot and in the tournament.
 
 | | On the left | On the right, Arrows | On the right, Letters |
@@ -103,7 +104,7 @@ A crew is one pair of hands: the page joins the keys of both, and the physics do
 
 ## The referee
 
-The display shows two numbers: the penalties so far, and the score if the match ended now.
+The display shows two numbers: the score if the match ended now, and all points that are lost at this moment. So a loose piece counts there as well, until somebody picks it up. What was earned, minus the penalties, is always the score.
 
 **Whose side is it?** The official tape only divides the planting area, so the simulator uses these zones:
 
@@ -146,14 +147,14 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
 | Push | 5 cm | more than a robot shifts by accident, less than any real shove |
 | Pause between two pushes | 1 s without contact | one long shove is one mistake |
-| Clearly apart | 5 cm more room than at the last touch | one crash alone does not get there. We measured 384 with real physics, with all robots and from many sides: the two bounced at most 9 mm before they touched again, and rolled at most 4 cm apart when the driver let go of the keys. Once two robots that both drove on slid past each other |
+| Clearly apart | 5 cm more room than at the last touch | one crash alone does not get there. In 384 crashes the two bounced at most 9 mm before they touched again, and rolled at most 4 cm apart when the driver let go of the keys. Once two that both drove on slid past each other |
 | Shoved along | faster than 0.05 m/s while its own wheels do nothing | its own arm moves a parked robot at most half as fast: 0.026 m/s, measured with all robots |
 | Free to leave | 0.5 s without contact | until then, whoever did not start it may push itself free |
 | A claw closes on the other robot | it touches within 0.5 s after the order | then its robot has started it |
 | Who moves a robot | its own keys have to explain half of its way in the last second | over a second, hammering on the keys adds up to nothing. At each single moment it would look like driving |
 | Rolling on | 0.5 s | measured: from full speed our robots stand still after 0.42 to 0.47 s |
 | Turning | a robot's middle may swing round its front axle | a robot turns about the axle with the grip wheels. The referee takes its place from the wheels of each robot: 13.65 cm in front of the middle |
-| What a drive can do | 1.5 m/s and 6.5 radians per second; less when the driver asks for less | measured: 1.43 m/s and 6.3 radians per second. Movement beyond that comes from the other robot |
+| What a drive can do | 1.5 m/s and 6.5 radians per second; less when the driver asks for less | a little more than our robots [reach on the mat](physics-notes.md#how-fast-the-robots-are). Down from the bumper they are faster for a moment, and that blames nobody: their keys only have to explain half of their way |
 | Way back after being pushed over the border | 2 s from the moment when its wheels work, and the front axle at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 
 The simulator cannot judge intent, so it never disqualifies. From a robot's second hit on, it warns that a real referee might: on the card of the player's own hit, and in the result for both teams.
@@ -170,7 +171,7 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **Why the bot had more trees.** After a defeat by trees, one sentence compares how both robots worked. It names the first cause that fits: nothing was brought, pieces did not become trees, less on every trip, a long time of standing, a slower trip, or fewer trips. `src/ui/logic/work.ts` has the order and the limits.
 
-**What to try next.** One order, never a list. A mistake that cost at least as much as a finished tree comes first, and so does one that alone lost the match. After a defeat the next is what makes up for the cause above, such as "Try Normal speed", with a button that plays the next match with it. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot. When a match has finished a step of the learning path, the advice is one short line below it.
+**What to try next.** One order, never a list. Mistakes come first when all of them together cost at least as much as a finished tree, or lost the match. The advice then names the one that cost the most. Without an opponent, the points that were earned and the points that were lost stand below the score. After a defeat the next is what makes up for the cause above, such as "Try Normal speed", with a button that plays the next match with it. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot. When a match has finished a step of the learning path, the advice is one short line below it.
 
 **The last keys of a match.** `Space` and `Enter` move a claw, and on a page they press a button. Whoever still plays when the clock ends would start the next match before anybody has seen the result. So the buttons of a page that comes by itself listen only when it has been on the screen for a second and all keys have been quiet for a second, or after three seconds at the latest. A page that somebody asks for waits for a quarter of a second. `src/ui/logic/quiet.ts` has the rule.
 
@@ -208,26 +209,31 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 
 **Keeping its distance.** As long as it holds a driving key, the bot asks where the robot would stop if it let go now. When that is less than 4 cm away from the other robot, it lets go. Three things make this way longer: the speed, the power that the motors still have while the robot is getting faster, and in a fast turn the wheels that slip. For a robot that comes here anyway it does not stop far ahead, because that would not help. And whoever is being pushed may push itself free.
 
-**Which rules earn their place.** A rule that nobody can notice makes the bot harder to read. So we took the doubtful rules out, one at a time, and let the Champion bot play against robots that push and ram it: 72 matches each, with the same pieces. With all rules it got -165 points on average.
+**Pushed at a wall,** it looks for a way out first, and pushes itself free only when it finds none.
 
-| Rule | Points without it | What we did |
+**With a whole tree in its claw,** Tree Lifter holds the slow key over the bumper, as the app tells you to. Alone on the field that costs it about 60 points, because it often lacks the seconds for the eighth tree. It does it all the same: the bot should show what the app teaches.
+
+### How we chose its rules
+
+You need this only when you want to change the bot. A rule that nobody can notice makes it harder to read. So we took the doubtful ones out, one at a time, and let the Champion bot play 72 matches each against robots that push and ram it, always with the same pieces. With all rules it got -165 points on average.
+
+| Rule | Difference without it | What we did |
 |---|---|---|
-| It sees beforehand where the other robot could shove pieces onto its side | -111 ± 60 | It stays. It probably helps |
-| It looks for a moment at the start before it drives across the field | -103 ± 83 | It stays. It probably helps |
-| With a robot after it, it expects more loose pieces | -87 ± 48 | It stays. It probably helps |
+| It sees beforehand where the other robot could shove pieces onto its side | -111 ± 60 | It stays |
+| It looks for a moment at the start before it drives across the field | -103 ± 83 | It stays |
+| With a robot after it, it expects more loose pieces | -87 ± 48 | It stays |
 | It pushes back when the other robot holds it | -21 ± 60 | It stays: without it there were 108 rescues instead of 57 |
 | It leaves pieces alone that the other robot is about to take | -10 ± 50 | It is gone |
-| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone. In two later trials it was -2 ± 14 and -35 ± 24, and all tests pass without it |
+| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone |
 
-The number behind ± is the standard error. No difference here is twice as large as that, so none of them is proven. These matches ran on commit 04faa3f, with the seeds 301 to 312. The bot and the physics have changed since.
-
-A robot that the other one holds at a wall may push itself free. The bot looks for a way out first. We tried a bot that pushes at once: it got 63 ± 43 points less, in 144 matches with the seeds 365 to 388, half of them pushed and half rammed. So it still looks first.
-
-With a whole tree in its claw, Tree Lifter holds the slow key over the bumper, as the app tells you to. Alone on the field this costs it 60 ± 17 points (24 matches, seeds 401 to 424): it often lacks the seconds for the eighth tree. The bot does it all the same, because it should show what the app teaches. In the same 24 matches the bot of version 0.5 got 1093 points, and the one of 0.6 got 990. The slow key explains 60 of these 103 points. For the other 43 ± 20 we have found no reason.
+- **None of this is proven.** The number behind ± is the standard error, and no difference here is twice as large as that.
+- **The bot has changed since.** The table came with [pull request 144](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/144), in December 2026. How the bot plays today is [in the robots](../robots/robots.md#the-bot).
+- **Pushing itself free at once** brought 63 ± 43 points less in 144 matches ([pull request 205](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/205)). So it looks for a way out first.
+- **One riddle is left.** Alone with Tree Lifter the bot of version 0.5 got 1093 points in 24 matches, and the one of 0.6 got 990. The slow key explains 60 ± 17 of them. For the others we have found no reason.
 
 ## Modes
 
-The home screen shows them under three words. Each has at most four entries, so everything stays in view on a small notebook, however many ways to play there are.
+The home screen shows them under three words. Each has at most four entries, so everything stays in view on a small notebook, however many ways to play there are. A test looks at windows from 360 to 1080 pixels high, with every mode chosen and every step on the yellow button. Before the first step is done, one sentence below the title says what the game is about.
 
 | | Mode | What the student does | What it teaches |
 |---|---|---|---|
@@ -245,6 +251,19 @@ The home screen shows them under three words. Each has at most four entries, so 
 | | [Rules](#the-rules) | Looks up what brings points and what costs them | The rules, and what they leave open |
 
 **The learning path** ties them together: fourteen steps, from the way over the bumper to a win against Champion and a whole tournament. Each has a target in one mode, and the large button on the home screen starts the next one. A match that is started for a step shows one line under the clock: what to do now, and with which keys. What is done follows from the results in the browser, whichever mode they came from, so nobody who has carried a piece over the bumper is asked to do it. Nothing is locked. A result that leaves a step open says what was missing: `lacks` in `src/progress/path.ts` is the one list of that. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the reasons for the order.
+
+### The first three steps
+
+Get over the bumper, place a block, finish a tree: somebody who plays for the first time has read nothing yet. So the line above the keys leads them by the hand, and only there. From the fourth step on the player knows the moves.
+
+- **The goal comes first,** for four seconds, or during the countdown where there is one. Then follows one move at a time, with its keys: "Drive to a flat block and take it" and the three keys for it. A line never changes back and forth: it has to be right for a moment before it is shown.
+- **The next move follows from what is there,** and not from what was said before: what is in the hand, the highest open stack in the own containers, a set that already stands in the nursery, and loose pieces on the own side (`src/rules/building.ts`). So it goes on after a mistake, after a rescue, and when somebody builds in another order. In the nursery it follows the recipe of the robot. Class Bot Plus stacks in the container, the two others in the nursery.
+- **An empty crossing gets an answer:** "Now with a piece." Nobody has to guess why nothing happened. A piece that fell out on the way and is picked up behind the bumper does not count yet: "Take it back, then carry it over again."
+- **A hand that closes on nothing says so** for two and a half seconds. That is the first mistake of everybody. The words follow from how high the hand was, from what it had held before, and from the robot: the ring lies on a piece for a claw and around it for a tube. On the level "Hard" there is no ring, so the line does not speak of one.
+- **Nobody is sent off with a low hand.** A tube holds a block as soon as it closes, and then the line first says "Lift the hand". Otherwise the hand would hit the bumper.
+- **A loose piece on the own side** costs 50, so it comes before the next piece of the tree as soon as the hand is empty. A block goes into a container. A cone or a block that the tree does not need goes back into the nursery. A piece that has fallen over is hard to take: Roller Tube gets hold of such a cone only from a few directions. So after one miss the line goes on with the tree, and only the board still shows the price.
+- The words live in `src/ui/logic`: `goal.ts` for steps 1 and 2, `first-tree.ts` for step 3, `slips.ts` for mistakes. The physics only says what is there.
+- A test plays all three steps with every robot, by a driver who knows nothing but the line on the display (`src/modes/testing/newcomer.ts`). It crosses empty once, misses once and loses a piece on the way. What the line forgets to say does not happen.
 
 ### Drills
 
@@ -272,25 +291,27 @@ A drill has one number that can get better. It ends as soon as that number is fi
 **Nursery rush** measures the seconds until the student has a full set at home: two blocks and a cone, the pieces of one tree. The bot has the same task on the chosen level. If it is first, the run has no time.
 
 - Home is the planting area behind the bumper. A piece counts there once it stands upright, or once the robot has brought it across in its hand. So a robot that carries one piece drives three times, one that carries three drives once.
+- There are four steps: three pieces, and all of them at home. The board and the result count the same four.
 - A step is done for every useful piece in the hand or at home. The bot is counted in the same way, so the student sees it coming. A piece that falls over takes its step back.
 - A penalty or a rescue ends the run. Ramming the bot must never be a way to win.
 
 **Last 30 seconds** measures the points that the student wins or loses in the last half minute, compared with leaving everything as it is.
 
-- There are eight prepared situations, such as a missing cone, two penalties at once, or a tempting new tree that takes too long. They are plain data in `src/modes/last-seconds/situations.ts`: what stands where, what the robot holds, the choices, and one sentence that says why the first choice is the best. After them come new situations from a seed. There only the best choice was tried, and the learner won less than its points in 2 of 432 runs.
+- The line above the keys names the situation and the task: "Decide what brings most." It never says what that is.
+- First come the prepared situations, such as a missing cone, two penalties at once, or a tempting new tree that takes too long. They are plain data in `src/modes/last-seconds/situations.ts`: what stands where, what the robot holds, the choices, and one sentence that says why the first choice is the best. After them come new situations from a seed. There only the best choice was tried. The learner wins its points in more than three of four runs, with every robot at every speed, and a test checks that.
 - Every loose piece is in the first picture of the camera "Driver", and the robot hides none that lies in the nursery. A test checks that.
 - The match has gone on before, so what happened then costs nothing now.
 - A piece that ends on the side of the other team wins nothing, and such a run gets two stars at most. The result says that a real referee may send the team out for it. The score of a match does not do that, because our referee cannot see what somebody wants ([reading 37](../competition/rule-interpretations.md)). But here it would be the cheapest way out of a full field, and nobody should learn that.
-- Signs stand over the field. Red ones say what a place costs now, white ones what one more piece would earn there. They show what is at stake and never what to do. The stars stay away until the end, because they would give the answer.
+- Signs stand over the field. Red ones say what a place costs now, white ones what one more piece would earn there. They show what is at stake and never what to do. The stars stay away until the end, because they would give the answer. Where loose pieces lie so close that their signs would cover each other, one sign speaks for all of them: "3 × −50". A sign that finds no room near its place is left out until there is room again, because farther away it would speak of something else. The one next to the robot goes first.
 - The robot may start with a piece in its claw. Before the clock starts it closes the open hand around the piece and goes up, so the claw really holds it (`src/modes/start-holding.ts`).
 - The points are always those that would count if the match ended now. So a piece in the claw costs its 50 from the first moment. To lift a loose piece wins nothing, only a good place for it does. A sign and a sound tell that the 50 are saved when the piece is in its place, and not when the claw lifts it, as in a match.
 - The clock is the only end. Whoever has decided to do nothing more can end the run in the pause menu.
-- The result lists every choice with its points, and the player among them. A choice brings what the learner reaches in three of four runs with this robot at this speed. So the list never promises what a careful student cannot do in time. With the best choice it won less than that in 5 of 1152 runs, all of them with Roller Tube.
+- The result lists every choice with its points, and the player among them. A choice brings what the learner reaches in three of four runs with this robot at this speed. So the list never promises what a careful student cannot do in time. The sentence above the list counts in the same way, against leaving everything as it is: a loose block "saves 50" when it is moved, because "it costs 50" would be a price beside gains. Every run stands in `src/modes/measured-drills.json`.
 - The next situation is the one with the fewest stars at this robot speed, and never the one just played.
 
 **The display of a drill** is made for one glance: what to do now above the keys, the number in the middle, the steps on the left, and on the right the stars that this run can still earn. Below the number stands how far the run is ahead of or behind the best one. It compares the way that is done, not only the times (`src/app/race.ts`).
 
-**The best run** of every drill, robot and robot speed stays in the browser, with its stars and the way of the robot. When the physics, a robot or a course changes, `EDITION` in `src/replay/edition.ts` gets a new number. Then the old runs stay visible, but nobody races against them, and the first new run takes their place.
+**The best run** of every drill, robot and robot speed stays in the browser, with its stars and the way of the robot. When the physics, a robot, a course or a rule that a drill counts with changes, `EDITION` in `src/replay/edition.ts` gets a new number. Then the old runs stay visible, but nobody races against them, and the first new run takes their place.
 
 ### Stars
 
@@ -302,7 +323,9 @@ They come from measurements, never from a guess. `npm run measure` lets [the aut
 | Two | Halfway between the good runs of the learner, one in four, and three stars. They need practice, and luck hardly ever earns them |
 | Three | The exact driver, in three of four runs. So nobody is asked for more than that |
 
-- Every robot speed has its own stars, so a faster robot has to be driven better. Whoever changes the speed in the middle of a run is measured by the fastest one.
+- Every robot speed has its own stars, and a faster robot has to be driven better. Only Precision has two exceptions: Class Bot Plus has an easier first star at Normal than at Calm, and Roller Tube has easier stars at Full than at Normal, each by 1 mm. That is what the physics gives, and a test lists them.
+- Whoever changes the speed in the middle of a run gets each star at the speed where it is hardest. So a change on the way never makes a star easier.
+- With a whole tree Tree Lifter has three ways over the bumper: slowly until the whole robot is over, as the display says; slowly only while the first wheels go over; or fast all the time. At Normal and Full the automatic driver tries all three, in every drill. The stars come from the best way on which no run failed. In the ramp run that is the second way: three stars need 4.6 s at Normal and 4.0 s at Full. A learner who never holds `Shift` takes 4.9 s and 4.4 s at best. That is worth two stars, but it lost the cone in 9 of 96 runs. Whoever holds it all the way still gets the first star, and then the result says when to speed up again. [How often the tree falls](../robots/robots.md#over-the-bumper-with-a-load).
 - In the ramp run the first star gives 1.6 times that time, because the learner knows the way and a beginner stops to think.
 - In the nursery rush every win is worth the first star: being first is what the drill asks for. The rival of these measurements is a Rookie with the same robot.
 - In the last 30 seconds the automatic driver plays every choice of every situation. One star is for any points won, two for as much as the second best choice, three for as much as the best. Nobody gets a star for doing nothing.
@@ -319,7 +342,7 @@ Everything lies there as a coach would lay it on a real mat: tape, a printed wor
 - **Numbers.** The smallest room always has one, the others only where it fits. They are rounded down, so the picture never promises more room than there is.
 - **The ghost.** It stands where the best run was at the same time after the start line. It holds no pieces, because the run is recorded without them. It has a hole around the own robot, and fades when it comes close to the camera.
 
-![Ramp run: the robot is over the finish line, the best run is still at the bumper as a robot of glass, and the board says 0.7 s ahead](../media/ramp-run.jpg)
+![Ramp run: the robot is over the finish line, the best run is still at the bumper as a robot of glass, and the board says 0.8 s ahead](../media/ramp-run.jpg)
 
 ### The strategy lab
 
@@ -334,10 +357,11 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 - **The plan is the only difference.** The bot is always the champion at the chosen speed, and every plan plays on the same fields. A plan only chooses between the moves that the bot sees anyway (`src/control/bot/building-plan.ts`).
 - **A robot that cannot do a plan does what is closest to it.** Tree Lifter cannot set a cone on two blocks: its cone comes with the second block. So "Blocks first" means for it: first one block on every place.
 - **One match is luck.** The line is the match in the middle, and the shade goes from the worst to the best one. A plan is called better only when it was ahead on so many fields that a coin would do that in less than 1 of 20 tries. That needs at least six matches with each plan. Before that the page says that it can still be luck. "More matches" plays on where the last ones ended.
+- **One match in the middle.** Of each plan it is the match in the middle by the final score. With an even number it is the lower one of the two, never something halfway, and at the same score the one on the first field. The line, the row of the table at every second and "Watch" all show this one match. So its numbers add up, and what is different at another second has changed in this match. While the bot plays, another match can take its place, but only when a match is over. Which plan is better is decided by all matches, and so is whether one was ahead earlier in the match.
 - **Any second.** A slider goes through the match, and under it stands what each plan has there. A piece in the hand costs nothing yet; the last point is the final count.
 - **The reason comes from these matches,** never from a fixed text: the trees and how fast they were built, the stacks without a cone, or the penalties and their rule.
 - **Real physics.** The matches run in workers beside the page, up to nine at once, and two processor cores stay free. A field that would not be over within 100 seconds is not begun, so a slow computer plays fewer matches. Leaving the page or starting a match stops them at once.
-- **One match with each plan can be watched** in the replay, from any second. The worker that played it stays for that, with a physics engine of its own. When somebody leaves the page or starts a match, these workers go and give their memory back. The numbers stay.
+- **The match in the middle can be watched** in the replay, from any second. The recordings of all matches would need too much memory, so the workers keep only those on the first field of a comparison. When another one is in the middle, a worker plays that one again: the same plan on the same field always gives the same match. Until it is done the button says "Watch soon". These workers stay, with a physics engine of their own. When somebody leaves the page or starts a match, these workers go and give their memory back. The numbers stay.
 
 `npm run measure:lab` plays the same matches without a page.
 
@@ -345,7 +369,7 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 
 Two bots play a match and break rules on purpose. The student stops the match, names the team and the rule, and sees at once whether that was right.
 
-- **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` held down makes it four times as fast, and `C` follows one robot from near by, so one can count what it holds.
+- **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` makes it four times as fast until it is pressed again, also after a call, and `C` follows one robot from near by, so one can count what it holds.
 - **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast. The desk says that the mouse turns and zooms the picture: from the usual place nobody can count the pieces in a hand.
 - **After a wrong call** the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
 - **A rescue in the own Starting Plot** looks like every other one, but it is free. Whoever calls it is wrong and reads why.
@@ -438,13 +462,13 @@ Where the room is short, a page may say something in fewer words, but it should 
 
 **Without a mouse.** `Tab` leads through every page. In a match all keys belong to the robot, so there it does nothing.
 
-**With a screen reader.** The display speaks your points, a new leader, the last 30 seconds and every penalty. It cannot say where the pieces lie, so nobody can play by ear alone.
+**With a screen reader.** The display speaks your points, a new leader, the last 30 seconds and every penalty. A reader says only the last text that stands there, so the next move waits three seconds after such news (`src/ui/logic/speech.ts`). It cannot say where the pieces lie, so nobody can play by ear alone.
 
 `tests/e2e/access.spec.ts` tries this in a browser.
 
 ## The hall
 
-A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on.
+A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on. A match that you judge has no full hall either: the scoreboard would tell you the answers.
 
 - **The pieces come first.** The field has the strongest colours in every picture. Clothes, banners and tables are calm, and behind the containers the floor stays free.
 - **Nobody is in the way.** Whoever comes between your camera and the field fades away.
@@ -454,7 +478,7 @@ A match against another robot should feel like the day of the match. So the hall
 
 **How it is made.** Everything comes from code, so nothing is downloaded. The light is worked out once, when the hall is built, and is then part of the colours. The menu builds the hall last, in small steps after each picture, so it answers as fast as without it.
 
-**What it may cost.** At most 1.5 ms for each picture. The hall has six parts, from the most important to the least, and each [says what it costs](physics-notes.md#drawing). The quality of the picture decides which ones there is time for. When pictures come late, the automatic quality empties the hall first, and only then makes the picture coarser.
+**What it may cost.** At most 1.5 ms for each picture. The hall has six parts, from the most important to the least, and each [says what it costs](physics-notes.md#the-speed-of-the-picture). The quality of the picture decides which ones there is time for. When pictures come late, the automatic quality empties the hall first, and only then makes the picture coarser.
 
 ## Phases
 

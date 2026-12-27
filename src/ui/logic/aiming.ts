@@ -7,7 +7,7 @@ import { CONE } from '../../spec/pieces';
 import { ALONE, inWords, type KeySigns } from './key-names';
 import { recipeKeys } from './recipe-keys';
 
-export interface Aiming {
+interface Aiming {
   /** Holds for every step. */
   readonly intro: string;
   /** In the order of the recipe. Empty where the ring and the ready positions are enough. */

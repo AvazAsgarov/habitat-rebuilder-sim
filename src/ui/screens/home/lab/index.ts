@@ -37,7 +37,8 @@ const BEFORE: Words = {
 };
 const PLAYING: Words = {
   title: 'The bot is playing',
-  detail: 'The first answer comes after one match with each plan.',
+  detail:
+    'The first answer comes after one match with each plan. When other programs are busy, the picture can stop for a moment.',
 };
 const STOPPED: Words = {
   title: 'Stopped before the end',
@@ -66,17 +67,20 @@ export function createLabPage(
   let watchedBy: HTMLElement | null = null;
 
   const robot = choice<string>({
-    ...{ name: 'lab-robot', title: 'Robot' },
+    name: 'lab-robot',
+    title: 'Robot',
     options: robots.map(({ id, name }) => ({ value: id, label: name })),
     onChoose: (robotId) => change({ robotId }),
   });
   const pace = choice<Pace>({
-    ...{ name: 'lab-pace', title: 'Speed' },
+    name: 'lab-pace',
+    title: 'Speed',
     options: SPEED_ANSWERS,
     onChoose: (one) => change({ pace: one }),
   });
   const rivals = choice<Rival>({
-    ...{ name: 'lab-rival', title: 'Rival' },
+    name: 'lab-rival',
+    title: 'Rival',
     options: [{ value: 'nobody', label: 'Nobody' }, ...BOT_ANSWERS],
     onChoose(one) {
       rival = one;
@@ -135,7 +139,9 @@ export function createLabPage(
     const { robotId, botRobot, treeValue } = settings;
     const opponent = { robotId: botRobot === 'same' ? robotId : botRobot };
     return {
-      ...{ robotId, treeValue, pace: paceOf(settings) },
+      robotId,
+      treeValue,
+      pace: paceOf(settings),
       ...(rival !== 'nobody' && { opponent: { ...opponent, skill: rival } }),
     };
   };
@@ -161,7 +167,7 @@ export function createLabPage(
   /** The curves, and what the plans have at the second of the slider. */
   function drawMoment(): void {
     if (!view) return;
-    const { isRunning, watchable, matches } = view;
+    const { isRunning, watchable, coming, matches } = view;
     // An empty chart says nothing. Until there is something to see, the three plans have the page.
     element.classList.toggle('is-new', matches.length === 0);
     intro.show(state.robot);
@@ -170,7 +176,7 @@ export function createLabPage(
     const at = last === null ? MATCH_SECONDS : Math.min(chosen ?? last, last);
     const showsEnds = !isRunning && last === MATCH_SECONDS;
     chart.show({ curves, at, showsEnds, own: ownBest(view) });
-    table.show({ curves, at, watchable, robot: state.robot });
+    table.show({ curves, at, watchable, coming, robot: state.robot });
   }
 
   function drawWords(now: LabView): void {
@@ -204,7 +210,7 @@ export function createLabPage(
         ({ beaten, isClearlyBeaten }) => isClearlyBeaten || beaten === verdict.matches,
       );
       // The curves still move while the bot plays.
-      const early = isRunning ? null : earlyWords(curvesOf(now));
+      const early = isRunning ? null : earlyWords(curvesOf(now), runs);
       const most =
         loser && whyWords(summary(verdict.best.plan), summary(loser.plan), choice.treeValue);
       return [most, early].filter((text) => text != null);

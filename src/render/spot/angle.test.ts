@@ -15,7 +15,7 @@ const DISTANCE = 0.8;
 /** From the lower rim of a block, which touches the wall, to just over its upper one. */
 const ABOVE = BLOCK.height + 0.003;
 
-/** Where the camera stands for a scene, and what hides this point from it. */
+/** Where the camera stands for a clip, and what hides this point from it. */
 function lookAt(made: Clip, pieces: readonly PieceStart[], robots: readonly StartPose[] = []) {
   const { setup, solids, skins } = sceneOf(pieces, robots);
   const evidence = evidenceOf(made, setup, solids);

@@ -1,9 +1,11 @@
 /** Plays a real match for the camera: the same session as in the simulator, without the clock on the wall. */
-import { Autopilot, EXPERT, LEARNER, type Skill } from '../../../src/control/autopilot';
+import { Autopilot, EXPERT, LEARNER, type Accuracy } from '../../../src/control/autopilot';
 import { createBot } from '../../../src/control/bot';
 import type { Bot, BotOrder, BotSkill } from '../../../src/control/bot/types';
 import type { Action, Pace, PlayerInput } from '../../../src/control/types';
 import { getMode, Session } from '../../../src/modes';
+import { judgedOptions, judging } from '../../../src/modes/judging';
+import { rivalOf, type NextMatch } from '../../../src/modes/tournament';
 import { PILOTS } from '../../../src/modes/testing/pilots';
 import type { DrillPilot } from '../../../src/modes/testing/play-drill';
 import type { Review } from '../../../src/modes/clips';
@@ -43,6 +45,15 @@ export interface Game {
    * last tree begins 32 seconds before the end, so that it lands when the clock is nearly out.
    */
   readonly trees?: number;
+  /**
+   * The player forgets this rule once, after so many trees, and drives as well as before when it has
+   * cost points.
+   */
+  readonly slip?: { readonly rule: RuleId; readonly after: number };
+  /** One match of a tournament, counted from 1. The other robot is the one of this team. */
+  readonly round?: { readonly number: number; readonly rival: string };
+  /** One of the matches that a player can judge, counted from 1. It brings its own robots and seed. */
+  readonly judged?: number;
   /** What has to happen in it. The plan looks for a seed with which it does, from `seed` on. */
   readonly seek?: Wish;
 }
@@ -59,13 +70,16 @@ export type Wish =
   | 'late win'
   /** Both robots finish their tree with this number within two seconds of each other. */
   | { readonly together: number }
-  /** The blue robot runs into the other one, and nothing else happens before. */
-  | 'a hit'
+  /**
+   * Blue finishes a tree and then breaks this rule, once and as its only penalty. Without these
+   * points it would not have lost the match.
+   */
+  | { readonly lostThrough: RuleId; readonly twoColours: true }
   /** This rule costs the blue robot points within so many seconds. */
   | { readonly rule: RuleId; readonly within: number }
   /**
-   * So many trees of the blue robot within so many seconds. With `twoColours` the blocks of the
-   * first one differ: two of the same colour look like one thick block.
+   * So many trees of the blue robot within so many seconds. With `twoColours`, here and above, the
+   * blocks of the first one differ: two of the same colour look like one thick block.
    */
   | { readonly trees: number; readonly within: number; readonly twoColours?: true };
 
@@ -73,8 +87,10 @@ export type Wish =
 const DRIVERS = {
   learner: LEARNER,
   /** Shows how it is done: exactly, but slowly enough for others to follow. */
-  teacher: { aim: 0, pause: 0.2 },
-} satisfies Record<string, Skill>;
+  teacher: { aim: 0, pause: 0.2, overBumper: 'briefly' },
+  /** Holds the slow key only while the first wheels climb the bumper, as three stars want it. */
+  expert: { ...EXPERT, overBumper: 'briefly' },
+} satisfies Record<string, Accuracy>;
 
 const LAST_TRIP = MATCH_SECONDS - 32;
 const NO_KEYS: PlayerInput = { held: new Set(), pressed: new Set() };
@@ -91,13 +107,19 @@ class Seat implements Bot {
   private last: BotOrder | null = null;
 
   constructor(
-    private readonly driver: Bot,
+    private driver: Bot,
     private readonly trees: number,
   ) {}
 
-  /** A tree stands. */
-  count(): void {
+  /** A tree stands. How many are there now? */
+  count(): number {
     this.done += 1;
+    return this.done;
+  }
+
+  /** The same person drives in another way from now on. */
+  change(driver: Bot): void {
+    this.driver = driver;
   }
 
   update(state: WorldState, dt: number): BotOrder {
@@ -118,8 +140,23 @@ class Seat implements Bot {
   }
 }
 
-function modeOf({ foe, mode }: Game): string {
+/** The match of a tournament as the display wants to know it. */
+export function roundOf({ round, seed }: Game): NextMatch | null {
+  if (!round) return null;
+  return { index: round.number - 1, of: 5, rival: rivalOf(round.rival)!, seed };
+}
+
+/** Who drives the other robot. */
+export function foeOf({ foe, round }: Game): Foe | undefined {
+  if (!round) return foe;
+  const { robotId, skill } = rivalOf(round.rival)!;
+  return { robot: robotId, skill };
+}
+
+function modeOf({ foe, mode, round, judged }: Game): string {
   if (mode) return mode;
+  if (judged) return judging.id;
+  if (round) return 'tournament';
   if (!foe) return 'solo-match';
   return foe.isFriend ? 'friend-match' : 'bot-match';
 }
@@ -141,18 +178,23 @@ export class Play {
     private readonly world: World,
     private readonly pilot: DrillPilot | null,
     private readonly player: Seat | null,
+    /** Another driver for the seat of the player, one that does not care about these rules. */
+    private readonly driver: (careless?: readonly RuleId[]) => Bot,
     /** The best run before this one, played from the start to its result. */
     readonly best: DrillResult | null,
   ) {}
 
   static async start(game: Game): Promise<Play> {
-    const { robot: robotId, seed, foe, skill } = game;
+    const { robot: robotId, seed, skill } = game;
+    const foe = foeOf(game);
     let [setup, world] = [null as WorldSetup | null, null as World | null];
-    const options: SessionOptions = {
-      ...({ modeId: modeOf(game), team: 'blue', robotId, seed } as const),
-      ...({ level: 'easy', treeValue: 140, pace: game.pace ?? 'full' } as const),
-      ...(foe && { opponent: opponentOf(foe) }),
-    };
+    const options: SessionOptions = game.judged
+      ? judgedOptions(game.judged)
+      : {
+          ...({ modeId: modeOf(game), team: 'blue', robotId, seed } as const),
+          ...({ level: 'easy', treeValue: 140, pace: game.pace ?? 'full' } as const),
+          ...(foe && { opponent: opponentOf(foe) }),
+        };
     const session = await Session.create(options, async (wanted) => {
       setup = wanted;
       world = await createWorld(wanted, { rate: RATE });
@@ -162,18 +204,22 @@ export class Play {
     const drill = PILOTS[options.modeId];
     let pilot: DrillPilot | null = null;
     let player: Seat | null = null;
-    if (game.keys) {
-      // Somebody wrote down which keys to press.
+    // Films have no hands on the keys, so a bot sits in the player's seat as well.
+    const level = !skill || skill in DRIVERS ? 'champion' : (skill as BotSkill);
+    const driver = (careless?: readonly RuleId[]): Bot =>
+      createBot({
+        ...({ team: 'blue', robotId, skill: level, seed: seed + 1000 } as const),
+        ...(careless && { careless }),
+      });
+    if (game.keys || game.judged) {
+      // Somebody wrote down which keys to press, or two bots play and nobody drives.
     } else if (foe) {
-      // Films have no hands on the keys, so a bot sits in the player's seat as well.
-      const level = !skill || skill in DRIVERS ? 'champion' : (skill as BotSkill);
-      const { seats } = session as unknown as { seats: { all: Map<Team, Bot> } };
-      const driver = createBot({ team: 'blue', robotId, skill: level, seed: seed + 1000 });
-      player = new Seat(driver, game.trees ?? Infinity);
-      seats.all.set('blue', player);
+      const seats = session['seats'].all as Map<Team, Bot>;
+      player = new Seat(driver(), game.trees ?? Infinity);
+      seats.set('blue', player);
       if (foe.isFriend) {
         const friend = { team: 'red', robotId: foe.robot, skill: foe.skill, seed } as const;
-        seats.all.set('red', createBot(friend));
+        seats.set('red', createBot(friend));
       }
     } else {
       const aim = DRIVERS[skill as keyof typeof DRIVERS] ?? EXPERT;
@@ -184,7 +230,7 @@ export class Play {
       else pilot = new Autopilot(robot, 'blue', careful);
     }
     const best = game.best ? await this.drillOf({ ...game, ...game.best, best: undefined }) : null;
-    return new Play(game, setup!, session, world!, pilot, player, best);
+    return new Play(game, setup!, session, world!, pilot, player, driver, best);
   }
 
   private static async drillOf(game: Game): Promise<DrillResult> {
@@ -206,6 +252,11 @@ export class Play {
   /** Where everything is now. */
   look(): WorldState {
     return this.world.observe();
+  }
+
+  /** In a match to judge: what there is to call. */
+  get truth() {
+    return this.session.truth;
   }
 
   /** What can be watched again. */
@@ -231,10 +282,18 @@ export class Play {
     }
     this.session.step();
     this.last = this.session.update();
-    if (this.player) this.keys = this.player.keys;
-    const isTree = this.last.moments.some(({ rule, team }) => rule === 'S-TREE' && team === 'blue');
-    if (isTree) this.player?.count();
+    if (this.player) this.lead(this.player, this.last);
     return this.last;
+  }
+
+  /** What happened changes how the player goes on. */
+  private lead(player: Seat, { moments, events }: SessionUpdate): void {
+    const { slip } = this.game;
+    this.keys = player.keys;
+    const isTree = moments.some(({ rule, team }) => rule === 'S-TREE' && team === 'blue');
+    if (isTree && player.count() === slip?.after) player.change(this.driver([slip.rule]));
+    const isSorry = events.some(({ rule, team }) => rule === slip?.rule && team === 'blue');
+    if (isSorry) player.change(this.driver());
   }
 
   private byHand(plan: NonNullable<Game['keys']>): PlayerInput {

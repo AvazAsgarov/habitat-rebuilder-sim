@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { Pace } from '../control/types';
 import { PACES } from '../progress';
 import { ROBOTS } from '../robots';
 import { starsFor } from './drill';
@@ -97,14 +98,36 @@ test.each(driven)('$robotId at $pace speed earns a star with every win over the 
   expect(starsFor(drill!, how, null)).toBe(0);
 });
 
-test.each(ROBOTS)('a faster robot has harder stars in the ramp run: $name', ({ id, recipe }) => {
+/**
+ * Here the exact driver or the learner leaves less room when the robot is faster, by one or two
+ * millimetres, so the faster robot has an easier star. Nobody can win one with it by changing the speed
+ * on the way, see `targetsOfRun`. A list, so that a new one is seen, and one that is gone.
+ */
+const EASIER = ['precision, class-bot-plus, normal', 'precision, roller-tube, full'];
+
+test.each(drills)('no star of $id gets easier with a faster robot', ({ id, drill }) => {
+  const sign = drill.measure.better === 'higher' ? 1 : -1;
+  const starts = drill.situations?.prepared.map(({ seed }) => ({ seed })) ?? [{}];
+  const isEasier = (robotId: string, pace: Pace, than: Pace): boolean =>
+    starts.some((start) => {
+      const [own, slower] = [pace, than].map((one) =>
+        drill.targets({ ...start, robotId, pace: one }),
+      );
+      return own!.some((target, star) => sign * target < sign * slower![star]!);
+    });
+  const easier = driven.filter(({ robotId, pace }) =>
+    PACES.slice(0, PACES.indexOf(pace)).some((than) => isEasier(robotId, pace, than)),
+  );
+  expect(easier.map(({ robotId, pace }) => `${id}, ${robotId}, ${pace}`)).toEqual(
+    EASIER.filter((name) => name.startsWith(`${id},`)),
+  );
+});
+
+test.each(ROBOTS)('a faster robot has harder stars in the ramp run: $name', ({ id }) => {
   const { drill } = getMode('ramp-run');
   const [calm, normal, full] = PACES.map((pace) => drill!.targets({ robotId: id, pace }));
-  // With a whole tree this robot needs the slow key over the bumper, but not at Calm.
-  const isSlowed = recipe.some(({ slowOverBumper }) => slowOverBumper);
   for (const star of [0, 1, 2]) {
+    expect(normal![star]).toBeLessThan(calm![star]!);
     expect(full![star]).toBeLessThan(normal![star]!);
-    if (isSlowed) expect(full![star]).toBeGreaterThan(calm![star]!);
-    else expect(normal![star]).toBeLessThan(calm![star]!);
   }
 });

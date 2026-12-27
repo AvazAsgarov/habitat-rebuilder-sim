@@ -6,6 +6,7 @@ import { SKILLS } from '../../src/progress/path';
 import type { SavedResult, Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import measured from '../../src/robots/measured.json' with { type: 'json' };
+import type { RuleEvent } from '../../src/rules/types';
 import type { Team } from '../../src/spec/field';
 import {
   event,
@@ -16,6 +17,7 @@ import {
   type Counts,
 } from '../../src/ui/logic/testing';
 import { makeUp, type Say } from './made-up';
+import { expectNoOverlaps } from './overlaps';
 import {
   clock,
   display,
@@ -34,6 +36,7 @@ import { result as saved, visitWith } from './visit';
 const robotId = ROBOTS[0]!.id;
 const rival = { robotId, skill: 'regular' } as const;
 const RED = 'rgb(214, 59, 47)';
+const stuck = robotStatus({ toolPoint: [-1, 0.2, 0.1], isStuckOnBumper: true });
 
 const moment = (kind: Moment['kind'], team: Team, more: Partial<Moment> = {}): Moment => ({
   ...{ kind, team, points: 0, rule: null, at: null, pieces: [], time: 60, since: 60, ...more },
@@ -195,6 +198,34 @@ test('from above in a high window, a card is one line below the field', async ({
   expect(y + height).toBeLessThan(await keysAt());
 });
 
+for (const [width, height, textSize] of [
+  [640, 360, 'normal'],
+  [1366, 641, 'normal'],
+  [1366, 641, 'largest'],
+  [800, 900, 'normal'],
+] as const) {
+  test(`at ${width} x ${height} with ${textSize} text no card and no list lies on anything else`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const say = await play(page, { textSize });
+    await say({ status: { robot: stuck }, isSlow: true });
+    await expect(page.locator('.speed-line')).toBeVisible({ timeout: 30_000 });
+    const look = async (selector: string, events: readonly RuleEvent[] = []): Promise<void> => {
+      for (const camera of ['Driver', 'Behind', 'Above', 'Claw']) {
+        await expect(display(page).locator('.tools')).toContainText(`Camera: ${camera}`);
+        await expectNoOverlaps(page, selector, camera, () => say({ events }));
+        await page.keyboard.press('KeyC');
+      }
+    };
+    await look('.bot-line', [event('P-CROSS', { team: 'red' })]);
+    const second = event('P-HIT', { count: 2 });
+    await look('.card', [second, second]);
+    await page.keyboard.press('KeyL');
+    await look('.log');
+  });
+}
+
 test('a card can still be read after a pause', async ({ page }) => {
   const say = await play(page);
   await say({ events: [event('P-CROSS')] });
@@ -232,8 +263,6 @@ test('a slow computer brings one line, and never two', async ({ page }) => {
     .filter({ visible: true, hasNotText: /^Slow motion!/ });
   await expect(others).toHaveText([/^Slow$/]);
 });
-
-const stuck = robotStatus({ toolPoint: [-1, 0.2, 0.1], isStuckOnBumper: true });
 
 test('who does not get over the bumper or hangs on pieces reads what helps', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });

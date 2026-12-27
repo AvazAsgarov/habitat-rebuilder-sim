@@ -397,6 +397,10 @@ test('a match that runs in slow motion says so, also when the picture is quick',
     vi.advanceTimersByTime(1000);
   }
   expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow-motion']);
+  // The words stay while somebody reads them, also when the match is on time for a moment.
+  view.stats!.mockReturnValue({ fps: 30, quality: 'fast' });
+  update();
+  expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow-motion']);
 });
 
 test('the keys stand below the field until a match was played to the end', () => {
@@ -521,7 +525,7 @@ describe('two people', () => {
     expect(lastOf('rescue')).toBeUndefined();
     key('keydown', right.camera);
     expect(view.letGo).toHaveBeenLastCalledWith('red');
-    expect(loadSettings()).toMatchObject({ first: null, friend: { camera: 'top' } });
+    expect(loadSettings()).toMatchObject({ first: { camera: 'top' }, friend: { camera: 'top' } });
     key('keydown', left.camera);
     expect(loadSettings()).toMatchObject({ first: { camera: 'claw' }, friend: { camera: 'top' } });
     expect(view.setOptions!.mock.lastCall![0]).toMatchObject({

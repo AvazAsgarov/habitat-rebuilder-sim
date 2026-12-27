@@ -2,6 +2,7 @@
 import {
   situationStars,
   starsFor,
+  targetsOfRun,
   type Driven,
   type DrillStatus,
   type Measure,
@@ -24,7 +25,7 @@ export const starsInReach = (drill: Drill, driven: Driven, value: number | null)
 
 /** A target as it stands on the board, so that "6.0 s" is as long as "6.1 s". */
 function targetText(drill: Drill, driven: Driven, stars: Exclude<Stars, 0>): string | null {
-  const target = drill.targets(driven)[stars - 1]!;
+  const target = targetsOfRun(drill, driven)[stars - 1]!;
   const { unit } = drill.measure;
   return Number.isNaN(target) ? null : `${unit === 's' ? target.toFixed(1) : target} ${unit}`;
 }
@@ -86,7 +87,7 @@ export function nextStar(
 export const formatRunning = (value: number, unit: Measure['unit']): string =>
   unit === 's' ? (Math.ceil(value * 10 - 1e-6) / 10).toFixed(1) : formatMeasure(value, unit);
 
-export type GapSide = 'ahead' | 'even' | 'behind';
+type GapSide = 'ahead' | 'even' | 'behind';
 
 /** `gap`: seconds behind the best run, negative for ahead. */
 export function describeGap(gap: number): { readonly side: GapSide; readonly text: string } {
@@ -119,7 +120,7 @@ export function bestText(best: Best, { unit }: Measure): string {
   return isOutdated(best) ? `${value} in version ${best.version}` : `Best ${value}`;
 }
 
-export interface RunVerdict {
+interface RunVerdict {
   readonly isBest: boolean;
   readonly text: string;
   /** The best value from now on. */

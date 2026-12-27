@@ -16,6 +16,12 @@ export interface Care {
   readonly exact: number;
 }
 
+/**
+ * `slowly`: it holds the slow key until the whole robot is over, as the display says. `briefly`: it
+ * holds the key only while the first wheels go over. `fast`: it never holds it, and takes the risk.
+ */
+export type OverBumper = 'slowly' | 'briefly' | 'fast';
+
 export interface AutopilotOptions {
   /** The same seed always gives the same mistakes. */
   readonly seed: number;
@@ -28,15 +34,17 @@ export interface AutopilotOptions {
   readonly care: Care;
   /** The robot speed. The matches that are measured belong to full pace. */
   readonly pace: Pace;
+  /** What it does on the bumper with a load that could fall out there. Missing: it goes slowly. */
+  readonly overBumper?: OverBumper;
   /** Where the trees go, one after the other. Missing: into all containers of the team. */
   readonly places?: readonly TreePlace[];
 }
 
-export type Skill = Pick<AutopilotOptions, 'aim' | 'pause'>;
+export type Accuracy = Pick<AutopilotOptions, 'aim' | 'pause' | 'overBumper'>;
 /** Aims exactly and never waits. */
-export const EXPERT: Skill = { aim: 0, pause: 0 };
+export const EXPERT: Accuracy = { aim: 0, pause: 0 };
 /** Aims up to a centimetre off and thinks for half a second before each key. */
-export const LEARNER: Skill = { aim: 0.01, pause: 0.5 };
+export const LEARNER: Accuracy = { aim: 0.01, pause: 0.5 };
 
 export const DEFAULTS: AutopilotOptions = {
   ...EXPERT,

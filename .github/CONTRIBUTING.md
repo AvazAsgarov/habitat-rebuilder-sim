@@ -47,7 +47,7 @@ flowchart LR
 | `v0.3` | The next release. It grows only by pull requests |
 | `v0.3-bot` | One piece of work: the release, a dash, the topic |
 
-- An issue gets a milestone, a kind (`bug`, `accuracy`, `enhancement`, `documentation`) and an `area:` label. The pull request gets the same labels: they sort the release notes.
+- An issue gets a milestone, a kind (`bug`, `accuracy`, `enhancement`, `documentation`) and an `area:` label. The pull request gets the same labels: they sort the release notes. A change that no player notices gets only `area: project`, and then it stands under "Behind the scenes".
 - Pull requests are merged with a merge commit, so the small steps stay in the history.
 - GitHub closes an issue by itself only when the change reaches `main`. So the pull request of the release lists all of them: "Closes #12, closes #13".
 - Once a month Dependabot suggests new versions of our tools, in pull requests into `main`. Do not merge them there: they would reach the players untested. Merge the branch into the next release instead and play a match.
@@ -55,14 +55,14 @@ flowchart LR
 **Publishing a release**
 
 1. All issues of the milestone are done or moved to a later one.
-2. If a robot, the bot or the physics changed since the last release, measure again in this order: robots and drills, the bot, the matches to judge, the tournament. [AGENTS.md](../AGENTS.md#commands) has the commands, and GitHub can play the matches. Read the new numbers. Do they make sense? If a sentence under [What came out](../docs/robots/robots.md#what-came-out) is no longer true, a test fails. Then change the sentence there and in the test.
-3. If a robot, the physics or the course of a drill changed, raise `EDITION` in `src/replay/edition.ts` by one, once for the whole release: nobody can beat a best run that was driven with another physics. If nothing of that changed, leave the number alone, or every player loses the best runs.
+2. If a robot, the bot, the physics or a rule changed since the last release, measure again in this order: robots and drills, the bot, the matches to judge, the tournament. [AGENTS.md](../AGENTS.md#commands) has the commands, and GitHub can play the matches. Trial matches of the tournament do not get into `main`: the check of the pull request turns red. Read the new numbers. Do they make sense? If a sentence under [What came out](../docs/robots/robots.md#what-came-out) is no longer true, a test fails. Then change the sentence there and in the test.
+3. If a robot, the physics or the course of a drill changed, raise `EDITION` in `src/replay/edition.ts` by one, once for the whole release: nobody can beat a best run that was driven with another physics. A rule belongs to it when it changes a drill: [step 7 of a rule change](../docs/competition/rules.md#when-a-rule-changes) says what each drill looks at. If nothing of that changed, leave the number alone, or every player loses the best runs.
 4. Play a whole match in a browser, with every robot. Start the workflow [Play in all browsers](workflows/browsers.yml) by hand for this branch, and look at the pictures in its reports: no test sees a wrong colour. If the robots, the light or the screens look different now, [make the films again](../docs/design/films.md#before-a-release).
 5. Set the version in `package.json` with `npm version 0.3.0 --no-git-tag-version`. The page Settings shows it.
 6. Bring [the changelog](../docs/changelog.md) with its date, [the status page](../docs/status.md) and [README.md](../README.md) up to date.
 7. Open the pull request from `v0.3` into `main` and merge it when the checks pass.
 8. Open the public link and play a moment. Is it the new version?
-9. Publish the release `v0.3.0` from `main`, together with the films. GitHub collects the notes; write the first lines yourself, for players.
+9. Publish the release `v0.3.0` from `main`, together with the films. GitHub collects the notes; write the first lines yourself, for players. First make sure that every pull request has its label: `gh pr list --state merged --search "no:label"` finds the others.
 
    ```bash
    gh release create v0.3.0 --target main --title "v0.3.0 The opponent" --notes-file notes.md --generate-notes dist-films/site/*.mp4

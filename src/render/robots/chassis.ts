@@ -6,6 +6,7 @@ import { chainOf } from '../../sim/robot/chains';
 import type { Team } from '../../spec/field';
 import { ALUMINIUM, BLACK_PART, CABLE, CABLE_RED, STEEL, TEAM_COLOR } from '../shade/palette';
 import { roundedRect, Sculpt } from '../shade/sculpt';
+import type { Steps } from '../steps';
 import { boxesOf, type Box } from './colliders';
 import {
   battery,
@@ -68,16 +69,19 @@ export function chassisOf(robot: RobotDefinition): Chassis {
   };
 }
 
-/** Everything below the mechanism: rails, wheels' axles, drive motors, hub, battery, team plates. */
-export function drawChassis(s: Sculpt, robot: RobotDefinition, team: Team): void {
+/**
+ * Everything below the mechanism: rails, wheels' axles, drive motors, hub, battery, team plates. In
+ * steps, because it is most of a robot.
+ */
+export function* drawChassis(s: Sculpt, robot: RobotDefinition, team: Team): Steps<void> {
   const chassis = chassisOf(robot);
-  rails(s, chassis);
-  drivetrain(s, robot, chassis);
-  electronics(s, chassis);
-  teamPlates(s, chassis, team);
+  yield* rails(s, chassis);
+  yield* drivetrain(s, robot, chassis);
+  yield* electronics(s, chassis);
+  yield* teamPlates(s, chassis, team);
 }
 
-function rails(s: Sculpt, { deck, rails, under }: Chassis): void {
+function* rails(s: Sculpt, { deck, rails, under }: Chassis): Steps<void> {
   const [length, , width] = deck.size;
   const rail = under + HALF;
   const side = width / 2 - HALF;
@@ -85,6 +89,7 @@ function rails(s: Sculpt, { deck, rails, under }: Chassis): void {
   for (const { size, at } of rails) {
     if (size[0] > size[2]) extrusion(s, size[0], at, 'x', [-1, 1]);
     else extrusion(s, size[2], at, 'z');
+    yield;
   }
   // Corner brackets on top.
   for (const [x, sx] of [
@@ -98,6 +103,7 @@ function rails(s: Sculpt, { deck, rails, under }: Chassis): void {
         s.within([0, 0, 0], fromAxisAngle(Z_AXIS, turn), () => bracket(s));
       });
     }
+    yield;
   }
 }
 
@@ -185,7 +191,7 @@ export const drawChains = (robot: RobotDefinition) =>
 /** A link that lies on the floor, from its middle down. */
 const LYING = 0.0031;
 
-function drivetrain(s: Sculpt, robot: RobotDefinition, chassis: Chassis): void {
+function* drivetrain(s: Sculpt, robot: RobotDefinition, chassis: Chassis): Steps<void> {
   const { wheels } = robot;
   const { electronics, under, top, shelf } = chassis;
   // Axles in bearing blocks, one motor per side.
@@ -213,15 +219,18 @@ function drivetrain(s: Sculpt, robot: RobotDefinition, chassis: Chassis): void {
     if (tip - outside > 0.006) {
       collar(s, [wheel.at[0], axleY, out * (outside + 0.0028)]);
     }
+    yield;
   }
   for (const out of [-1, 1] as const) {
     sprockets(s, motor, [axleX, axleY], SPROCKET, out * chainFront);
     sprockets(s, [-axleX, axleY], motor, SPROCKET, out * chainRear);
+    yield;
     s.within(
       [motor[0], motor[1], out * (side - HALF - 0.001)],
       out === 1 ? null : BACK_TO_FRONT,
       () => driveMotor(s),
     );
+    yield;
     // Its end turns, so it belongs to the outer chain.
     shaft(s, 0.024, [motor[0], motor[1], out * (side + 0.007)]);
     // Plate that holds the motor on the rail.
@@ -242,15 +251,17 @@ function drivetrain(s: Sculpt, robot: RobotDefinition, chassis: Chassis): void {
       ],
       0.0021,
     );
+    yield;
   }
 }
 
-function electronics(s: Sculpt, { electronics: box, under, top, shelf }: Chassis): void {
+function* electronics(s: Sculpt, { electronics: box, under, top, shelf }: Chassis): Steps<void> {
   // Deck plate on spacers with the Control Hub and the battery.
   const [length, , width] = box.size;
   s.within([box.at[0], shelf - 0.0015, 0], FLAT, () => {
     plate(s, length, width, 0.003, BLACK_PART, grid(length - 0.012, width - 0.012, 0.0095));
   });
+  yield;
   for (const x of [-1, 1]) {
     for (const z of [-1, 1]) {
       const at: Vec3 = [box.at[0] + x * (length / 2 - 0.0075), 0, z * (width / 2 - 0.012)];
@@ -264,7 +275,9 @@ function electronics(s: Sculpt, { electronics: box, under, top, shelf }: Chassis
       bolt(s, [at[0], shelf, at[2]], 'y');
     }
   }
+  yield;
   s.within([box.at[0] + 0.003, shelf + 0.003, -0.0425], null, () => controlHub(s));
+  yield;
   s.within([box.at[0] + 0.004, shelf, 0.0545], null, () => battery(s));
   for (const [k, finish] of [CABLE, CABLE_RED].entries()) {
     s.finish(finish).cable(
@@ -288,7 +301,7 @@ function electronics(s: Sculpt, { electronics: box, under, top, shelf }: Chassis
  * Plates in the team's colour around the electronics. The red ones have white stripes as well. On
  * the blue ones the stripes are blue, so that both teams have the same shape.
  */
-function teamPlates(s: Sculpt, { electronics: box, shelf }: Chassis, team: Team): void {
+function* teamPlates(s: Sculpt, { electronics: box, shelf }: Chassis, team: Team): Steps<void> {
   const [length, , width] = box.size;
   const flag = FLAG[team];
   const height = 0.044;
@@ -303,6 +316,7 @@ function teamPlates(s: Sculpt, { electronics: box, shelf }: Chassis, team: Team)
     }
   });
   for (const z of [-1, 1] as const) {
+    yield;
     s.within([box.at[0], y, z * (width / 2)], null, () => {
       s.finish(flag).prism(roundedRect(length * 0.86, height, 0.006, 4), 0.0022);
       stripes(s, height, team);

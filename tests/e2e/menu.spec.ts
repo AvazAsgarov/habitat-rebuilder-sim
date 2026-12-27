@@ -1,8 +1,10 @@
 /** The home page and the pause menu: what is in view, what is remembered, and what starts what. */
 import type { Locator, Page } from '@playwright/test';
 import { MODES } from '../../src/modes';
+import { SKILLS } from '../../src/progress/path';
 import { ROBOTS } from '../../src/robots';
 import { drawRarely } from './draw-rarely';
+import { holdView } from './hold-view';
 import { chooseMode, pauseMenu, playMode, resultPage, startButton, startMatch } from './pages';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
@@ -116,6 +118,96 @@ for (const [width, height] of [
       await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
     }
     await expect(page.getByText('Not affiliated')).toBeInViewport({ ratio: 1 });
+  });
+}
+
+/** Everything that the yellow button may say, the longest name of a robot included. */
+const OFFERS = [
+  ...SKILLS.map(({ title }) => title),
+  ...ROBOTS.map(({ name }) => `Try it with ${name}`),
+  'Try another situation',
+  'Beat your 123.4 s',
+];
+
+/**
+ * In rooms of these heights, or in the whole window: what is cut off, or lies on something else, with
+ * each offer on the button and with each mode chosen. Not every computer draws letters equally wide
+ * and high. So the letters are a little wider here, and a quarter of a rem has to stay free.
+ */
+const cutOff = (page: Page, heights: readonly number[] = []): Promise<string[]> =>
+  page.evaluate(
+    ([offers, rooms]) => {
+      const room = document.querySelector<HTMLElement>('#ui')!;
+      const front = room.querySelector<HTMLElement>('.front')!;
+      front.style.letterSpacing = '0.02em';
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const title = front.querySelector('.offer strong')!;
+      const box = (part: string): DOMRect => front.querySelector(part)!.getBoundingClientRect();
+      const faults: string[] = [];
+      const look = (what: string): void => {
+        const { height } = room.getBoundingClientRect();
+        const [head, next, go] = [box('h1'), box('.next'), box('.go')] as const;
+        const [links, last] = [box('.pages-nav'), box('footer')] as const;
+        const isWhole = head.top >= 0 && last.bottom <= height;
+        const free = links.top - go.bottom - parseFloat(getComputedStyle(front).rowGap);
+        const isApart = next.top >= head.bottom && free >= rem / 4;
+        if (!isWhole || !isApart) faults.push(`${innerWidth} x ${height}: ${what}`);
+      };
+      for (const height of rooms.length > 0 ? rooms : [innerHeight]) {
+        room.style.height = `${height}px`;
+        for (const mode of front.querySelectorAll<HTMLInputElement>('[name="home-mode"]')) {
+          mode.click();
+          look(mode.value);
+        }
+        // The last mode has no bot. A full match needs the most room.
+        front.querySelector<HTMLInputElement>('[value="bot-match"]')!.click();
+        for (const offer of offers) {
+          title.textContent = offer;
+          look(offer);
+        }
+      }
+      return faults;
+    },
+    [OFFERS, heights] as const,
+  );
+
+for (const steps of [[], ['bumper']]) {
+  const who = steps.length === 0 ? 'on the first visit' : 'after the first step';
+  test(`${who} the menu fits into a window of any height`, async ({ page }) => {
+    // Nobody looks at the field here, and so many sizes of it would take long.
+    await holdView(page);
+    // As narrow as this, the text has the same size in every height.
+    await page.setViewportSize({ width: 640, height: 800 });
+    await visitWith(page, { steps });
+    const game = page.getByText('Build trees out of foam');
+    await expect(game).toBeVisible({ visible: steps.length === 0 });
+    const heights = Array.from({ length: 56 }, (_, index) => 360 + 8 * index);
+    expect(await cutOff(page, heights)).toEqual([]);
+  });
+
+  test(`${who} the menu fits into ordinary windows, with every size of the text`, async ({
+    page,
+  }) => {
+    await holdView(page);
+    await visitWith(page, { steps });
+    for (const [width, height] of [
+      [640, 360],
+      [960, 540],
+      [1024, 600],
+      [1280, 585],
+      [1366, 641],
+      [1366, 768],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      for (const textSize of ['normal', 'large', 'largest']) {
+        await page
+          .locator(`[name="home-text"][value="${textSize}"]`)
+          .evaluate((answer: HTMLInputElement) => answer.click());
+        expect(await cutOff(page), textSize).toEqual([]);
+        await expect(page.locator('html')).toHaveAttribute('data-text-size', textSize);
+      }
+    }
   });
 }
 
@@ -363,6 +455,19 @@ test('what opens a page is there, beside the mode that can start', async ({ page
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compare the robots');
   await back(page);
   await expect(page.getByRole('button', { name: 'Compare robots' })).toBeFocused();
+});
+
+test('the yellow button shows the Enter sign only when Enter presses it', async ({ page }) => {
+  await page.goto('/');
+  const sign = page.locator('.front .offer .icon');
+  await expect(sign).toBeVisible();
+  // Back from a page the focus is on what opened it, and Enter would open it once more.
+  await open(page, 'Settings');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
+  await expect(sign).toBeHidden();
+  await page.locator('.front .main-button').focus();
+  await expect(sign).toBeVisible();
 });
 
 test('the menu does not move away from under the pointer when it appears', async ({ page }) => {

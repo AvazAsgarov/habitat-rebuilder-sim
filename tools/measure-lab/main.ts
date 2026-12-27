@@ -11,7 +11,7 @@
 import { parseArgs } from 'node:util';
 import { BUILDING_PLANS, type BotSkill } from '../../src/control/bot';
 import type { Pace } from '../../src/control/types';
-import { curveOf, summaryOf, verdictOn } from '../../src/modes/lab';
+import { curveOf, middleOf, summaryOf, verdictOn } from '../../src/modes/lab';
 import { ROBOTS } from '../../src/robots';
 import { seedsOf } from '../measure/parts';
 import { runAll } from '../measure/pool';
@@ -53,7 +53,8 @@ export async function main(args: string[]): Promise<void> {
     console.log(`\n${robotId}, ${values.pace}, against ${values.rival}`);
     for (const plan of BUILDING_PLANS) {
       const own = runs.filter((run) => run.plan === plan);
-      const curve = curveOf(own.map(({ seconds }) => seconds));
+      const all = own.map(({ seconds }) => seconds);
+      const curve = curveOf(middleOf(own).seconds, all);
       const steps = curve.filter((_, at) => at % 20 === 0).map(({ middle }) => middle);
       console.log(plan.padEnd(14), steps.join(' '), JSON.stringify(summaryOf(own)));
     }

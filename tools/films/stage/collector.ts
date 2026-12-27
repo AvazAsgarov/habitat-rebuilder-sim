@@ -1,5 +1,5 @@
 /** A player who collects first and wants to build later: one block after the other onto the mat. */
-import type { Skill } from '../../../src/control/autopilot';
+import type { Accuracy } from '../../../src/control/autopilot';
 import { collect, deliver } from '../../../src/control/autopilot/carrying';
 import { pressAll } from '../../../src/control/autopilot/hand';
 import { Journal } from '../../../src/control/autopilot/journal';
@@ -15,7 +15,7 @@ const NEVER_AGAIN = 99;
 export class Collector extends KeyDriver {
   constructor(
     robot: RobotDefinition,
-    options: Skill & { readonly seed: number },
+    options: Accuracy & { readonly seed: number },
     private readonly spots: readonly Vec2[],
   ) {
     super(robot, 'blue', options);

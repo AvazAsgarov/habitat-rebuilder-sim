@@ -9,24 +9,25 @@ import { button } from '../../../parts/button';
 import { el, liveText } from '../../../parts/dom';
 import { planMark } from '../../../parts/plan-mark';
 
-export interface TableData {
+interface TableData {
   readonly curves: ReadonlyMap<BuildingPlan, readonly CurvePoint[]>;
   readonly at: number;
   readonly robot: RobotDefinition;
   readonly watchable: readonly BuildingPlan[];
+  readonly coming: readonly BuildingPlan[];
 }
 
-export interface TableActions {
+interface TableActions {
   watch(plan: BuildingPlan, at: number): void;
   /** The mouse or the focus is on this row, or on none. */
   point(plan: BuildingPlan | null): void;
 }
 
 const COLUMNS: readonly [name: string, value: (point: CurvePoint) => string][] = [
-  ['Points', ({ middle }) => formatPoints(Math.round(middle))],
+  ['Points', ({ middle }) => formatPoints(middle)],
   ['Trees', ({ trees }) => String(trees)],
   ['No cone', ({ unfinished }) => String(unfinished)],
-  ['Penalties', ({ penalties }) => formatPoints(Math.round(penalties))],
+  ['Penalties', ({ penalties }) => formatPoints(penalties)],
 ];
 
 export function createPlanTable(actions: TableActions) {
@@ -91,9 +92,11 @@ export function createPlanTable(actions: TableActions) {
         const point = data.curves.get(plan)?.[at];
         COLUMNS.forEach(([, value], i) => texts[i]!(point ? value(point) : '\u2013'));
         // The place stays free, so that nothing moves when the matches are over.
-        watch.classList.toggle('is-away', !data.watchable.includes(plan));
+        const isComing = data.coming.includes(plan);
+        watch.classList.toggle('is-away', !isComing && !data.watchable.includes(plan));
+        watch.disabled = isComing;
         // The replay counts the time that is left, so a number here would not be the one there.
-        const start = isEnd ? '' : ' from here';
+        const start = isComing ? ' soon' : isEnd ? '' : ' from here';
         setFrom(start);
         watch.setAttribute('aria-label', `Watch ${PLAN_NAMES[plan].toLowerCase()}${start}`);
       }

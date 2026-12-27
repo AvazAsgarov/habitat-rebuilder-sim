@@ -12,6 +12,8 @@ import type { Moment, Scores, SessionOptions } from './types';
 export interface Measure {
   /** Two or three words, such as "Smallest room". */
   readonly label: string;
+  /** Where to look for it, when the label alone does not say so. For whoever has no best run yet. */
+  readonly place?: string;
   readonly unit: 'mm' | 's' | 'points';
   readonly better: Better;
 }
@@ -29,13 +31,15 @@ export interface Driven {
   readonly robotId: string;
   /** The fastest one that the player used. */
   readonly pace: Pace;
+  /** All that the player used. Missing for a run at one speed. */
+  readonly paces?: readonly Pace[];
   /** Only a drill with situations asks for these two. */
   readonly seed?: number;
   readonly treeValue?: TreeValue;
 }
 
 /** One of the starts that a drill can have. */
-export interface SituationName {
+interface SituationName {
   readonly id: string;
   /** A few words, such as "Four loose pieces". */
   readonly title: string;
@@ -137,9 +141,9 @@ export type Mark =
       readonly to: Vec2;
       readonly label: 'start' | 'turn' | 'finish';
     }
-  /** The room between a piece and the nearest wall or tree. */
+  /** The gap between a piece and the nearest wall or tree. */
   | {
-      readonly kind: 'room';
+      readonly kind: 'gap';
       readonly from: Vec3;
       readonly to: Vec3;
       readonly mm: number;
@@ -147,7 +151,13 @@ export type Mark =
       readonly tight: boolean;
     }
   /** What this place costs now, or what one more piece would earn here. */
-  | { readonly kind: 'stake'; readonly at: Vec3; readonly points: number };
+  | {
+      readonly kind: 'stake';
+      readonly at: Vec3;
+      readonly points: number;
+      /** A robot carries this piece. */
+      readonly inHand?: boolean;
+    };
 
 export interface DrillOutcome {
   /** Null when the drill was not finished: a lost piece, a missed line, no time left. */
@@ -163,10 +173,22 @@ export interface DrillOutcome {
   readonly steps?: readonly number[];
 }
 
+/**
+ * What earns the stars of this run. Whoever has changed the speed on the way gets each star only for
+ * the hardest value of all speeds used, or pressing a key could make a star easier.
+ */
+export function targetsOfRun(drill: DrillDefinition, driven: Driven): StarTargets {
+  const { pace, paces = [pace] } = driven;
+  const all = paces.map((one) => drill.targets({ ...driven, pace: one }));
+  const hardest = drill.measure.better === 'higher' ? Math.max : Math.min;
+  const targetOf = (star: 0 | 1 | 2): number => hardest(...all.map((targets) => targets[star]));
+  return [targetOf(0), targetOf(1), targetOf(2)];
+}
+
 /** How many stars a value earns. */
 export function starsFor(drill: DrillDefinition, driven: Driven, value: number | null): Stars {
   if (value === null) return 0;
   const sign = drill.measure.better === 'higher' ? 1 : -1;
-  const reached = drill.targets(driven).filter((target) => sign * value >= sign * target);
+  const reached = targetsOfRun(drill, driven).filter((target) => sign * value >= sign * target);
   return reached.length as Stars;
 }

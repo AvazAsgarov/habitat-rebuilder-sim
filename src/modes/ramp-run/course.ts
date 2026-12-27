@@ -3,7 +3,14 @@ import { tripsOf } from '../../control/autopilot/trips';
 import { getRobot } from '../../robots';
 import { clamp, wrapAngle, type Vec2 } from '../../shared/math';
 import type { WorldSetup } from '../../sim/types';
-import { FIELD_SIZE, NURSERY, START_POSES, type StartPose, type Team } from '../../spec/field';
+import {
+  FIELD_SIZE,
+  NURSERY,
+  outwards,
+  START_POSES,
+  type StartPose,
+  type Team,
+} from '../../spec/field';
 import type { PieceKind } from '../../spec/pieces';
 import { startHolding } from '../start-holding';
 import type { SetupOptions } from '../types';
@@ -27,9 +34,6 @@ const START_Z = 0.7;
  * containers. At this line the whole robot is off the bumper.
  */
 const TURN_Z = -0.3;
-
-/** Blue plays on the left side of the field, red on the right. */
-export const outwards = (team: Team): 1 | -1 => (team === 'blue' ? -1 : 1);
 
 export function courseOf(team: Team): Course {
   const side = outwards(team);

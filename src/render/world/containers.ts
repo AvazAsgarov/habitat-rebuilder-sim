@@ -1,6 +1,6 @@
 /** The eight planting containers: glossy tapered bins with round corners and a rolled rim. */
 import { Color, InstancedMesh, Matrix4 } from 'three';
-import { CONTAINER, CONTAINER_SPOTS } from '../../spec/field';
+import { CONTAINER, CONTAINER_SPOTS, insideHalf } from '../../spec/field';
 import { BIN_COLOR } from '../shade/palette';
 import { roundedRect, Sculpt } from '../shade/sculpt';
 import { surfaceMaterial } from '../shade/surface';
@@ -16,16 +16,6 @@ interface Ring {
   readonly z: number;
   readonly y: number;
   readonly light: number;
-}
-
-/** Half sizes of the inside wall at a height above the mat. */
-export function insideHalf(y: number): { x: number; z: number } {
-  const t = y / CONTAINER.height;
-  const lerp = (bottom: number, top: number): number => (bottom + (top - bottom) * t) / 2;
-  return {
-    x: lerp(CONTAINER.bottomLength, CONTAINER.topLength - 2 * CONTAINER.wall),
-    z: lerp(CONTAINER.bottomWidth, CONTAINER.topWidth - 2 * CONTAINER.wall),
-  };
 }
 
 export function buildContainers(): InstancedMesh {

@@ -1,5 +1,5 @@
 /** Finds where the hand will come down: a swinging arm moves it forward or back on its way. */
-import { jointPositions, partTransforms } from '../robots/placing';
+import { jointPositions, mouthRadius, partTransforms } from '../robots/placing';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, conjugate, rotate, sub, type Transform, type Vec3 } from '../shared/math';
 import { apply } from '../shared/transform';
@@ -35,7 +35,7 @@ function atHeight(path: readonly Vec3[], height: number): Vec3 {
   return [above[0] + (below[0] - above[0]) * t, height, above[2] + (below[2] - above[2]) * t];
 }
 
-export interface Landing {
+interface Landing {
   /** The tool point when it has come down. */
   readonly spot: Vec3;
   /** The tool point halfway there. */
@@ -68,31 +68,6 @@ export function findLanding(
     if (point[1] - hang <= surface(point[0], point[2], before[1] - hang)) break;
   }
   return { spot: way[way.length - 1]!, middle: way[Math.floor(way.length / 2)]! };
-}
-
-/**
- * Radius of an open hand, such as a tube, around its tool point. 0 for a claw, whose hand has
- * nothing that low.
- */
-export function mouthRadius({ parts, gripper }: RobotDefinition): number {
-  const hand = parts.find(({ id }) => id === gripper.part)!;
-  let radius = 0;
-  for (const { shape, at, rotation } of hand.colliders) {
-    if (shape.type !== 'box') continue;
-    const [x, y] = [shape.size[0] / 2, shape.size[1] / 2];
-    for (const corner of [
-      [x, -y, 0],
-      [-x, -y, 0],
-    ] as const) {
-      const turned = rotation ? rotate(rotation, corner) : corner;
-      const [dx, dy, dz] = sub(
-        [at[0] + turned[0], at[1] + turned[1], at[2] + turned[2]],
-        gripper.toolPoint,
-      );
-      if (Math.abs(dy) < 0.015) radius = Math.max(radius, Math.hypot(dx, dz));
-    }
-  }
-  return radius;
 }
 
 /** What the guide needs to know about a robot. It stays the same during a match. */

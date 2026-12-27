@@ -1,7 +1,7 @@
 /** What the choices of a player are called on the screen. */
 import type { BotSkill } from '../../control/bot/types';
 import type { AssistLevel, Pace } from '../../control/types';
-import type { SavedResult } from '../../progress/types';
+import type { CameraMode, SavedResult } from '../../progress/types';
 import type { Facing } from '../../spec/field';
 import { formatCount } from './format';
 
@@ -26,6 +26,13 @@ export const PACE_NAMES: Record<Pace, string> = { calm: 'Calm', normal: 'Normal'
 export const FACING_NAMES: Record<Facing, string> = {
   containers: 'Containers',
   nursery: 'Nursery',
+};
+
+export const CAMERA_NAMES: Record<CameraMode, string> = {
+  driver: 'Driver',
+  chase: 'Behind',
+  top: 'Above',
+  claw: 'Claw',
 };
 
 /** Compare scores only with this beside them: a fast robot has time for more trees. */

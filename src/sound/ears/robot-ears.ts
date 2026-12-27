@@ -148,8 +148,15 @@ export class RobotEars {
     this.open = Math.min(...Object.values(robot.poses).map(({ open }) => open));
     this.closedByBand = closedByBand;
     this.wheels = robot.wheels.map(({ side, radius }, i) => ({
-      ...{ at: robot.parts.length + i, side, radius },
-      ...{ turned: 0, x: 0, y: 0, z: 0, rises: 0, rest: 0 },
+      at: robot.parts.length + i,
+      side,
+      radius,
+      turned: 0,
+      x: 0,
+      y: 0,
+      z: 0,
+      rises: 0,
+      rest: 0,
     }));
   }
 

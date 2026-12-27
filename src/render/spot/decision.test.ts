@@ -1,4 +1,4 @@
-/** The picture at the end of a scene must show what the referee saw, not a moment before or after. */
+/** The picture at the end of a clip must show what the referee saw, not a moment before or after. */
 import { expect, test } from 'vitest';
 import { Session } from '../../modes';
 import { ROBOTS } from '../../robots';
@@ -27,7 +27,7 @@ function shower(): WorldSetup['pieces'] {
   ]);
 }
 
-test('every scene stops with the things touching', async () => {
+test('every clip stops with the things touching', async () => {
   let setup!: WorldSetup;
   const session = await Session.create(
     {
@@ -64,7 +64,7 @@ test('every scene stops with the things touching', async () => {
       // It counts from the moment at which it is out of the container, and then it still falls.
       expect(touches.length, label).toBe(clip.pieces.length);
     } else {
-      // Several of them in one scene stop at the last one. The first ones may be over by then.
+      // Several of them in one clip stop at the last one. The first ones may be over by then.
       expect(touches.length, label).toBeGreaterThan(0);
       for (const { gap } of touches) expect(gap, label).toBeLessThan(TOUCH);
     }

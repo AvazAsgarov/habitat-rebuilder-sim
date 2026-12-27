@@ -94,7 +94,18 @@ test('the result keeps the fastest pace, so going slower at the end hides nothin
   run(0.1);
   session.setPace('calm');
   session.finish();
-  expect(run(4).result!.pace).toBe('normal');
+  const { result } = run(4);
+  expect(result!.pace).toBe('normal');
+  expect(result!.paces).toEqual(['calm', 'normal']);
+});
+
+test('status and result name all speeds only after a change', async () => {
+  const { session, run } = await start({ modeId: 'free-practice', pace: 'full' });
+  expect(run(0.1).status).not.toHaveProperty('paces');
+  session.setPace('full');
+  expect(run(0.1).status).not.toHaveProperty('paces');
+  session.setPace('normal');
+  expect(run(0.1).status).toMatchObject({ pace: 'full', paces: ['normal', 'full'] });
 });
 
 test('a piece in the hand costs 50 when the clock runs out, and nothing when somebody stops', async () => {
@@ -786,7 +797,11 @@ describe('a race against a bot', () => {
     });
     const { status, result } = run(4);
     expect(status.phase).toBe('finished');
-    expect(result!.drill).toEqual({ value: null, because: 'You had 0 of 3 pieces.', stars: 0 });
+    expect(result!.drill).toEqual({
+      value: null,
+      because: 'You had 0 of 4: the first piece was missing.',
+      stars: 0,
+    });
   });
 
   test('ends in the moment in which one has the set, and nobody leads by points', async () => {

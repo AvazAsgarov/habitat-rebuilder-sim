@@ -1,4 +1,4 @@
-export interface Device {
+interface Device {
   /** The finger is the main way to point at things. */
   readonly isCoarse: boolean;
   /** Something that points exactly is there too: a mouse, a touchpad, a pen. */

@@ -34,7 +34,7 @@ test('a penalty has the words of its card', () => {
   expect(clipWords(clip({ count: 2 }), BLUE).title).toBe(`2 \u00d7 ${RULES['P-LOOSE'].title}`);
 });
 
-test('several pieces in one scene are not spoken of as one', () => {
+test('several pieces in one clip are not spoken of as one', () => {
   for (const rule of ['P-LOOSE', 'P-WALL', 'P-TREE'] as const) {
     expect(clipWords(clip({ rule }), BLUE).reason, rule).toMatch(/^A piece /);
     const [own, foreign] = [BLUE, RED].map(
@@ -81,7 +81,7 @@ describe('a new leader', () => {
     expect(clipWords(tree, RED).lead).toBe('The bot takes the lead');
   });
 
-  test('has a scene of its own, with points or without', () => {
+  test('has a clip of its own, with points or without', () => {
     const lead = clip({ kind: 'lead', rule: 'S-BLOCK2', points: 20 });
     expect(clipWords(lead, BLUE)).toMatchObject({ title: 'You take the lead', lead: null });
     const given = clip({ kind: 'lead', rule: null, points: 0 });
@@ -118,7 +118,7 @@ test('a tree that fell says whose it was', () => {
 test('a crossing beside the nursery speaks of the nursery, not of two tapes', () => {
   const crossing = clip({ rule: 'P-CROSS', inLane: true });
   expect(clipWords(crossing, BLUE)).toMatchObject({
-    title: 'Wrong side of the nursery',
+    title: 'Crossing the border',
     reason: "Your robot drove out of the nursery onto the opponent's side.",
   });
   expect(clipWords(crossing, RED).reason).toBe('The bot drove out of the nursery onto your side.');
@@ -128,7 +128,7 @@ test('a crossing beside the nursery speaks of the nursery, not of two tapes', ()
 test('a crossing at the bumper speaks of the bumper, for you and for the bot', () => {
   const crossing = clip({ rule: 'P-CROSS', onBumper: true });
   expect(clipWords(crossing, BLUE)).toMatchObject({
-    title: 'Wrong half of the bumper',
+    title: 'Crossing the border',
     reason: "Your robot drove onto the opponent's half of the bumper.",
   });
   expect(clipWords(crossing, RED).reason).toBe('The bot drove onto your half of the bumper.');

@@ -10,7 +10,7 @@ export type Job = 'driver' | 'operator';
 
 export const JOB_NAMES: Record<Job, string> = { driver: 'Driver', operator: 'Operator' };
 
-export type CallId = 'stop' | 'got-it' | 'bumper' | 'in-place' | 'free';
+type CallId = 'stop' | 'got-it' | 'bumper' | 'in-place' | 'free';
 
 export interface Call {
   readonly by: Job;

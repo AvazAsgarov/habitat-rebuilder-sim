@@ -38,7 +38,8 @@ const LYING = fromAxisAngle([0, 0, 1], -Math.PI / 2);
 export function setUp(scene: Scene, { team, robotId }: SetupOptions): WorldSetup {
   const { at, turned, holds } = scene.robot;
   const inHand = startHolding(holds ? [holds] : [], {
-    ...{ team, robotId },
+    team,
+    robotId,
     pose: standing(team, at, turned),
   });
   const pieces = [

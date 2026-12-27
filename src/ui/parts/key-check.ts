@@ -25,7 +25,7 @@ const WITH_CREW = 'What helps: a second keyboard on USB.';
 const WITH_FRIENDS =
   'What helps: a second keyboard on USB. Or share one robot, then you hold fewer keys at once.';
 
-export interface KeyCheckPage {
+interface KeyCheckPage {
   readonly element: HTMLElement;
   /** Begins anew. `last` is the word on the button at the end. */
   start(settings: Settings, last: string): void;

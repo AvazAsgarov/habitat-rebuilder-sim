@@ -1,12 +1,19 @@
 /**
- * What the referee saw at the decision of a scene: which things stand out in the picture, and the
+ * What the referee saw at the decision of a clip: which things stand out in the picture, and the
  * exact spots where they touch. It works them out from the picture alone, like a person would.
  */
 import type { Clip } from '../../modes/clips';
 import { CLOSED, depthIn } from '../../rules/zones';
 import { add, length, scale, sub, type Vec2, type Vec3 } from '../../shared/math';
 import type { WorldSetup } from '../../sim/types';
-import { CONTAINER_SPOTS, FIELD_SIZE, NURSERY, otherTeam, type Team } from '../../spec/field';
+import {
+  CONTAINER_SPOTS,
+  FIELD_SIZE,
+  NURSERY,
+  otherTeam,
+  outwards,
+  type Team,
+} from '../../spec/field';
 import type { Extent } from './fit';
 import { BINS, pointsOn, type RobotSolids, type Solid, type Solids } from './solids';
 import { nearest, type Touch } from './touch';
@@ -64,16 +71,14 @@ export function evidenceOf(clip: Clip, setup: WorldSetup, solids: Solids): Evide
   const all = shown.length > 0 ? shown : [first];
   const middle = betweenAll(all);
   return {
-    ...{
-      pieces: [],
-      partners: [],
-      robots: [],
-      bins: [],
-      isCounted: false,
-      holder: null,
-      border: null,
-      touches: [],
-    },
+    pieces: [],
+    partners: [],
+    robots: [],
+    bins: [],
+    isCounted: false,
+    holder: null,
+    border: null,
+    touches: [],
     ...found,
     middle,
     whole: isWhole ? all : [],
@@ -88,7 +93,9 @@ function find(clip: Clip, setup: WorldSetup, solids: Solids): Found {
   const placeOf = (id: number): Vec3 => solids.pieces[id]!.place.position;
   const own = setup.robots.findIndex((robot) => robot.team === team);
   const ownRobot = (): Found => ({
-    ...{ robots: [own], points: [middleOfRobot(solids.robots[own]!)], around: AROUND.robot },
+    robots: [own],
+    points: [middleOfRobot(solids.robots[own]!)],
+    around: AROUND.robot,
   });
   switch (rule) {
     case 'P-WALL': {
@@ -131,15 +138,21 @@ function find(clip: Clip, setup: WorldSetup, solids: Solids): Found {
       return { pieces, isCounted: true, points: pieces.map(placeOf), around: AROUND.piece };
     case 'P-CARRY':
       return {
-        ...{ pieces, isCounted: true, holder: own },
-        ...{ points: pieces.map(placeOf), around: AROUND.load },
+        pieces,
+        isCounted: true,
+        holder: own,
+        points: pieces.map(placeOf),
+        around: AROUND.load,
       };
     case 'P-CROSS': {
       const side = otherTeam(team);
       const touch = (clip.onBumper ? wheelOn : deepestIn)(side, solids.robots[own]!);
       return {
-        ...{ robots: [own], border: borderOf(side), touches: [touch] },
-        ...{ points: [touch.at], around: AROUND.robot },
+        robots: [own],
+        border: borderOf(side),
+        touches: [touch],
+        points: [touch.at],
+        around: AROUND.robot,
       };
     }
     case 'P-HIT': {
@@ -164,7 +177,7 @@ function find(clip: Clip, setup: WorldSetup, solids: Solids): Found {
   };
 }
 
-/** Of several penalties in one scene, the first ones may be over when the last one is decided. */
+/** Of several penalties in one clip, the first ones may be over when the last one is decided. */
 function stillTouching(touches: readonly Touch[]): readonly Touch[] {
   const least = Math.min(...touches.map(({ gap }) => gap));
   return touches.filter(({ gap }) => gap <= Math.max(least, TOUCHING));
@@ -252,7 +265,7 @@ function wheelOn(side: Team, { wheels }: RobotSolids): Touch {
 
 /** The line round the side of a team that the other robot must not cross, from the wall to the wall. */
 export function borderOf(side: Team): readonly Vec2[] {
-  const out = side === 'blue' ? -1 : 1;
+  const out = outwards(side);
   const { minZ, maxX } = NURSERY;
   const wall = FIELD_SIZE / 2;
   const { planting } = CLOSED[side];

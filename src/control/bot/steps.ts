@@ -1,6 +1,5 @@
 /** A way that a driver has in mind: one leg after the other, with the time that they take. */
 import { wrapAngle, type Vec2 } from '../../shared/math';
-import type { Team } from '../../spec/field';
 import { BEND, headingOn, type Leg } from '../autopilot/driving';
 import { driveSeconds, SPEED, turnSeconds } from '../autopilot/ground';
 import type { Stand } from '../autopilot/player';
@@ -17,9 +16,6 @@ export interface Step {
   /** Where a robot that comes after this one is by then. */
   hunter: Stand | null;
 }
-
-/** The direction from the middle of the field to the own side, along x. */
-export const towards = (team: Team): 1 | -1 => (team === 'blue' ? -1 : 1);
 
 export const pointAhead = ({ x, z, heading }: Stand, way: number): Vec2 => [
   x + way * Math.cos(heading),

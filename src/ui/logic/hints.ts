@@ -1,4 +1,4 @@
-/** The one line below the scoreboard: a warning first, then what to do now. */
+/** The one line above the keys: a warning first, then what to do now. */
 import { needsRepair } from '../../control/repair';
 import { needsSlowKey } from '../../control/slow-bumper';
 import type { SessionStatus } from '../../modes/types';
@@ -6,7 +6,7 @@ import type { RobotDefinition } from '../../robots/types';
 import { BUMPER } from '../../spec/field';
 import type { Call, Job } from './crew-calls';
 import { damageNow, pullNow, type Driving } from './damage';
-import type { GoalLine } from './goal';
+import type { GoalLine } from './move';
 import { inWords, type KeySigns } from './key-names';
 import { isOver } from './phase';
 import { coneHint, containerHint, fallenHint, handHint, holdHint, rescueHint } from './warnings';
@@ -65,7 +65,7 @@ export function treeHint(
 ): Hint {
   const isBefore = toolPoint[2] > BUMPER.centerZ - IS_OVER;
   return isBefore && needsSlowKey(robot, carrying, pace)
-    ? drive(`Hold ${inWords(keys.of('slow'))} over the bumper, or the tree falls out.`)
+    ? drive(`Hold ${inWords(keys.of('slow'))} over the bumper, or the tree can fall out.`)
     : NO_HINT;
 }
 

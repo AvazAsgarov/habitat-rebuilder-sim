@@ -12,7 +12,7 @@ const AROUND = 0.1;
 const { skins } = sceneOf([]);
 
 describe.each(WINDOWS)('a window of %s', (_, aspect, edges) => {
-  test('shows every piece of a scene, clear of all plates, from any side', () => {
+  test('shows every piece of a clip, clear of all plates, from any side', () => {
     const random = createRandom(7);
     const within = (from: number, to: number): number => from + random() * (to - from);
     const { topLeft, bottomLeft, bottomRight } = edges.corners!;

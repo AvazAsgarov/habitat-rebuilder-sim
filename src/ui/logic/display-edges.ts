@@ -33,7 +33,7 @@ export const edgesBehind = ({
 });
 
 /** Where the news stand in the view from above. */
-export interface PlaceFromAbove {
+interface PlaceFromAbove {
   /** Banner and hint beside the field, not above and below it. */
   readonly isBeside: boolean;
   /** The field needs the column of the cards too: a card is only a line above the keys. */

@@ -6,7 +6,7 @@ import { containerAt } from '../../rules/zones';
 import type { ReadyPose } from '../../robots/types';
 import { wrapAngle, type Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
-import { CONTAINER, NURSERY, PLAN, rectToWorld, type Team } from '../../spec/field';
+import { CONTAINER, NURSERY, outwards, PLAN, rectToWorld, type Team } from '../../spec/field';
 import { BLOCK } from '../../spec/pieces';
 import { MATCH_SECONDS, MAX_CARRIED, MAX_LOOSE, type RuleId } from '../../spec/rules';
 import { degrees } from '../../spec/units';
@@ -19,7 +19,6 @@ import { takeOne } from '../autopilot/trips';
 import { isLoose, looseOnes, piecesFor } from './pieces';
 import { gapToRival, rivalOf } from './rival';
 import { takeWith } from './stacks';
-import { towards } from './steps';
 import { wayToGoal } from './ways';
 
 /** Match seconds before the first mistake, and between two of them. */
@@ -56,7 +55,7 @@ const MIDDLE_Z = (PLANTING.minZ + PLANTING.maxZ) / 2 + 0.12;
 const crossing: Mistake = {
   isPossible: ({ stand }) => stand.z < PLANTING.maxZ - 0.2,
   *make(player) {
-    const own = towards(player.team);
+    const own = outwards(player.team);
     const front = player.shape.body.front;
     if (!(yield* goTo(player, [own * (front + 0.15), MIDDLE_Z]))) return;
     yield* follow(player, [{ to: [own * (front - ACROSS), MIDDLE_Z], backwards: false }]);
@@ -120,7 +119,10 @@ function* workAt(
   const { shape } = player;
   const reach = shape.reach(pose);
   const goals = places.map(({ piece, spot }) => ({
-    ...{ spot, reach, extra: 0, work: 0 },
+    spot,
+    reach,
+    extra: 0,
+    work: 0,
     pick: { piece, hand: shape.hand(pose) },
   }));
   const way = yield* wayToGoal(player, goals);
@@ -148,7 +150,7 @@ const AIR = 0.05;
 /** Leaves on the mat of its own side what it has in the hand. */
 function* drop(player: Player): Keys<boolean> {
   const { state } = player;
-  const own = towards(player.team);
+  const own = outwards(player.team);
   const held = inHand(player);
   const lowest = state.pieces
     .filter(({ id }) => held.has(id))
@@ -166,7 +168,7 @@ function* drop(player: Player): Keys<boolean> {
 /** Holds a piece beside the nursery until time is up, where everybody can see it. */
 function* keep(player: Player): Keys {
   if (inHand(player).size === 0 && !(yield* takeBlock(player))) return;
-  yield* goTo(player, [towards(player.team) * BESIDE.x[1], BESIDE.z[1]]);
+  yield* goTo(player, [outwards(player.team) * BESIDE.x[1], BESIDE.z[1]]);
   while (player.time < MATCH_SECONDS) yield* player.hold();
 }
 

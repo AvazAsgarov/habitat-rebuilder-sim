@@ -17,6 +17,8 @@ import type { Vec3 } from '../../../shared/math';
 import { FIELD_SIZE } from '../../../spec/field';
 import { daylight, sunlight } from '../daylight';
 
+/** Points that get their soft shade in one step. */
+export const POINTS = 250;
 /** Brightest colour that fits into an attribute. */
 const BRIGHTEST = 3;
 const SUN = [1.05, 0.9, 0.68] as const;
@@ -97,8 +99,10 @@ export const YIELD = /* glsl */ `
 const FADING = {
   alphaToCoverage: true,
   blending: CustomBlending,
-  ...{ blendSrc: OneFactor, blendDst: ZeroFactor },
-  ...{ blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor },
+  blendSrc: OneFactor,
+  blendDst: ZeroFactor,
+  blendSrcAlpha: ZeroFactor,
+  blendDstAlpha: OneFactor,
 } as const;
 const FRAGMENT = /* glsl */ `
   varying vec3 vShade;

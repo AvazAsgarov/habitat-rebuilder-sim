@@ -44,8 +44,10 @@ export function hidden({ eye, at }: Pick<Shot, 'eye' | 'at'>, things: readonly T
   return sum;
 }
 
-/** Degrees to walk around the hand, the smallest first. */
-const TURNS = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 105, -105];
+/** Degrees to walk around the hand. Farther round, the robot itself stands before its hand. */
+const TURNS = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75];
+/** A little less in the way is not worth a long walk. */
+const COST_OF_TURN = 0.003;
 
 function around({ eye, at, ...lens }: Shot, [x, , z]: Vec3, degrees: number): Shot {
   const angle = (degrees * Math.PI) / 180;
@@ -64,8 +66,11 @@ export function withClearView<Shots extends readonly Shot[]>(
   things: readonly Thing[],
 ): Shots {
   const choices = TURNS.map((degrees) => shots.map((shot) => around(shot, hand, degrees)));
-  const costs = choices.map((choice) =>
-    choice.reduce((sum, shot) => sum + hidden({ eye: shot.eye, at: hand }, things), 0),
+  const costs = choices.map((choice, i) =>
+    choice.reduce(
+      (sum, shot) => sum + hidden({ eye: shot.eye, at: hand }, things),
+      Math.abs(TURNS[i]!) * COST_OF_TURN,
+    ),
   );
   return choices[costs.indexOf(Math.min(...costs))] as unknown as Shots;
 }

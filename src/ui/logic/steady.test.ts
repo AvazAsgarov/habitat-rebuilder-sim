@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { GoalLine } from './goal';
+import type { GoalLine } from './move';
 import { createSteadyLine, STEADY_MS } from './steady';
 
 const line = (text: string, ...keys: string[]): GoalLine => ({ text, keys });

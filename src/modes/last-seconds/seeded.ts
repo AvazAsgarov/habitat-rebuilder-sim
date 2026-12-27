@@ -43,8 +43,8 @@ function offersFor(one: Spot | null, two: Spot | null, empty: Spot): Offer[] {
       title: one ? 'Loose block onto the single block' : 'Loose block into an empty container',
       points: LOOSE + (one ? SECOND : FIRST),
       why: one
-        ? `The loose block costs ${LOOSE}, and on the single block it earns ${SECOND} on top.`
-        : `The loose block costs ${LOOSE}, and in a container it earns ${FIRST} on top.`,
+        ? `Off the mat the loose block saves ${LOOSE}, and on the single block it earns ${SECOND} more.`
+        : `Off the mat the loose block saves ${LOOSE}, and in a container it earns ${FIRST} more.`,
       at: one ?? empty,
       on: one ? 1 : 0,
     },
@@ -55,8 +55,8 @@ function offersFor(one: Spot | null, two: Spot | null, empty: Spot): Offer[] {
       title: two ? 'Loose cone onto the two blocks' : 'Loose cone off the mat',
       points: LOOSE + (two ? CONE : 0),
       why: two
-        ? `The loose cone costs ${LOOSE}, and on the two blocks it finishes a tree.`
-        : `The loose cone costs ${LOOSE}, and nothing else here brings as much.`,
+        ? `Off the mat the loose cone saves ${LOOSE}, and on the two blocks it finishes a tree.`
+        : `Off the mat the loose cone saves ${LOOSE}, and nothing else here brings as much.`,
       at: two ?? empty,
       on: two ? 2 : 0,
     },

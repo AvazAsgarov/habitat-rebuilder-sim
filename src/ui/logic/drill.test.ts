@@ -185,14 +185,16 @@ test('a first star for every run that counts needs no number', () => {
 
 test('the stars of all situations are added up, the most of each at any speed', () => {
   const { id: modeId, drill } = getMode('last-seconds');
-  const [first, second] = drill!.situations!.prepared;
+  const { prepared } = drill!.situations!;
+  const [first, second] = prepared;
+  const most = 3 * prepared.length;
   const at = (situation: string, mostStars: 1 | 2 | 3, change: Partial<BestRun> = {}) =>
     bestRun({ modeId, robotId: 'tree-lifter', value: 100, situation, mostStars, ...change });
   const sum = (...runs: BestRun[]) =>
     starSum(drill!.situations!, runs, { modeId, robotId: 'tree-lifter' });
-  expect(sum()).toBe('0 of 24 stars');
+  expect(sum()).toBe(`0 of ${most} stars`);
   expect(sum(at(first!.id, 2), at(first!.id, 3, { pace: 'full' }), at(second!.id, 1))).toBe(
-    '4 of 24 stars',
+    `4 of ${most} stars`,
   );
-  expect(sum(at(first!.id, 3, { robotId: 'roller-tube' }))).toBe('0 of 24 stars');
+  expect(sum(at(first!.id, 3, { robotId: 'roller-tube' }))).toBe(`0 of ${most} stars`);
 });

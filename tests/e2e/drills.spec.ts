@@ -3,6 +3,7 @@ import type { DrillResult, MatchResult, SessionStatus } from '../../src/modes/ty
 import { ROBOTS } from '../../src/robots';
 import { event, matchResult, robotStatus } from '../../src/ui/logic/testing';
 import { makeUp, type Say } from './made-up';
+import { expectNoOverlaps } from './overlaps';
 import {
   chooseMode,
   clock,
@@ -39,7 +40,7 @@ for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
   });
 }
 
-const REASON = 'In the claw it costs 50, in the nursery nothing.';
+const REASON = 'Back in the nursery it saves 50.';
 
 test('Last 30 seconds shows what is at stake, and afterwards what each choice brings', async ({
   page,
@@ -137,6 +138,25 @@ test('a drill shows its number, the stars in reach and the own best run', async 
   await expect(lostPoints(page)).toContainText('300');
 });
 
+for (const [width, height, modeId] of [
+  [1280, 720, 'ramp-run'],
+  [1366, 641, 'last-seconds'],
+  [1024, 768, 'ramp-run'],
+  [640, 360, 'ramp-run'],
+] as const) {
+  test(`at ${width} x ${height} a penalty in ${modeId} lies on nothing else`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const say = await play(page, modeId);
+    await say({ isSlow: true });
+    await expect(page.locator('.speed-line')).toBeVisible({ timeout: 30_000 });
+    for (const camera of ['Driver', 'Behind', 'Above', 'Claw']) {
+      await expect(display(page).locator('.tools')).toContainText(`Camera: ${camera}`);
+      await expectNoOverlaps(page, '.card', camera, () => say({ events: [event('P-CROSS')] }));
+      await page.keyboard.press('KeyC');
+    }
+  });
+}
+
 test('in a small window the reason stays in view, also when the run finished a step', async ({
   page,
 }) => {
@@ -161,8 +181,7 @@ test('in a drill against the bot both show their steps', async ({ page }) => {
 test('a long sentence leaves everything in a small window', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page, 'nursery-rush', { rival: { done: 3, of: 4 }, value: 107.3 });
-  const task =
-    'First! The rival had 2 of 3 pieces. Your longest step: the second piece, 42.3 seconds.';
+  const task = 'First! The rival had 2 of 4. Your longest step: the second piece, 42.3 seconds.';
   await say({ status: { drill: { ...running, task }, phase: 'settling' } });
   await expect(display(page).getByText(task).first()).toBeVisible();
   for (const part of ['.drill-board', '.tools', '.message']) {
@@ -173,8 +192,7 @@ test('a long sentence leaves everything in a small window', async ({ page }) => 
 test('the task stands right above the keys, and from above beside the field', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page, 'nursery-rush', { rival: { done: 3, of: 4 }, value: 107.3 });
-  const task =
-    'First! The rival had 2 of 3 pieces. Your longest step: the second piece, 42.3 seconds.';
+  const task = 'First! The rival had 2 of 4. Your longest step: the second piece, 42.3 seconds.';
   await say({ status: { drill: { ...running, task }, phase: 'settling' }, isSlow: true });
   const boxOf = async (part: string) => (await page.locator(part).boundingBox())!;
   const below = await boxOf('.message');

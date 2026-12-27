@@ -193,7 +193,7 @@ test('a held key steps on, but does not choose or stop again and again', () => {
   expect(press('KeyW', false)).toBe(false);
 });
 
-test('of two friends each can walk through their own scenes', () => {
+test('of two friends each can walk through their own clips', () => {
   const theirs = clip(80, { team: 'red' });
   room.open(
     { type: 'review', clips: [...CLIPS, theirs], moments: [], start: 0, end: 100 },
@@ -205,7 +205,7 @@ test('of two friends each can walk through their own scenes', () => {
   expect(ui.openReplay.mock.lastCall![0]).toMatchObject({ isDuel: true, isFriends: true });
   // Of all mistakes the last one, whoever made it.
   expect(draw()).toMatchObject({ clip: theirs, only: null });
-  // Nothing of it can be seen from close up, so each scene is seen as its own player saw it.
+  // Nothing of it can be seen from close up, so each clip is seen as its own player saw it.
   expect(view.lookFrom.mock.lastCall).toEqual(['chase', 'red']);
   room.only('blue');
   expect(draw()).toMatchObject({ clip: late, only: 'blue' });
@@ -249,7 +249,7 @@ describe('at the spot', () => {
     return draw();
   };
 
-  test('the camera knows the decision before the first picture of the scene', () => {
+  test('the camera knows the decision before the first picture of the clip', () => {
     open([wall]);
     draw(0.2);
     expect(send.mock.calls).toEqual([[{ type: 'look', time: 60 }]]);
@@ -273,7 +273,7 @@ describe('at the spot', () => {
     expect(view.mark.mock.lastCall).toEqual([null]);
   });
 
-  test('whoever leaves a scene before its spot is known gets the next one', () => {
+  test('whoever leaves a clip before its spot is known gets the next one', () => {
     open([wall, crossing]);
     draw();
     press(REPLAY_KEYS.next);
@@ -283,7 +283,7 @@ describe('at the spot', () => {
     expect(view.lookAt.mock.calls.map(([shown]) => shown)).toEqual([crossing]);
   });
 
-  test('C goes on to the cameras of the match, and the next scene begins at its spot again', () => {
+  test('C goes on to the cameras of the match, and the next clip begins at its spot again', () => {
     open([wall, crossing]);
     watch();
     const cameras = Array.from({ length: 5 }, () => {
@@ -296,7 +296,20 @@ describe('at the spot', () => {
     expect(watch(0.1).camera).toBe('spot');
   });
 
-  test('far from its scene it goes back to the camera of the match', () => {
+  test('no camera changes the speed that the viewer chose', () => {
+    for (const code of ['Digit1', 'Digit4'] as const) {
+      open([wall, crossing]);
+      press(code);
+      watch();
+      const speeds = Array.from({ length: 6 }, () => {
+        room.nextCamera();
+        return draw().speed;
+      });
+      expect(speeds).toEqual(Array(6).fill(1 / Number(code.at(-1))));
+    }
+  });
+
+  test('far from its clip it goes back to the camera of the match', () => {
     open([wall]);
     watch();
     room.seek(10);
@@ -327,7 +340,7 @@ describe('at the spot', () => {
   });
 });
 
-test('without a scene the picture is seen as the chosen one of two friends has seen it', () => {
+test('without a clip the picture is seen as the chosen one of two friends has seen it', () => {
   const at = [0, 0, 0] as const;
   const theirs = clip(60, { team: 'red', at });
   const openFor = (clips: readonly Clip[]): void =>
@@ -347,7 +360,7 @@ test('without a scene the picture is seen as the chosen one of two friends has s
   expect(draw().clip).toBeNull();
   expect(draw()).toMatchObject({ camera: 'chase', only: 'red' });
   expect(view.lookFrom.mock.lastCall).toEqual(['chase', 'red']);
-  // Also when there is no scene at all.
+  // Also when there is no clip at all.
   openFor([]);
   expect(view.lookFrom.mock.lastCall).toEqual(['top', 'blue']);
   room.only('red');

@@ -2,12 +2,19 @@ import { expect, test } from 'vitest';
 import { RULES, type RuleId } from '../../spec/rules';
 import { makeBill } from './bill';
 import { side, trees } from './testing';
-import { jobWords, lossesOf } from './two-people';
+import { helpAndSpeed, jobWords, lossesOf } from './two-people';
 
 const billOf = (...args: Parameters<typeof side>) => {
   const { score, log } = side(...args);
   return makeBill(score, log);
 };
+
+test('the result of two friends names their speeds if they differ, and their help always', () => {
+  const [easy, hard] = [{ level: 'easy', pace: 'calm' } as const, { level: 'hard' } as const];
+  expect(helpAndSpeed(easy, { ...hard, pace: 'calm' })).toEqual(['Easy', 'Hard']);
+  expect(helpAndSpeed(easy, hard)).toEqual(['Easy, calm speed', 'Hard, full speed']);
+  expect(helpAndSpeed({ ...easy, pace: 'full' }, hard)).toEqual(['Easy', 'Hard']);
+});
 
 test('the costliest loss comes first, whenever it happened', () => {
   const bill = billOf('blue', { 'P-WALL': 1, 'P-CROSS': 1, 'P-HIT': 2 });

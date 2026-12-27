@@ -74,7 +74,7 @@ export const [RIM, FLOOR, DEEP] = [
 export const block = (name: string, x: number, foot = 0): string =>
   box(name, x - BLOCK_R, -foot - BLOCK_H, 2 * BLOCK_R, BLOCK_H);
 
-export const cone = (name: string, x: number, foot = 0): string =>
+const cone = (name: string, x: number, foot = 0): string =>
   path(name, `M${x - CONE_R} ${-foot}h${2 * CONE_R}L${x + 5} ${4 - foot - CONE_H}q-5 -8 -10 0z`);
 
 export const tree = (name: string, x: number, foot = 0): string =>

@@ -3,7 +3,7 @@ import { read, write } from './storage';
 
 const NAME = 'known-hints';
 
-export type Hint = 'turn-picture';
+type Hint = 'turn-picture';
 
 const known = (): readonly unknown[] => {
   const stored = read(NAME);

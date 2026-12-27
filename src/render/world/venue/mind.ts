@@ -3,7 +3,7 @@ import { clamp, wrapAngle, type Vec3 } from '../../../shared/math';
 import { createRandom, type Random } from '../../../shared/random';
 import { Follow } from '../../follow';
 
-export interface Place {
+interface Place {
   readonly at: Vec3;
   readonly facing: number;
   /** How far the arms can go up, in radians. 0 for full hands. */

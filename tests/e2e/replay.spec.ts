@@ -73,6 +73,15 @@ test('one key shows the last mistake again and stops where it counted @everywher
   await page.keyboard.press('KeyC');
   await expect(camera).toContainText('Driver');
   await expect(room.locator('.spot-keys')).toBeHidden();
+  // Round all of them, and it still runs as slowly as it was told to.
+  for (const name of ['Behind', 'Above', 'Claw', 'Close-up']) {
+    await page.keyboard.press('KeyC');
+    await expect(camera).toContainText(name);
+  }
+  await expect(room.getByRole('button', { name: /eighth/i })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   // It closes to the pause, and the match goes on where it was.
   await page.keyboard.press('Escape');
@@ -165,7 +174,7 @@ test('against the bot there is a replay, but no way back', async ({ page }) => {
     .getByRole('button', { name: /Replay/ })
     .click();
   await expect(replayPage(page)).toBeVisible();
-  // Without the title a colour would be all that says whose scene it is.
+  // Without the title a colour would be all that says whose clip it is.
   await page.setViewportSize({ width: 640, height: 360 });
   const scene = replayPage(page).getByRole('region', { name: 'What counted' });
   await expect(scene.getByRole('listitem').first().getByText('You', { exact: true })).toBeVisible();

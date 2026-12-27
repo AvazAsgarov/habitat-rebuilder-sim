@@ -105,7 +105,7 @@ export function offerOf(
 }
 
 /** Steps of the path that one result has finished. A good match can finish several. */
-export interface StepsDone {
+interface StepsDone {
   readonly title: string;
   /** What the player can do now. */
   readonly skills: readonly string[];

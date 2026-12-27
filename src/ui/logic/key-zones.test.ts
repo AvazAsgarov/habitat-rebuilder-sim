@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { crewKeys, KEY_SETS, keySet, SIDES } from '../../control';
-import { DEFAULT_SETTINGS } from '../../progress';
+import { DEFAULT_SETTINGS, friendOn } from '../../progress';
 import { ROBOTS } from '../../robots';
 import { KEYBOARD, KEYBOARD_SIZE } from './keyboard-plan';
 import { keyZones } from './key-zones';
@@ -48,7 +48,7 @@ test('two friends have the same things on their own side, each in the own colour
 
 test('on Hard the keys of the ready positions stay empty', () => {
   const { uses, labels } = zonesOf('arrows', {
-    friend: { ...DEFAULT_SETTINGS.friend, robotId: treeLifter!.id, level: 'hard' },
+    friend: { ...friendOn(DEFAULT_SETTINGS, 'right'), robotId: treeLifter!.id, level: 'hard' },
   });
   expect(uses.get('Digit7')).toBeUndefined();
   expect(uses.get('BracketRight')).toMatchObject({ owner: 'red', caption: 'Lift' });

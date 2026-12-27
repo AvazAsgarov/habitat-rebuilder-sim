@@ -26,10 +26,10 @@ export class ReplayPicture {
   readonly eye: Eye;
   readonly group: Group;
   private readonly spot: Spot;
-  /** The camera at the spot of the scene that was opened last, and what it must not go into. */
+  /** The camera at the spot of the clip that was opened last, and what it must not go into. */
   private closeUp: LookRig | null = null;
   private skins = new Skins();
-  /** The camera goes there together with the first picture of the scene, not before. */
+  /** The camera goes there together with the first picture of the clip, not before. */
   private isCut = false;
 
   constructor(view: PlayerView, isCalm: () => boolean, containers: InstancedMesh) {

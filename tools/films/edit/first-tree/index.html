@@ -79,36 +79,31 @@
         now = NOTES.find((note) => note.what === what && note.at > now).at;
         return MATCH + now;
       });
-      const [block, load1, floor, free1, block2, load2, middle, free2, cone, load3, finish, tree] =
-        times;
-      // Each line stays until the next one comes, so there is always one, and only one. After the
-      // last key of a line a person needs a moment to read on.
+      const [block, , floor, , , , middle, , , , finish, tree] = times;
+      // The line of the simulator says what to do and with which keys. These say only what it leaves
+      // out: which keys to press now, and where the ring belongs.
       const LINES = [
-        [0.15, 'A tree: two blocks and a cone'],
-        [MENU + 0.15, 'Press Start'],
-        [MATCH + 0.1, 'W, A, S, D drive'],
-        [MATCH + 2.5, 'Shift drives slowly'],
-        [block - 2.4, 'Put the ring on a block', 'ring'],
-        [block - 0.1, '1 down, Space grips, 3 up'],
-        [load1 + 1.1, 'Straight over the bumper'],
-        [floor - 2.2, 'Put the ring in a container', 'ring'],
-        [floor - 0.1, '4 down, Space lets go, 3 up'],
-        [free1 + 1.1, 'Back for a second block'],
-        [free1 + 4.2, 'Any colour counts'],
-        [block2 - 0.1, '1, Space, 3 again'],
-        [load2 + 1.1, 'To the same container'],
-        [middle - 0.1, '5 sets it on the first block'],
-        [free2 + 1.1, 'Now a cone'],
-        [cone - 0.1, '2 goes down for a cone'],
-        [load3 + 1.1, 'Over the bumper again'],
-        [finish - 1.5, '6 sets the cone on top'],
-        [tree + 0.2, 'Your first tree!'],
+        [0.15, MENU, 'A tree: two blocks and a cone'],
+        [MENU + 0.15, MATCH, 'Press the yellow button'],
+        [MATCH + 2, block - 2.4, 'Press the keys that turn yellow'],
+        [block - 2.3, block + 0.4, 'Put the ring on the block', 'ring'],
+        [floor - 2, floor + 0.9, 'Put the ring in the container', 'ring', 'there'],
+        [middle - 2, middle + 0.9, 'Now the ring on the first block', 'ring', 'there'],
+        [finish - 2, finish + 0.9, 'Now the ring on both blocks', 'ring', 'there'],
+        [tree + 0.2, null, 'Your first tree!'],
       ];
       const tl = gsap.timeline({ paused: true });
-      /** A yellow circle goes with a thing in the picture that is too fine to find alone. */
-      function pointAt(what, from, to) {
-        const places = NOTES.filter((note) => note.what === what && note.at + MATCH >= from);
-        for (const { at, place } of places.filter((note) => note.at + MATCH <= to)) {
+      /**
+       * A yellow circle goes with a thing in the picture that is too fine to find alone. `there` lets
+       * it wait until the thing is where it has to be, and not on the way.
+       */
+      function pointAt(what, earliest, to, there) {
+        const path = NOTES.filter((note) => note.what === what && note.at + MATCH <= to);
+        const [x1, y1] = path.at(-1).place;
+        const isNear = ({ place: [x, y] }) => Math.hypot(x - x1, y - y1) < 0.03;
+        const lastFar = there ? path.findLast((note) => !isNear(note)) : null;
+        const from = Math.max(earliest, lastFar ? MATCH + lastFar.at : 0);
+        for (const { at, place } of path.filter((note) => note.at + MATCH >= from)) {
           const [x, y] = [place[0] * 1920, place[1] * 1080];
           tl.set('#circle', { x, y }, Math.max(from, MATCH + at - 1 / 120));
         }
@@ -116,16 +111,15 @@
         tl.fromTo('#circle', { opacity: 0 }, { opacity: 1, duration: 0.2 }, from);
         tl.to('#circle', { opacity: 0, duration: 0.2 }, to - 0.2);
       }
-      LINES.forEach(([from, text, thing], i) => {
+      LINES.forEach(([from, to, text, thing, there], i) => {
         const strip = document.createElement('div');
         strip.id = `line-${i}`;
         strip.className = ['title', 'title title-start'][i] ?? 'title title-top';
         strip.innerHTML = `<div id="line-${i}-strip"><p class="tape">${text}</p></div>`;
         document.querySelector('#words').append(strip);
-        const next = LINES[i + 1]?.[0];
-        if (next - from < 1.8) throw new Error(`Too short to read: ${text}`);
-        lay(tl, `#line-${i}-strip`, from, next && next - 0.06);
-        if (thing) pointAt(thing, from + 0.3, next - 0.2);
+        if (to && to - from < 1.8) throw new Error(`Too short to read: ${text}`);
+        lay(tl, `#line-${i}-strip`, from, to && to - 0.06);
+        if (thing) pointAt(thing, from + 0.3, to - 0.2, there);
       });
       window.__timelines['main'] = tl;
     </script>

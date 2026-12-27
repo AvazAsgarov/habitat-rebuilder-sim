@@ -69,24 +69,6 @@ body {
   );
 }
 
-/* A smaller strip of black rubber tape above the yellow one. */
-.label {
-  position: absolute;
-  left: 104px;
-  bottom: 268px;
-  z-index: 11;
-  filter: drop-shadow(0 5px 10px rgb(10 14 17 / 0.3));
-}
-
-.label .tape {
-  padding: 8px 36px 12px 30px;
-  background: #15191c;
-  color: #fff;
-  font: 700 58px/1 'Barlow Condensed';
-  letter-spacing: 0;
-  rotate: 0.7deg;
-}
-
 /* The end of a film: the name and the address, below what the picture shows. */
 .closing {
   position: absolute;
@@ -119,26 +101,56 @@ body {
   rotate: -0.4deg;
 }
 
-/* The countdown hangs from the upper edge, so this goes to the lower one. */
-.title-low {
-  bottom: 22px;
+/* Beside a button that lies in the corner. */
+.title-low-middle {
+  left: 330px;
 }
 
-/* In a tutorial the keys lie below, so the steps go to the upper edge. */
-.title-top {
+/* Beside a table. */
+.title-right {
+  right: 104px;
+  left: auto;
+}
+
+.title-right .tape {
+  font-size: 104px;
+}
+
+/* Where the claw or a wheel is below. */
+.title-top-left {
   top: 74px;
   bottom: auto;
 }
 
-.title-top .tape,
-.title-start .tape {
-  font-size: 92px;
+/* Where a card lies below. */
+.title-top-right {
+  top: 74px;
+  right: 104px;
+  bottom: auto;
+  left: auto;
 }
 
-/* Beside the button in the menu, not over the name of the simulator. */
+/*
+ * In a tutorial the keys lie below, the points above and the robot mostly on the left. So the steps
+ * go to the right, below the points and the word that a step is done.
+ */
+.title-top {
+  top: 205px;
+  right: 104px;
+  bottom: auto;
+  left: auto;
+}
+
+.title-top .tape,
+.title-start .tape {
+  font-size: 84px;
+}
+
+/* Beside the yellow button in the menu. */
 .title-start {
-  left: 676px;
-  bottom: 178px;
+  top: 146px;
+  bottom: auto;
+  left: 628px;
 }
 
 /* Goes around a thing that a line of the tutorial talks about. */

@@ -6,7 +6,8 @@ const WORDS: Record<SpeedHelp, string> = {
   'no-card':
     'Your browser does not use the graphics card. Turn on \u201chardware acceleration\u201d in its settings.',
   // The clock counts what was played, so a slow computer costs nobody a second.
-  'slow-motion': 'Slow motion! The clock slows down too, so you lose no time. Close other tabs.',
+  'slow-motion':
+    'Slow motion! The clock slows down too, so you lose no time. Close other tabs and programs.',
   slow: 'Slow? Close other tabs, plug in the charger, or pause and lower the quality.',
   'slow-at-lowest': 'Slow? Close other tabs and plug in the charger.',
 };

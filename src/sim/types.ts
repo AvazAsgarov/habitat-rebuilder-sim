@@ -18,6 +18,9 @@ export interface RobotCommand {
   readonly grip: boolean;
 }
 
+/** Physics steps per second, as long as nobody asks for another number. */
+export const RATE = 120;
+
 export const IDLE: RobotCommand = { forward: 0, turn: 0, pose: null, jog: {}, grip: false };
 
 export interface PieceStart {
@@ -37,7 +40,7 @@ export interface RobotStart {
 }
 
 /** One order that lasts for some seconds. */
-export interface Preparation {
+interface Preparation {
   readonly command: RobotCommand;
   readonly seconds: number;
 }

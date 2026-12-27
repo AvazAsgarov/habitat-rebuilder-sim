@@ -3,7 +3,7 @@ import { RULES, type PenaltyId } from '../../spec/rules';
 import { playJudged } from '../testing/play-judged';
 import type { Violation } from './calls';
 import { fingerprintOf } from './fingerprint';
-import { isDecided, MATCHES, sceneOf } from './index';
+import { isDecided, MATCHES, clipOf } from './index';
 import { FINGERPRINTS, SEEDS } from './matches';
 import { MEASURED_LOGS } from './measured';
 
@@ -60,6 +60,6 @@ describe('the list was measured with these bots and this physics', () => {
     expect(log.filter(isEarly).length).toBeGreaterThan(0);
     expect(log.filter(isEarly), REMINDER).toEqual(MEASURED_LOGS[number - 1]!.filter(isEarly));
     // Whoever has missed one, or was right, sees how it was.
-    for (const one of log) if (isDecided(one)) expect(sceneOf(one, clips), one.rule).not.toBeNull();
+    for (const one of log) if (isDecided(one)) expect(clipOf(one, clips), one.rule).not.toBeNull();
   });
 });

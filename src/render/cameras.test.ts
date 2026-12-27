@@ -5,14 +5,13 @@ import {
   driverEye,
   EYE_HEIGHT,
   idlePose,
-  MENU,
-  NARROW_MENU,
   RAIL_CLEARANCE,
   USUAL_EDGES,
   type Point,
   type Subject,
 } from './cameras';
 import { IdleScene } from './idle';
+import { MENU, NARROW_MENU } from './menu-view';
 import { LOOP_SECONDS } from './showcase';
 import { isBetween, project, robotCorners, touchesWall } from './testing';
 import { ROBOTS, type PoseName, type RobotDefinition } from '../robots/index';

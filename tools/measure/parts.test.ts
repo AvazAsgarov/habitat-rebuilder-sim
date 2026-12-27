@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { answersFor, areKept, expectAll, partOf, seedsOf } from './parts';
+import { answersFor, areKept, counted, expectAll, partOf, seedsOf } from './parts';
 
 const all = Array.from({ length: 23 }, (_, seed) => ({ seed }));
 const values = { part: '1/1', processes: '1' };
@@ -52,6 +52,13 @@ test('what the machines have kept comes together, wherever it lies in the folder
 
 test('a part that nobody keeps is refused before anything is played', async () => {
   await expect(answersFor(all, { ...values, part: '1/2' }, never)).rejects.toThrow('--save');
+});
+
+test('every answer says how many there are and how many are still to come', () => {
+  const said: string[] = [];
+  const onAnswer = counted<string>(12, (answer, progress) => said.push(`${progress} ${answer}`));
+  for (const { seed } of all.slice(0, 12)) onAnswer(`seed ${seed}`);
+  expect([said[0], said.at(-1)]).toEqual([' 1 of 12 seed 0', '12 of 12 seed 11']);
 });
 
 test('a job without an answer is an error', () => {

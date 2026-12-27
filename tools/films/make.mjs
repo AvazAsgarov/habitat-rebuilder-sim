@@ -1,17 +1,25 @@
 /**
- * `npm run films`: plans the matches, films every take, cuts the films and makes the loops. Several
- * browsers film side by side. When something stops it, the same command goes on where it was.
+ * `npm run films`: plans the matches, films every take, cuts the films and makes the loops, one film
+ * after the other in the order of films.ts or of the command. Several browsers film side by side. When
+ * something stops it, the same command goes on where it was, and a film that was done stays done.
  * Usage: npm run films [-- <film>...]   LANES=2 says how many browsers.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runnerImport } from 'vite';
 import { sourceOf } from './source.ts';
 
 const options = { configFile: false, logLevel: 'error' };
 const { module } = await runnerImport('./tools/films/films.ts', options);
-const { LOOPS, CUTS, takesOf } = module;
+const { SHOWN, CUTS, takesOf } = module;
 const { CUT_OFF } = (await runnerImport('./tools/films/inside.ts', options)).module;
 
 const OUT = resolve(process.env.FILMS ?? 'dist-films');
@@ -26,6 +34,8 @@ const stamp = JSON.stringify({
 const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
 const about = (take) => JSON.parse(read(join(TAKES, `${fileOf(take)}.json`)) ?? '{}');
 const isDone = (take) => JSON.stringify(about(take).made) === stamp;
+/** The parts of a take go when the take is whole, so nobody films one of them again. */
+const isFilmed = (name) => isDone(name) || isDone(name.split('@')[0]);
 /** `first-tree@2/3` lies in first-tree.2of3.mp4. */
 const fileOf = (take) => `${take.replace(/@(\d+)\/(\d+)/, '.$1of$2')}.mp4`;
 
@@ -76,8 +86,9 @@ const shoot = (takes, lane) =>
   });
 
 const films = process.argv.slice(2);
-if (films.length === 0) films.push(...Object.keys(LOOPS));
-const takes = [...new Set(films.flatMap(takesOf))];
+if (films.length === 0) films.push(...Object.keys(SHOWN));
+const needs = films.map(takesOf);
+const takes = [...new Set(needs.flat())];
 mkdirSync(TAKES, { recursive: true });
 
 const PLAN = join(OUT, 'plan.json');
@@ -87,9 +98,12 @@ if (JSON.parse(read(PLAN) ?? '{}').source !== sourceOf()) {
 }
 const plan = JSON.parse(read(PLAN));
 
+/** Which film needs this take first. */
+const turnOf = (take) => needs.findIndex((all) => all.includes(take));
 /**
- * Takes of the same match stay together, in its order, so that nobody plays it twice. A take that is
- * longer than the share of one lane is filmed in parts. After a break they are the same parts.
+ * Takes of one film from the same match stay together, in its order, so that nobody plays it twice.
+ * A take that is longer than the share of one lane is filmed in parts. After a break they are the
+ * same parts.
  */
 const needed = Object.keys(plan.work).filter((take) => takes.includes(take));
 const wanted = needed.filter((take) => !isDone(take));
@@ -101,51 +115,79 @@ for (const take of wanted) {
   if (LANES > 1 && parts > 1 && plan.work[take] > 10_000) {
     const names = Array.from({ length: parts }, (_, i) => `${take}@${i + 1}/${parts}`);
     parted.push({ take, names });
-    for (const name of names) groups.set(name, { takes: [name], work: plan.work[take] / parts });
+    const part = { turn: turnOf(take), work: plan.work[take] / parts };
+    for (const name of names) groups.set(name, { ...part, takes: [name] });
     continue;
   }
-  const match = JSON.stringify(plan.takes[take]?.game ?? take);
-  const group = groups.get(match) ?? { takes: [], work: 0 };
+  const turn = turnOf(take);
+  const match = JSON.stringify([turn, plan.takes[take]?.game ?? take]);
+  const group = groups.get(match) ?? { turn, takes: [], work: 0 };
   group.takes.push(take);
   group.work += plan.work[take];
   groups.set(match, group);
 }
-const queue = [...groups.values()].sort((a, b) => b.work - a.work);
+const queue = [...groups.values()].sort((a, b) => a.turn - b.turn || b.work - a.work);
 say(`films ${wanted.length} takes, ${workOf(wanted)} exposures, with ${LANES} browsers`);
 
+/** Puts the parts of a take together, once all of them are there, and makes room again. */
+function assemble() {
+  for (const { take, names } of parted) {
+    if (isDone(take) || !names.every(isDone)) continue;
+    const list = join(TAKES, `${take}.txt`);
+    writeFileSync(list, names.map((name) => `file '${fileOf(name)}'\n`).join(''));
+    const from = ['-v', 'error', '-y', '-f', 'concat', '-i', list];
+    const { status } = spawnSync('ffmpeg', [...from, '-c', 'copy', join(TAKES, fileOf(take))]);
+    if (status !== 0) continue;
+    const notes = names.flatMap((name) => about(name).notes);
+    const whole = JSON.stringify({ made: JSON.parse(stamp), notes });
+    writeFileSync(join(TAKES, `${fileOf(take)}.json`), whole);
+    for (const name of names)
+      for (const end of ['', '.json']) rmSync(join(TAKES, fileOf(name) + end), { force: true });
+  }
+}
+
+/** Films that were finished with the same takes and the same cuts stay as they are after a break. */
+const FINISHED = join(OUT, 'finished.json');
+const finished = JSON.parse(read(FINISHED) ?? '{}');
+const cuts = `${stamp} ${sourceOf('cuts')}`;
+const begun = new Set(films.filter((film) => finished[film] === cuts));
+for (const film of begun) say(`${film} is done already`);
+const failed = [];
+
+/** Cuts and shares every film whose takes are all there. The lane that filmed the last one does it. */
+async function finish() {
+  assemble();
+  for (const [i, film] of films.entries()) {
+    if (begun.has(film) || !needs[i].every(isDone)) continue;
+    begun.add(film);
+    const steps = CUTS.includes(film) ? ['cut', 'share'] : ['share'];
+    let status = 0;
+    for (const step of steps) status ||= await aside(`${step}-${film}`, [step, film]);
+    if (status !== 0) {
+      failed.push(film);
+      continue;
+    }
+    finished[film] = cuts;
+    writeFileSync(FINISHED, JSON.stringify(finished));
+    say(`${film} is done`);
+  }
+}
+
 async function work(lane) {
+  await finish();
   for (let job = queue.shift(); job; job = queue.shift()) {
     for (let attempt = 1; attempt <= 2; attempt++) {
-      const missing = job.takes.filter((take) => !isDone(take));
+      const missing = job.takes.filter((take) => !isFilmed(take));
       if (missing.length > 0) await shoot(missing, lane);
     }
+    await finish();
   }
 }
 await Promise.all(Array.from({ length: LANES }, (_, i) => work(i + 1)));
 
-for (const { take, names } of parted) {
-  if (!names.every(isDone)) continue;
-  const list = join(TAKES, `${take}.txt`);
-  writeFileSync(list, names.map((name) => `file '${fileOf(name)}'\n`).join(''));
-  const from = ['-v', 'error', '-y', '-f', 'concat', '-i', list];
-  const { status } = spawnSync('ffmpeg', [...from, '-c', 'copy', join(TAKES, fileOf(take))]);
-  if (status !== 0) continue;
-  const notes = names.flatMap((name) => about(name).notes);
-  const whole = JSON.stringify({ made: JSON.parse(stamp), notes });
-  writeFileSync(join(TAKES, `${fileOf(take)}.json`), whole);
-}
 const missing = wanted.filter((take) => !isDone(take));
 if (missing.length > 0)
   throw new Error(`Not filmed: ${missing.join(', ')}. Run this again, it goes on from here.`);
-
-say('cuts the films and makes the loops');
-const failed = [];
-await Promise.all(
-  films.map(async (film) => {
-    if (CUTS.includes(film) && (await aside(`cut-${film}`, ['cut', film])) !== 0) failed.push(film);
-    else if ((await aside(`share-${film}`, ['share', film])) !== 0) failed.push(film);
-  }),
-);
 if (failed.length > 0)
   throw new Error(`Not finished: ${failed.join(', ')}. See the logs in ${OUT}`);
 say('done');

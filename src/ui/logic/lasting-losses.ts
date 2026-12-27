@@ -8,7 +8,7 @@ import type { Moment } from '../../modes/types';
 /** Seconds of match time. */
 const LASTS = 1;
 
-export interface LossWatch {
+interface LossWatch {
   add(moment: Moment): void;
   /** The losses that have lasted, or all of them once the robots are off. Each comes once. */
   take(elapsed: number, isOver: boolean): readonly Moment[];

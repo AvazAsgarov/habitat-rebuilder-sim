@@ -4,7 +4,7 @@ import { TREES_PER_CONTAINER } from '../spec/rules';
 import type { StateView } from './state-view';
 import { isUpright, standsOn } from './support';
 
-export interface Stack {
+interface Stack {
   readonly first: number;
   readonly second: number | null;
   readonly cone: number | null;

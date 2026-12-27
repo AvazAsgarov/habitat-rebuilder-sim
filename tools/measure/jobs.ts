@@ -1,5 +1,5 @@
 /** What the child processes do, and what they answer. */
-import type { Skill } from '../../src/control/autopilot';
+import type { Accuracy } from '../../src/control/autopilot';
 import { getCourse } from '../../src/modes/testing/courses';
 import { drillOptions } from '../../src/modes/testing/play-drill';
 import type { SessionOptions } from '../../src/modes/types';
@@ -10,7 +10,7 @@ export interface MatchJob {
   readonly type: 'match';
   readonly robotId: string;
   readonly player: 'expert' | 'learner';
-  readonly skill: Skill;
+  readonly accuracy: Accuracy;
   readonly seed: number;
 }
 

@@ -653,7 +653,7 @@ describe('the view', () => {
       expect(broken()).toEqual(['left-front-chain']);
     });
 
-    it('goes to the spot with the first picture of the scene, and back with the match', () => {
+    it('goes to the spot with the first picture of the clip, and back with the match', () => {
       const match = poseOf();
       view.lookAt(decision, scene);
       run(0.1);

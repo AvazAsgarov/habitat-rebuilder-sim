@@ -24,7 +24,7 @@ const strokesOf = (text: string): number[] =>
   [...text].map((sign) => (sign === '-' ? MINUS : (DIGITS[Number(sign)] ?? DARK)));
 
 /** A number at the right end of its places. What is too long keeps its last digits. */
-export const numberOn = (value: number): readonly number[] =>
+const numberOn = (value: number): readonly number[] =>
   strokesOf(String(Math.round(value))).length > PLACES
     ? strokesOf('9'.repeat(PLACES))
     : [...Array<number>(PLACES).fill(DARK), ...strokesOf(String(Math.round(value)))].slice(-PLACES);

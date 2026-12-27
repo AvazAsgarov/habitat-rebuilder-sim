@@ -4,7 +4,7 @@ import { HURRY_MS, queueUp, showTime, takesOver, type News } from '../logic/news
 /** Between two news the first one leaves. */
 const LEAVE_MS = 220;
 
-export interface NewsDesk<T> {
+interface NewsDesk<T> {
   add(news: News<T>): void;
   /** Takes news away that are not true any more. */
   check(): void;
@@ -14,7 +14,7 @@ export interface NewsDesk<T> {
   clear(): void;
 }
 
-export interface NewsStand<T> {
+interface NewsStand<T> {
   /** False when time has overtaken the news, such as a lead that is lost again. */
   isTrue(news: News<T>): boolean;
   show(news: News<T>): void;

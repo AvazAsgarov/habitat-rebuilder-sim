@@ -1,7 +1,14 @@
 /** What the strategy lab says: which plan earned the most, why, and how sure that is. */
 import type { BuildingPlan } from '../../control/bot';
 import { canTopOut } from '../../control/bot/stacks';
-import type { CurvePoint, Standing, Summary, Verdict } from '../../modes/lab';
+import {
+  isClearlyAhead,
+  type CurvePoint,
+  type PlanRun,
+  type Standing,
+  type Summary,
+  type Verdict,
+} from '../../modes/lab';
 import type { RobotDefinition } from '../../robots/types';
 import { MATCH_SECONDS, RULES, type TreeValue } from '../../spec/rules';
 import { formatCount, formatPlayed, formatPoints } from './format';
@@ -23,7 +30,7 @@ export const planNote = (plan: BuildingPlan, robot: RobotDefinition): string =>
   plan === 'blocks-first' && !canTopOut(robot) ? 'A block in every place first.' : NOTES[plan];
 
 /** The pieces of one tree from the bottom up. The numbers say which piece came when. */
-export type TreeOrder = readonly [number, number, number];
+type TreeOrder = readonly [number, number, number];
 
 const ORDERS: Record<BuildingPlan, readonly TreeOrder[]> = {
   'tree-by-tree': [
@@ -162,13 +169,15 @@ export function whyWords(
   return most!.points >= SMALL_REASON ? most!.text : null;
 }
 
-export type Curves = ReadonlyMap<BuildingPlan, readonly CurvePoint[]>;
+type Curves = ReadonlyMap<BuildingPlan, readonly CurvePoint[]>;
 
 /**
  * Nobody knows in a real match whether it goes on: robots break, and time runs out. This is the
- * second in which two plans were farthest apart, if that is more than at the end.
+ * second in which two plans were farthest apart, if that is more than at the end. The curves are one
+ * match of each plan, and somewhere two single matches always lie far apart. So all matches decide
+ * whether it was more than luck.
  */
-export function earlyWords(curves: Curves): string | null {
+export function earlyWords(curves: Curves, runs: readonly PlanRun[]): string | null {
   const plans = [...curves.keys()];
   let widest = { gap: 0, at: 0, ahead: plans[0]!, behind: plans[0]! };
   for (const ahead of plans) {
@@ -183,10 +192,11 @@ export function earlyWords(curves: Curves): string | null {
   const points = (plan: BuildingPlan, second: number): number =>
     curves.get(plan)!.at(second)!.middle;
   const gapAtEnd = points(ahead, -1) - points(behind, -1);
-  if (gap - gapAtEnd < SMALL_GAP) return null;
-  const [low, high] = [points(behind, at), points(ahead, at)].map(Math.round) as [number, number];
+  if (gap - gapAtEnd < SMALL_GAP || !isClearlyAhead(runs, plans, { ahead, behind, at })) {
+    return null;
+  }
   return (
-    `After ${formatPlayed(at)} ${said(ahead)} had ${formatPoints(high)} points, ` +
-    `${said(behind)} ${formatPoints(low)}.`
+    `After ${formatPlayed(at)} ${said(ahead)} had ${formatPoints(points(ahead, at))} points, ` +
+    `${said(behind)} ${formatPoints(points(behind, at))}.`
   );
 }

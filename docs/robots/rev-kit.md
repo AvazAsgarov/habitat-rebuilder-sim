@@ -49,7 +49,7 @@ Two HD Hex drive motors at 20:1 on 90 mm wheels, robot mass about 6 kg (estimate
 | Top speed in the simulator, reached after about 1 second | 1.43 m/s | simulated |
 | Top speed of a real robot | 1.2-1.3 m/s | estimate: chain and axles drag, and the simulator leaves that out |
 | Acceleration for a beginner | 3-4 m/s2 | estimate |
-| Turn rate in place, grip wheels in front and omni wheels behind | 5 rad/s at full power | simulated |
+| Turn rate in place, grip wheels in front and omni wheels behind | [5.2 to 5.6 rad/s](../design/physics-notes.md#how-fast-the-robots-are) at full power | simulated |
 | Speed up a 30 deg slope at 6 kg | 0.9 m/s | computed |
 | Wheel friction needed for a 30 deg slope | 0.58 | computed; the 13 mm toe needs more for a moment |
 
@@ -63,7 +63,7 @@ Two HD Hex drive motors at 20:1 on 90 mm wheels, robot mass about 6 kg (estimate
 | Claw of Tree Lifter | one servo per side | | 1.1 N.m | 3 N per side, shared by two fingers |
 | Roller arms | a rubber band closes, a servo opens | | 1.1 N.m | 1.5 N per roller |
 
-Computed from the values above, with 10 to 20 % lost in the gears (estimate).
+Computed from the values above. Gears rub, so a part of the force gets lost: 10 % behind the motor of the arm, 14 % behind the motors of the wheels and 20 % behind the motor of the lift. These three numbers are estimates, until somebody measures them.
 
 ## What a crash can break
 

@@ -2,6 +2,7 @@
 import type { WayOff } from '../control';
 import type { BotOptions, BotSkill, Standstill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
+import type { Building } from '../rules';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { Damage, SceneFrame, WorldSetup } from '../sim/types';
 import type { CameraMode } from '../progress/types';
@@ -102,6 +103,8 @@ export interface RobotStatus {
   readonly gripClosed: boolean;
   /** It has let go, but the fingers or the pieces still move. To leave now would take them along. */
   readonly isHandOpening: boolean;
+  /** It has closed on nothing, or it has lost what it had. */
+  readonly isHandShut: boolean;
   readonly carrying: number;
   /** How many of the carried pieces are cones. */
   readonly cones: number;
@@ -126,6 +129,8 @@ export interface RobotStatus {
   readonly isKeepingFree: boolean;
   /** Loose pieces on this team's side: the fourth one costs 300. */
   readonly loose: number;
+  /** What its team can go on building with. */
+  readonly building: Building;
 }
 
 /** The same moment, told to the one whose robot this is: `robot` is their own. */
@@ -135,8 +140,10 @@ export const seenBy = (status: SessionStatus, team: Team): SessionStatus =>
 /** Everything the match display and the camera need, about 60 times a second. */
 export interface SessionStatus {
   readonly phase: SessionPhase;
-  /** The fastest robot speed so far. The result counts for it, and so do the stars of a drill. */
+  /** The fastest robot speed so far. The result counts for it. */
   readonly pace: Pace;
+  /** All speeds so far, when the player has changed it: the stars of a drill ask for them. */
+  readonly paces?: readonly Pace[];
   /** Seconds left in the countdown, whole match time played, and seconds left (null: no clock). */
   readonly countdown: number;
   readonly elapsed: number;
@@ -226,6 +233,8 @@ export interface MatchResult {
   readonly level: AssistLevel;
   /** The fastest one that the player used. */
   readonly pace: Pace;
+  /** All that the player used, the slowest first. Missing for a match at one speed. */
+  readonly paces?: readonly Pace[];
   readonly team: Team;
   readonly seed: number;
   readonly treeValue: TreeValue;

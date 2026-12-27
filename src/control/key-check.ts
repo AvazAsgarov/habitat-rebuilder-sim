@@ -30,7 +30,7 @@ const CREW: readonly Task[] = [
 
 type Hold = Readonly<Record<Side, readonly string[]>>;
 
-export interface CheckState {
+interface CheckState {
   /** Steps that are done. */
   readonly step: number;
   readonly steps: number;

@@ -34,7 +34,7 @@ export class Spot {
   private copies: Record<Role, Copies> | null = null;
   private evidence: Evidence | null = null;
   private isRehearsed = false;
-  /** Finding the spot takes a moment, and the same scene is often shown again. */
+  /** Finding the spot takes a moment, and the same clip is often shown again. */
   private found = new WeakMap<Clip, Evidence>();
 
   constructor(
@@ -73,7 +73,7 @@ export class Spot {
     return new LookRig(evidence, angle, now);
   }
 
-  /** The picture shows the decision of this scene, or that of none. */
+  /** The picture shows the decision of this clip, or that of none. */
   mark(clip: Clip | null, scene: SceneFrame): void {
     if (!clip) return this.light.turnOff();
     const { setup } = this.stage!;
@@ -98,9 +98,18 @@ export class Spot {
     const first = this.stage.setup.pieces.length > 0 ? [0] : [];
     const at: Vec3 = [0, 0, 0];
     this.dress({
-      ...{ pieces: first, partners: first, robots: [0], bins: [0], border: borderOf('blue') },
-      ...{ touches: [{ at, across: at, gap: 0 }], isCounted: false, holder: null },
-      ...{ middle: at, radius: 1, whole: [], around: 0 },
+      pieces: first,
+      partners: first,
+      robots: [0],
+      bins: [0],
+      border: borderOf('blue'),
+      touches: [{ at, across: at, gap: 0 }],
+      isCounted: false,
+      holder: null,
+      middle: at,
+      radius: 1,
+      whole: [],
+      around: 0,
     });
     this.light.hint();
     this.border.strength = this.light.power;
@@ -108,7 +117,7 @@ export class Spot {
     return true;
   }
 
-  /** At once, as for another scene. */
+  /** At once, as for another clip. */
   end(): void {
     this.light.goOut();
     this.undress();

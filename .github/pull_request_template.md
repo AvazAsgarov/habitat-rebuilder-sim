@@ -15,7 +15,7 @@ Issue: #
 - [ ] `npm run format:check`, `npm test` and `npm run build` pass
 - [ ] Played in a browser, if a player can notice it
 - [ ] The documents that describe it and the changelog are changed too
-- [ ] Somebody who did not write it tried to break it; what is left is a known gap in `docs/status.md`
+- [ ] A person or a separate AI session that did not write it tried to break it. Say which of the two, and what it found; what is left is a known gap in `docs/status.md`
 
 ## Pictures
 

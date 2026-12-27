@@ -16,9 +16,19 @@
  *
  * GitHub plays all of it on many machines: measure-robots.yml and measure-drills.yml in
  * .github/workflows.
+ *
+ * A situation with two choices is 468 runs. That takes about 5 minutes on four free cores, and
+ * several times as long on a computer that has other work. For a first look `--drill-seeds 2 --dry`
+ * is enough. A run that is stopped keeps nothing, not even with --save, because the file is written
+ * at the end. When it could be stopped, play it in parts and put them together with the same options:
+ *
+ *   mkdir ../parts
+ *   npm run measure -- --only last-seconds/missing-cone --part 1/3 --save ../parts/1.json
+ *   npm run measure -- --only last-seconds/missing-cone --join ../parts
  */
 import { parseArgs } from 'node:util';
-import { EXPERT, LEARNER } from '../../src/control/autopilot';
+import { EXPERT, LEARNER, type Accuracy } from '../../src/control/autopilot';
+import { needsSlowKey } from '../../src/control/slow-bumper';
 import type { Pace } from '../../src/control/types';
 import drillData from '../../src/modes/measured-drills.json';
 import type { Measured } from '../../src/modes/star-targets';
@@ -31,7 +41,7 @@ import { fillDocuments, writeJson } from './files';
 import { pickups } from './miss';
 import { answersFor, areKept, expectAll, PART_OPTIONS } from './parts';
 import { withoutRepeats } from './repeats';
-import { matchesOf, measurementOf, runsOf } from './summary';
+import { matchesOf, measurementOf, runsOf, WAYS } from './summary';
 import { markdownTable } from './table';
 
 const MATCHES_FILE = 'src/robots/measured.json';
@@ -45,7 +55,7 @@ const runs = (robotIds: readonly string[], seeds: number) =>
       (['expert', 'learner'] as const).map((player) => ({
         robotId,
         player,
-        skill: PLAYERS[player],
+        accuracy: PLAYERS[player],
         seed,
       })),
     ),
@@ -59,6 +69,13 @@ const matchJobs = (robotIds: readonly string[], seeds: number): Job[] => [
   ...runs(robotIds, seeds).map((run): Job => ({ type: 'match', ...run })),
 ];
 
+/** Where the robot asks for the slow key over the bumper, both drivers try all ways to use it. */
+function waysOf(accuracy: Accuracy, robotId: string, pace: Pace): Accuracy[] {
+  const robot = getRobot(robotId);
+  if (!needsSlowKey(robot, robot.capacity, pace)) return [accuracy];
+  return WAYS.map((overBumper) => ({ ...accuracy, overBumper }));
+}
+
 const drillJobs = (
   drills: readonly MeasuredCourse[],
   robotIds: readonly string[],
@@ -68,13 +85,16 @@ const drillJobs = (
   drills.flatMap(({ id: drill, runs: most = seeds }) =>
     paces.flatMap((pace) =>
       withoutRepeats(
-        runs(robotIds, Math.min(seeds, most)).map((run) => ({
-          type: 'drill',
-          drill,
-          pace,
-          team: run.seed % 4 < 2 ? 'blue' : 'red',
-          ...run,
-        })),
+        runs(robotIds, Math.min(seeds, most)).flatMap((run) =>
+          waysOf(run.accuracy, run.robotId, pace).map((accuracy) => ({
+            type: 'drill',
+            drill,
+            pace,
+            team: run.seed % 4 < 2 ? 'blue' : 'red',
+            ...run,
+            accuracy,
+          })),
+        ),
       ),
     ),
   );
@@ -108,11 +128,9 @@ export async function main(args: string[]): Promise<void> {
     ...drillJobs(drills, robotIds, paces, Number(values['drill-seeds'])),
   ];
   const start = performance.now();
-  let done = 0;
-  const answers = await answersFor<Job, Answer>(jobs, values, (answer) => {
-    done += 1;
-    console.log(`${String(done).padStart(3)} ${describe(answer)}`);
-  });
+  const answers = await answersFor<Job, Answer>(jobs, values, (answer, progress) =>
+    console.log(`${progress}  ${describe(answer)}`),
+  );
   if (areKept(answers, values)) return;
   expectAll(jobs, answers);
   if (matches) await reportMatches(answers, robotIds, values.dry);

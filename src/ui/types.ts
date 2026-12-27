@@ -82,22 +82,22 @@ export interface ShownRobot {
 
 /** What the player asks for while a replay is open. */
 export interface ReplayActions {
-  /** Plays up to the decision of this scene and stops there. */
+  /** Plays up to the decision of this clip and stops there. */
   show(clip: Clip): void;
   /** Plays or stops. */
   toggle(): void;
-  /** The scene from its beginning, or the last two seconds. */
+  /** The clip from its beginning, or the last two seconds. */
   again(): void;
   /** One picture on or back. */
   step(direction: 1 | -1): void;
   seek(time: number): void;
   setSpeed(speed: ReplaySpeed): void;
-  /** Only the scenes of this team, or null for those of both. */
+  /** Only the clips of this team, or null for those of both. */
   only(team: Team | null): void;
 }
 
 /** What the player asks for in the strategy lab. */
-export interface LabActions {
+interface LabActions {
   /** Shows what is known about this choice. */
   choose(choice: LabChoice): void;
   /** Plays more matches with every plan. */
@@ -109,7 +109,7 @@ export interface LabActions {
 }
 
 /**
- * `watch`: the match runs. `call`: it stands still for a call. `ruled`: a scene is shown with what the
+ * `watch`: the match runs. `call`: it stands still for a call. `ruled`: a clip is shown with what the
  * referee says. `end-picture`: the match is over, and one side after the other is judged.
  */
 export type JudgeStage = 'watch' | 'call' | 'ruled' | 'end-picture' | 'over';
@@ -123,14 +123,14 @@ export interface JudgeActions {
   chooseRule(rule: PlayPenaltyId): void;
   /** Back to the match or to the result, or on from the picture of the end. */
   goOn(): void;
-  /** The scene from its beginning. While the match runs, the last thing that was missed. */
+  /** The clip from its beginning. While the match runs, the last thing that was missed. */
   again(): void;
-  /** The scene of something that happened. */
+  /** The clip of something that happened. */
   watch(violation: Violation): void;
-  /** In the picture of the end: this is broken, or not after all. Once it is judged, its scene. */
+  /** In the picture of the end: this is broken, or not after all. Once it is judged, its clip. */
   mark(rule: EndPenaltyId): void;
-  /** Through a quiet part of the match. */
-  setFaster(isFaster: boolean): void;
+  /** Through a quiet part of the match, until it is pressed again. */
+  toggleFaster(): void;
   setPaused(isPaused: boolean): void;
   nextCamera(): void;
 }
@@ -159,7 +159,7 @@ export interface JudgeState {
   readonly stage: JudgeStage;
   /** How far the student has watched the match, in seconds. */
   readonly time: number;
-  /** Match time of the picture. A scene that is shown again lies further back. */
+  /** Match time of the picture. A clip that is shown again lies further back. */
   readonly shown: number;
   /** So far the computer has played the match, in seconds. Infinite after its end. */
   readonly known: number;
@@ -201,7 +201,7 @@ export interface ReplayState {
   readonly isPlaying: boolean;
   readonly speed: ReplaySpeed;
   readonly camera: ReplayCamera;
-  /** The list holds only the scenes of this team, or all of them. */
+  /** The list holds only the clips of this team, or all of them. */
   readonly only: Team | null;
 }
 

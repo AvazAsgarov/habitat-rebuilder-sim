@@ -8,8 +8,14 @@ import { expect, test } from './problems';
 import { visitWith } from './visit';
 
 const MINUTES = 60_000;
-/** Without a graphics card the match runs in slow motion. */
-const TO_THE_END = 20 * MINUTES;
+/**
+ * Without a graphics card the match runs in slow motion, and the machines of GitHub are not equally
+ * fast: one match took 16 minutes, and the next one was not over after 20.
+ */
+const TO_THE_END = 30 * MINUTES;
+
+// A second try would take longer than the whole workflow may.
+test.describe.configure({ retries: 0 });
 
 /** Short ways around the Starting Plot, so that the robot moves all the time and meets nobody. */
 const ROUND = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Digit1', 'Space', 'Digit3', 'Space'];

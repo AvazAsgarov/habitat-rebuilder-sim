@@ -8,9 +8,15 @@ import { length } from '../shared/math';
 import { robotOf } from '../sim/robot-of';
 import type { RobotCommand, SceneFrame, World, WorldSetup, WorldState } from '../sim/types';
 import { otherTeam, TEAMS, type Team } from '../spec/field';
-import { takeSeats, type BotFactory, type Player, type PlayerMemory, type Seats } from './drivers';
+import {
+  takeSeats,
+  type BotFactory,
+  type KeyboardDriver,
+  type PlayerMemory,
+  type Seats,
+} from './drivers';
 import { clipsOf, type Review } from './clips';
-import { starsFor, type DrillJudge, type DrillOutcome } from './drill';
+import { starsFor, type Driven, type DrillJudge, type DrillOutcome } from './drill';
 import { landedBy } from './landing';
 import { getMode } from './list';
 import { allowsRewind, optionsFor } from './people';
@@ -297,13 +303,14 @@ export class Session {
   }
 
   /** With the fastest speed of each player: that is the one the result counts for. */
-  private optionsPlayed(): SessionOptions & { readonly pace: Pace } {
+  private optionsPlayed(): SessionOptions & Pick<Driven, 'pace' | 'paces'> {
     const { options } = this;
     const { opponent } = options;
-    const pace = this.playerOf().fastest;
-    if (!opponent || isBot(opponent)) return { ...options, pace };
+    const { fastest, changes } = this.playerOf();
+    const played = { ...options, pace: fastest, ...changes };
+    if (!opponent || isBot(opponent)) return played;
     const friend = this.playerOf(otherTeam(options.team));
-    return { ...options, pace, opponent: { ...opponent, pace: friend.fastest } };
+    return { ...played, opponent: { ...opponent, pace: friend.fastest } };
   }
 
   private get canRewind(): boolean {
@@ -322,8 +329,11 @@ export class Session {
   private remember(): SessionMemory {
     const { played, board, rest, rescues } = this;
     return {
-      ...{ played, player: this.playerOf().save(), board: board.save() },
-      ...{ rest: rest.save(), rescues: rescues.save() },
+      played,
+      player: this.playerOf().save(),
+      board: board.save(),
+      rest: rest.save(),
+      rescues: rescues.save(),
     };
   }
 
@@ -338,7 +348,7 @@ export class Session {
     if (!drill || !outcome) return undefined;
     const { mostStars = 3, ...rest } = outcome;
     const { value } = rest;
-    const stars = starsFor(drill, { ...this.options, pace: this.playerOf().fastest }, value);
+    const stars = starsFor(drill, this.optionsPlayed(), value);
     return {
       ...rest,
       stars: stars < mostStars ? stars : mostStars,
@@ -394,7 +404,7 @@ export class Session {
     return Math.round(seconds * this.world.rate);
   }
 
-  private playerOf(team = this.options.team): Player {
+  private playerOf(team = this.options.team): KeyboardDriver {
     const player = this.seats.players.get(team);
     if (!player) throw new Error(`Nobody at the keyboard drives for ${team}`);
     return player;
@@ -417,6 +427,7 @@ export class Session {
     return {
       phase,
       pace: this.playerOf().fastest,
+      ...this.playerOf().changes,
       countdown: phase === 'countdown' ? this.waits - this.steps / this.world.rate : 0,
       elapsed: this.elapsed,
       remaining: seconds === null ? null : seconds - this.elapsed,
@@ -456,6 +467,7 @@ export class Session {
       toolPoint,
       gripClosed,
       isHandOpening: isOpening(state, team),
+      isHandShut: board.isHandShut(state, team),
       carrying: held.length,
       cones: held.filter(({ kind }) => kind === 'cone').length,
       rescueIn,
@@ -469,6 +481,7 @@ export class Session {
       isRescueFree: isTouchFree(robot),
       isKeepingFree: this.judge !== null || isKeepingFree(robot),
       loose: board.loose(state, team),
+      building: board.building(state, team),
     };
   }
 }

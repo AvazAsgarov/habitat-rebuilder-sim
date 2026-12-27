@@ -1,5 +1,5 @@
 /**
- * The room between a piece and the wall as a small folding rule: its ends touch both, and it has a
+ * The gap between a piece and the wall as a small folding rule: its ends touch both, and it has a
  * line for every millimetre. It stands upright towards the camera, so that it can be read from low
  * down, too.
  */
@@ -7,7 +7,7 @@ import { AlwaysDepth, CustomBlending, DoubleSide, Mesh, ShaderMaterial, Vector2 
 import type { Mark } from '../../modes/drill';
 import { Squares } from '../squares';
 
-export type RoomMark = Extract<Mark, { kind: 'room' }>;
+export type GapMark = Extract<Mark, { kind: 'gap' }>;
 
 /** More than a load of three pieces can have: one on each side. */
 const MOST = 6;
@@ -46,9 +46,9 @@ export class Rulers {
     this.size.value.set(width, height);
   }
 
-  place(rooms: readonly RoomMark[], strength: number): void {
+  place(gaps: readonly GapMark[], strength: number): void {
     this.strength.value = strength;
-    const shown = strength > 0 ? rooms.slice(0, MOST) : [];
+    const shown = strength > 0 ? gaps.slice(0, MOST) : [];
     this.geometry.instanceCount = shown.length;
     for (const mesh of this.meshes) mesh.visible = shown.length > 0;
     shown.forEach(({ from, to, tight }, i) => {

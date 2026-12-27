@@ -1,4 +1,4 @@
-/** The one line below the scoreboard, with the keys for it. */
+/** The one line above the keys, with the keys for it. */
 import { JOB_NAMES } from '../logic/crew-calls';
 import type { Hint } from '../logic/hints';
 import { bubble } from './crew-calls';
@@ -6,7 +6,7 @@ import { el } from './dom';
 import { icon } from './icons';
 import { keysInOrder } from './keycaps';
 
-export interface HintLine {
+interface HintLine {
   readonly element: HTMLElement;
   set(hint: Hint): void;
 }
@@ -18,10 +18,11 @@ export function createHintLine(isCrew: () => boolean = () => false): HintLine {
   return {
     element,
     set({ text, keys, to, call }) {
-      const next = call?.word ?? text;
+      // The same words can ask for other keys: a cone that has fallen over is taken in another way.
+      const next = call?.word ?? [text, to, ...keys].join('|');
       if (next === shown) return;
       shown = next;
-      element.hidden = next === '';
+      element.hidden = !call && text === '';
       if (call) {
         element.replaceChildren(bubble(call), icon('arrowRight'), call.then);
         return;

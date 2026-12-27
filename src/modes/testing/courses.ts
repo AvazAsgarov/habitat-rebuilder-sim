@@ -2,7 +2,7 @@
  * Everything that is measured for the stars. A drill is one course. In a drill with situations every
  * choice in every situation is a course of its own, and all new situations together are one more.
  */
-import type { Skill } from '../../control/autopilot';
+import type { Accuracy } from '../../control/autopilot';
 import { followPlan } from '../last-seconds/pilot';
 import { newSituation } from '../last-seconds/seeded';
 import { SITUATIONS } from '../last-seconds/situations';
@@ -21,7 +21,7 @@ export interface MeasuredCourse {
   /** What is written down instead of the value of the drill. */
   record?(value: number, options: SessionOptions): number;
   /** `luck` is the number of the run. It gives the driver other mistakes. */
-  pilot(options: SessionOptions, skill: Skill, luck: number): DrillPilot;
+  pilot(options: SessionOptions, accuracy: Accuracy, luck: number): DrillPilot;
 }
 
 const RUNS = 16;
@@ -34,7 +34,7 @@ export const COURSES: readonly MeasuredCourse[] = [
       id: modeId,
       modeId,
       seedOf: (run) => run,
-      pilot: (options, skill) => pilot(options, skill),
+      pilot: (options, accuracy) => pilot(options, accuracy),
     })),
   ...SITUATIONS.flatMap(({ id, choices }, i) =>
     choices.map(({ id: choice, plan }): MeasuredCourse => ({
@@ -42,7 +42,7 @@ export const COURSES: readonly MeasuredCourse[] = [
       modeId: MODE,
       seedOf: () => i + 1,
       runs: RUNS,
-      pilot: (options, skill, luck) => followPlan(plan, options, skill, luck),
+      pilot: (options, accuracy, luck) => followPlan(plan, options, accuracy, luck),
     })),
   ),
   {
@@ -50,8 +50,8 @@ export const COURSES: readonly MeasuredCourse[] = [
     modeId: MODE,
     // After the seeds of the prepared ones.
     seedOf: (run) => SITUATIONS.length + run,
-    pilot: (options, skill, luck) =>
-      followPlan(newSituation(options.seed).choices[0].plan, options, skill, luck),
+    pilot: (options, accuracy, luck) =>
+      followPlan(newSituation(options.seed).choices[0].plan, options, accuracy, luck),
     // Every one has other points. Zero is what the rules promise for the best choice.
     record: (value, { seed }) => value - newSituation(seed).choices[0].points!,
   },

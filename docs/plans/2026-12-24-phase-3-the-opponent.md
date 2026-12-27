@@ -1,5 +1,7 @@
 # Phase 3, "The opponent": implementation plan
 
+Finished with v0.3 on 2026-12-25. History: the documents under [docs/design](../design) say how it is today.
+
 **Goal:** a student plays a full 3-minute match against a bot on one of three levels, sees both scores move, and learns from the result why the match was won or lost.
 
 **Architecture:** the bot is one more driver. It sees the same world state as a player, returns the same `RobotCommand`, and its robot has the same motors and the same referee. The session runs both robots; everything a screen celebrates comes out of the session as a list of moments, so picture, menu and later the replays all tell the same story.
@@ -39,15 +41,16 @@ Fixed before the work is split, in `src/modes/types.ts` and `src/control/bot`:
 
 ## Tests
 
-- [ ] Each level plays a whole match with each robot, as red, without crashing or leaving the field, and the same seed gives the same match.
-- [ ] Champion scores more than Regular, Regular more than Rookie, on average over several seeds.
-- [ ] Against a student's robot that stands in the way, drives around or pushes, no bot rams it, and no bot stays stuck.
-- [ ] The bot never crosses into the blue side by driving and never carries more than three pieces.
-- [ ] Every rule for two robots (P-HIT, P-CROSS, P-FIELD) charges the right team in a real match.
-- [ ] Every change of the score appears exactly once as a moment, with the right team, points and place.
-- [ ] The result says who won, by how much, and what decided it. A draw is a draw.
-- [ ] Two robots and 36 pieces run in real time with room to spare.
-- [ ] Old saved results and settings still load.
+- [x] Each level plays a whole match with each robot, as red, without crashing or leaving the field. [The table](../robots/robots.md#the-bot)
+- [x] The same seed gives the same match. [Test](../../src/modes/bot-match/moves.test.ts)
+- [x] Champion scores more than Regular, Regular more than Rookie, on average over several seeds. [The table](../robots/robots.md#the-bot)
+- [ ] Against a student's robot that stands in the way, drives around or pushes, no bot rams it, and no bot stays stuck. **Not reached:** against robots that push and ram all the time, the bot still gets a penalty for a hit now and then, and can stand still for 20 seconds. [The numbers](../status.md#in-the-bot)
+- [ ] The bot never crosses into the blue side by driving and never carries more than three pieces. **Partly:** it plans no crossing and no fourth piece, and [a test](../../src/control/bot/escape.test.ts) checks the border where it rocks itself free. But when another robot shoves it, a fourth piece can ride along on its frame.
+- [x] Every rule for two robots (P-HIT, P-CROSS, P-FIELD) charges the right team in a real match. [Test](../../src/modes/duel.test.ts)
+- [x] Every change of the score appears exactly once as a moment, with the right team, points and place. [Test](../../src/modes/moments.test.ts)
+- [x] The result says who won, by how much, and what decided it. A draw is a draw. [Test](../../src/modes/outcome.test.ts)
+- [x] Two robots and 36 pieces run in real time with room to spare. [Test](../../src/modes/performance.test.ts)
+- [x] Old saved results and settings still load. [Test](../../src/progress/progress.test.ts)
 
 ## What could bite a player
 

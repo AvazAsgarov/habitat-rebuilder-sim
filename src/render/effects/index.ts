@@ -8,19 +8,20 @@ import type { Edges } from '../types';
 import { Labels, type Sign, type SignPainter } from './labels';
 import { chooseSide, inside, placeSign, type Box, type Side, type Size, type Wish } from './layout';
 import { boxAround, placeNumbers, type NumberPlate } from '../marks/numbers';
-import type { RoomMark } from '../marks/rulers';
+import type { GapMark } from '../marks/rulers';
 import type { StakeMark } from '../marks';
 import { Leaves } from './leaves';
 import { stanceAt } from './motion';
 import { effectOf, sizeOf, textOf } from './plan';
 import { Screen, type Line } from './screen';
+import { NO_STAKES, placeStakes } from './stakes';
 import { MOST_SHOWN, Stories, type Story } from './stories';
 
 const POINTS: Line = { share: 0.044, most: 46, least: 1.36 };
 /** The number of a rule. */
 const NUMBER: Line = { share: 0.032, most: 32, least: 1 };
-/** What is at stake at a place, and the metres that it stands over it. */
-const STAKE = { share: 0.034, most: 34, least: 1.36, over: 0.03 } as const;
+/** What is at stake at a place. */
+const STAKE: Line = { share: 0.034, most: 34, least: 1.36 };
 /** The numbers that count pieces in a replay. */
 const COUNT: Line = { share: 0.036, most: 36, least: 1.08 };
 /** The opponent's effects are smaller and paler. */
@@ -54,13 +55,13 @@ export interface Standing {
 
 /** The rules of a drill, and what their numbers must not cover. */
 export interface Measured {
-  readonly rooms: readonly RoomMark[];
+  readonly gaps: readonly GapMark[];
   readonly stakes: readonly StakeMark[];
   /** The corners of each such thing. */
   readonly keepClear: readonly (readonly Vec3[])[];
 }
 
-const NOTHING: Measured = { rooms: [], stakes: [], keepClear: [] };
+const NOTHING: Measured = { gaps: [], stakes: [], keepClear: [] };
 
 /** A piece that gets a number. */
 export interface Counted {
@@ -81,6 +82,7 @@ export class Effects {
   private readonly spots = new WeakMap<Story, Spot>();
   private readonly leaves = Array.from({ length: TREES }, () => new Leaves());
   private numbers: readonly NumberPlate[] = [];
+  private stakes = NO_STAKES;
   private player: Team = 'blue';
   /** What the cards call the other robot. */
   private others: Readonly<Record<Team, string>> = BOT;
@@ -106,6 +108,7 @@ export class Effects {
     this.paused = false;
     this.forget();
     this.numbers = [];
+    this.stakes = NO_STAKES;
     this.rehearsal = 2;
   }
 
@@ -163,7 +166,7 @@ export class Effects {
     for (const story of this.stories.running) {
       taken.push(...this.draw(story, screen, robots, taken, calm));
     }
-    this.drawStakes(measured.stakes, screen, taken);
+    this.drawStakes(measured.stakes, screen, robots, taken);
     this.drawNumbers(measured, screen, taken);
     painter.end();
   }
@@ -250,30 +253,31 @@ export class Effects {
     return [box];
   }
 
-  /** Each stands over its place, and higher when another one is there. */
-  private drawStakes(stakes: readonly StakeMark[], screen: Screen, taken: Box[]): void {
+  private drawStakes(
+    stakes: readonly StakeMark[],
+    screen: Screen,
+    robots: readonly Standing[],
+    taken: Box[],
+  ): void {
     const height = screen.heightOf(STAKE);
-    const near = [...stakes].sort((a, b) => screen.distanceTo(a.at) - screen.distanceTo(b.at));
-    for (const { at, points } of near) {
-      const place = screen.find(at);
-      if (!place.isSeen) continue;
-      const size = this.painter.stakeExtent(points, height);
-      const y = place.y - size.halfHeight - screen.pixels(STAKE.over, at);
-      const wish = { ...size, x: place.x, y, gap: -size.halfWidth };
-      const box = placeSign(wish, 1, taken, screen.room);
-      this.painter.stake(points, { x: box.x, y: box.y, height, strength: 1 });
-      taken.push(box);
+    const sizeOf = (points: number, count: number): Size =>
+      this.painter.stakeExtent(points, count, height);
+    const own = robots.find(({ team }) => team === this.player)?.at ?? null;
+    const { plates, memory } = placeStakes(stakes, screen, sizeOf, own, taken, this.stakes);
+    this.stakes = memory;
+    for (const { points, count, x, y } of plates) {
+      this.painter.stake(points, count, { x, y, height, strength: 1 });
     }
   }
 
-  private drawNumbers({ rooms, keepClear }: Measured, screen: Screen, taken: Box[]): void {
+  private drawNumbers({ gaps, keepClear }: Measured, screen: Screen, taken: Box[]): void {
     const height = screen.heightOf(NUMBER);
-    const sizeOf = ({ mm }: RoomMark): Size => this.painter.numberExtent(textFor(mm), height);
+    const sizeOf = ({ mm }: GapMark): Size => this.painter.numberExtent(textFor(mm), height);
     const clear = keepClear.map((corners) => boxAround(corners, screen));
-    this.numbers = placeNumbers(rooms, screen, sizeOf, [...taken, ...clear], this.numbers);
-    for (const { x, y, room, target } of this.numbers) {
+    this.numbers = placeNumbers(gaps, screen, sizeOf, [...taken, ...clear], this.numbers);
+    for (const { x, y, gap, target } of this.numbers) {
       const stand = { x, y, height, strength: 1 };
-      this.painter.number(textFor(room.mm), stand, room.tight, target);
+      this.painter.number(textFor(gap.mm), stand, gap.tight, target);
     }
   }
 

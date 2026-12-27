@@ -28,6 +28,7 @@ function presses(quiet: Quiet, name: Name, at: number, lasts = 80): boolean {
 }
 
 test('no claw key presses a button in the first second, at whichever moment it comes', () => {
+  expect(QUIET_MS).toBeGreaterThanOrEqual(1000);
   for (const drawnAt of [0, 40, 900]) {
     for (const name of CLAWS) {
       for (let at = 0; at < drawnAt + QUIET_MS; at += 10) {

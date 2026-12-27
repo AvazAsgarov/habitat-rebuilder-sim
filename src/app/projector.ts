@@ -10,10 +10,10 @@ import type { FromWorker, ToWorker } from './protocol';
 
 export type Seen = Extract<FromWorker, { type: 'scene' }>;
 
-/** The picture shows the decision of a scene when it is this close to it, in seconds. */
+/** The picture shows the decision of a clip when it is this close to it, in seconds. */
 const SAME = 1e-3;
 
-/** What the worker looks for: the next picture, or first of all the spot of a scene. */
+/** What the worker looks for: the next picture, or first of all the spot of a clip. */
 interface Question {
   readonly time: number;
   readonly spotOf: Clip | null;
@@ -24,14 +24,14 @@ export class Projector {
   private asked: number | null = null;
   /** The worker still looks for it. */
   private waiting: Question | null = null;
-  /** The camera has to know where this scene ends before it can choose its place. */
+  /** The camera has to know where this clip ends before it can choose its place. */
   private opening: Clip | null = null;
 
   constructor(
     private readonly view: () => GameView,
     private readonly sound: Pick<SoundView, 'show'>,
     private readonly send: (message: ToWorker) => void,
-    /** The camera is at the spot of a scene now. */
+    /** The camera is at the spot of a clip now. */
     private readonly opened: () => void,
   ) {}
 
@@ -42,17 +42,17 @@ export class Projector {
     this.opening = null;
   }
 
-  /** The next picture belongs to this scene. */
+  /** The next picture belongs to this clip. */
   open(clip: Clip): void {
     this.opening = clip;
   }
 
-  /** The time of a scene waits until its camera has its place. */
+  /** The time of a clip waits until its camera has its place. */
   get isOpening(): boolean {
     return this.opening !== null;
   }
 
-  /** A scene is closed. The picture is asked for once more, also when it has the same time. */
+  /** A clip is closed. The picture is asked for once more, also when it has the same time. */
   forget(): void {
     this.asked = null;
   }
@@ -67,7 +67,7 @@ export class Projector {
   }
 
   /**
-   * `speed`: how fast the pictures follow each other, for the sound. `shown`: the scene that they
+   * `speed`: how fast the pictures follow each other, for the sound. `shown`: the clip that they
    * belong to now. In its decision it gets its light.
    */
   receive({ scene, status }: Seen, speed: ReplaySpeed, shown: () => Clip | null): void {
@@ -75,7 +75,7 @@ export class Projector {
     const { spotOf, time } = this.waiting;
     this.waiting = null;
     if (spotOf) {
-      // Somebody who walks through the scenes fast has left this one already.
+      // Somebody who walks through the clips fast has left this one already.
       if (spotOf !== this.opening) return;
       this.opening = null;
       this.view().lookAt(spotOf, scene);

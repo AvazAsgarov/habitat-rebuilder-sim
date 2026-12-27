@@ -1,7 +1,13 @@
 /** What lies below a point: used for the landing ring and for contact shadows. */
-import { insideHalf } from './world/containers';
 import { STRIDE } from '../sim/frame';
-import { BUMPER_PROFILE, BUMPER, CONTAINER, CONTAINER_SPOTS, FIELD_SIZE } from '../spec/field';
+import {
+  BUMPER_PROFILE,
+  BUMPER,
+  CONTAINER,
+  CONTAINER_SPOTS,
+  FIELD_SIZE,
+  insideHalf,
+} from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 
 /** A surface that a point may already have sunk into by this much still counts as below it. */

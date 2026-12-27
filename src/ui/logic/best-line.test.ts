@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { MODES } from '../../modes';
+import { getMode, MODES } from '../../modes';
 import { DEFAULT_SETTINGS, type BestRun } from '../../progress';
 import type { SavedResult } from '../../progress/types';
 import { bestLine } from './best-line';
@@ -41,7 +41,8 @@ test('a drill has its own number, and never the points of an old result', () => 
 
 test('a drill with situations has the stars of all of them', () => {
   const cone = { ...run, modeId: 'last-seconds', situation: 'missing-cone', value: 100 };
-  expect(line('last-seconds', [], [cone])).toEqual({ title: '3 of 24 stars', detail: '' });
+  const most = 3 * getMode('last-seconds').drill!.situations!.prepared.length;
+  expect(line('last-seconds', [], [cone])).toEqual({ title: `3 of ${most} stars`, detail: '' });
 });
 
 test('a match against a bot has the matches won', () => {

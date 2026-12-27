@@ -63,9 +63,11 @@ export class LastSecondsJudge implements DrillJudge {
   get status(): DrillStatus {
     const { final } = this;
     const isOver = final !== null;
-    const marks = isOver ? [] : [...this.marks, ...this.costly.now.map(stakeOf)];
+    const { now, held } = this.costly;
+    const costs = now.map((piece) => stakeOf(piece, held.includes(piece.id)));
+    const marks = isOver ? [] : [...this.marks, ...costs];
     const value = final ?? this.total - this.before;
-    return { task: isOver ? '' : this.situation.title, done: 0, of: 0, value, marks };
+    return { task: isOver ? '' : taskOf(this.situation), done: 0, of: 0, value, marks };
   }
 
   finish(state: WorldState): DrillOutcome {
@@ -112,5 +114,9 @@ export class LastSecondsJudge implements DrillJudge {
     return { kind, team, points, rule: 'P-LOOSE', at: position, pieces: [id], ...when };
   }
 }
+
+/** Nobody gives away what to do. But that there is something to decide has to stand there. */
+const taskOf = ({ title }: Pick<Situation, 'title'>): string =>
+  `${title}${title.endsWith('?') ? '' : '.'} Decide what brings most.`;
 
 const isLoose = ({ rule }: TeamScore['items'][number]): boolean => rule === 'P-LOOSE';

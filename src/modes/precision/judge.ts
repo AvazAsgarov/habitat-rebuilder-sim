@@ -4,7 +4,7 @@ import type { Action } from '../../control/types';
 import { getRobot } from '../../robots';
 import type { ReadyPose } from '../../robots/types';
 import { graspedBy, isLifting, isOpening } from '../../rules/hands';
-import { LASTS_SECONDS } from '../../rules/limits';
+import { RATTLE_SECONDS } from '../../rules/limits';
 import { findStacks } from '../../rules/stacks';
 import { StateView } from '../../rules/state-view';
 import { isUpright } from '../../rules/support';
@@ -21,7 +21,7 @@ import { RestingPieces } from '../resting-pieces';
 import type { SessionOptions } from '../types';
 import { Hover, type Landing } from './hover';
 import { layoutOf, LOOSE_PIECES, STANDING, type Layout } from './layout';
-import { roomToPiece, roomToWalls, tightest, type Room } from './room';
+import { gapToPiece, gapToWalls, tightest, type Gap } from './gap';
 import * as words from './words';
 
 /** The hand is down when it is no farther than this from the place where it lets go, in metres. */
@@ -40,10 +40,10 @@ export class PrecisionJudge implements DrillJudge {
   private load: Landing | null = null;
   /** How far the hand still had to go down when each piece was last in it, over the container. */
   private readonly letGoFrom = new Map<number, number>();
-  /** The room of each piece where it came to rest. */
-  private readonly rooms = new Map<number, Room>();
-  /** The smallest room so far, and the piece that has it. */
-  private least: (Room & { readonly id: number }) | null = null;
+  /** The gap of each piece where it came to rest. */
+  private readonly gaps = new Map<number, Gap>();
+  /** The smallest gap so far, and the piece that has it. */
+  private least: (Gap & { readonly id: number }) | null = null;
   /** When every resting piece was last in a good place. A single step can miss a contact. */
   private fineAt = 0;
 
@@ -129,7 +129,7 @@ export class PrecisionJudge implements DrillJudge {
   private result(): DrillOutcome {
     const { id, mm, to } = this.least!;
     const height = this.tooHigh(id);
-    return { value: mm, because: height ? words.goDownFirst(height) : words.LEAST_ROOM[to] };
+    return { value: mm, because: height ? words.goDownFirst(height) : words.LEAST_GAP[to] };
   }
 
   /** From how far up a piece was let go, in metres, if that was too high. */
@@ -175,7 +175,7 @@ export class PrecisionJudge implements DrillJudge {
       .find((complaint) => complaint !== null);
     const { time } = view.state;
     if (!because) this.fineAt = time;
-    return because && time - this.fineAt >= LASTS_SECONDS ? { value: null, because } : null;
+    return because && time - this.fineAt >= RATTLE_SECONDS ? { value: null, because } : null;
   }
 
   private complaint(piece: PieceState, inTrees: readonly number[]): string | null {
@@ -189,20 +189,20 @@ export class PrecisionJudge implements DrillJudge {
     return what && this.explain(piece.id, what);
   }
 
-  /** Notes the room of pieces that have come to rest. A touch ends the drill: 0 cannot get better. */
+  /** Notes the gap of pieces that have come to rest. A touch ends the drill: 0 cannot get better. */
   private measure(view: StateView, arrived: readonly number[]): DrillOutcome | null {
     for (const id of arrived) {
       const piece = view.piece(id);
       if (!this.isInside(piece) || !isUpright(piece)) continue;
-      const room = tightest(this.roomsOf(piece, this.others(view, id)))!;
+      const gap = tightest(this.gapsOf(piece, this.others(view, id)))!;
       const isTouching =
         view.wallsAt(id).includes(this.layout.container) ||
         this.others(view, id).some((other) => view.neighbours(id).includes(other.id));
-      const measured = isTouching ? { ...room, mm: 0 } : room;
-      this.rooms.set(id, measured);
+      const measured = isTouching ? { ...gap, mm: 0 } : gap;
+      this.gaps.set(id, measured);
       if (!this.least || measured.mm < this.least.mm) this.least = { ...measured, id };
       if (measured.mm === 0) {
-        return { value: 0, because: this.explain(id, words.touches(piece, room.to)) };
+        return { value: 0, because: this.explain(id, words.touches(piece, gap.to)) };
       }
     }
     return null;
@@ -214,10 +214,10 @@ export class PrecisionJudge implements DrillJudge {
     return ids.map((other) => view.piece(other)).filter((other) => this.isInside(other));
   }
 
-  private roomsOf(piece: PieceState, others: readonly PieceState[]): Room[] {
+  private gapsOf(piece: PieceState, others: readonly PieceState[]): Gap[] {
     return [
-      ...roomToWalls(piece, this.layout.container),
-      ...others.map((other) => roomToPiece(piece, other)),
+      ...gapToWalls(piece, this.layout.container),
+      ...others.map((other) => gapToPiece(piece, other)),
     ];
   }
 
@@ -265,23 +265,23 @@ export class PrecisionJudge implements DrillJudge {
     // Rulers would say that this load belongs here.
     if (load && fitsOn(placed, load)) {
       const standing = this.others(view, LOOSE_PIECES[0]!);
-      const rooms = load.flatMap((piece) => this.roomsOf(piece, standing));
-      return this.onEachSide(rooms).map((room) => this.ruler(room));
+      const gaps = load.flatMap((piece) => this.gapsOf(piece, standing));
+      return this.onEachSide(gaps).map((gap) => this.ruler(gap));
     }
-    const closest = tightest(placed.flatMap(({ id }) => this.rooms.get(id) ?? []));
+    const closest = tightest(placed.flatMap(({ id }) => this.gaps.get(id) ?? []));
     return [this.goal(placed), ...(closest ? [this.ruler(closest)] : [])];
   }
 
-  /** The smallest room on each side. On one side the other tree stands before the wall. */
-  private onEachSide(rooms: readonly Room[]): Room[] {
+  /** The smallest gap on each side. On one side the other tree stands before the wall. */
+  private onEachSide(gaps: readonly Gap[]): Gap[] {
     const behindTree = this.layout.freeEnd === 1 ? 'left' : 'right';
     return (['tree', 'left', 'right', 'front', 'back'] as const)
       .filter((side) => side !== behindTree)
-      .flatMap((side) => tightest(rooms.filter(({ to }) => to === side)) ?? []);
+      .flatMap((side) => tightest(gaps.filter(({ to }) => to === side)) ?? []);
   }
 
-  private ruler({ start, end, mm }: Room): Mark {
-    return { kind: 'room', from: start, to: end, mm, tight: mm < this.risky };
+  private ruler({ start, end, mm }: Gap): Mark {
+    return { kind: 'gap', from: start, to: end, mm, tight: mm < this.risky };
   }
 
   /** Around the best spot, or around the pieces that stand there already. */

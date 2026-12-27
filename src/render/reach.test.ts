@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { aimOf, findLanding, handPath, mouthRadius, reachOf } from './reach';
+import { mouthRadius } from '../robots/placing';
+import { aimOf, findLanding, handPath, reachOf } from './reach';
 import { ROBOTS } from '../robots/index';
 import { jointPositions, landingPoint, partTransforms, toolPointIn } from '../robots/placing';
 import type { PoseName } from '../robots/types';

@@ -17,7 +17,7 @@ import { formatPoints } from './format';
 export const placeName = (place: number): string =>
   `${place}${['th', 'st', 'nd', 'rd'][place] ?? 'th'}`;
 
-export type RoundEnding = 'Won' | 'Lost' | 'Draw';
+type RoundEnding = 'Won' | 'Lost' | 'Draw';
 
 export const endingOf = ({ points, rivalPoints }: NonNullable<Round['result']>): RoundEnding =>
   points > rivalPoints ? 'Won' : points < rivalPoints ? 'Lost' : 'Draw';

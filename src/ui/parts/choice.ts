@@ -7,9 +7,10 @@ export interface Choice<T extends string | number> {
   set(value: T | null): void;
 }
 
-export interface ChoiceOptions<T extends string | number> {
+interface ChoiceOptions<T extends string | number> {
   /** Unique in the page; the browser groups the buttons by it. */
   readonly name: string;
+  readonly class?: string;
   readonly title: string;
   readonly options: readonly {
     readonly value: T;
@@ -17,6 +18,8 @@ export interface ChoiceOptions<T extends string | number> {
     /** Explains the chosen answer; a function where the words can change. */
     readonly note?: string | (() => string);
   }[];
+  /** Stands there instead of the note of an answer, where the style sheet finds no room for more. */
+  readonly noRoom?: string;
   onChoose(value: T): void;
 }
 
@@ -38,7 +41,7 @@ export function choice<T extends string | number>(options: ChoiceOptions<T>): Ch
   return {
     element: el(
       'fieldset',
-      { class: 'choice' },
+      { class: `choice ${options.class ?? ''}`.trim() },
       el('legend', {}, options.title),
       el(
         'div',
@@ -48,6 +51,7 @@ export function choice<T extends string | number>(options: ChoiceOptions<T>): Ch
         ),
       ),
       options.options.some((option) => option.note) ? note : null,
+      options.noRoom ? el('p', { class: 'choice-note no-room' }, options.noRoom) : null,
     ),
     set(value) {
       for (const { input, option } of inputs) input.checked = option.value === value;

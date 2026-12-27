@@ -107,8 +107,14 @@ export class Truth {
       const wasLater = time - since > EARLY;
       const isOurs = isOpen && !isDoubt && readingOf({ rule, ...about }) !== null;
       return {
-        ...{ rule, ...about, team, time, ...(wasLater && { since }), until },
-        ...{ ...(isOpen && { isOpen }), ...(isOurs && { isOurs }) },
+        rule,
+        ...about,
+        team,
+        time,
+        ...(wasLater && { since }),
+        until,
+        ...(isOpen && { isOpen }),
+        ...(isOurs && { isOurs }),
       };
     });
     return [...during, ...this.final];
@@ -149,12 +155,21 @@ export class Truth {
     const since = doubt && !isOther ? doubt.time : time;
     const shownSince = (rule === 'P-CARRY' && this.loads[team]?.since) || since;
     const about = {
-      ...{ ...(onBumper && { onBumper }), ...(inLane && { inLane }) },
+      ...(onBumper && { onBumper }),
+      ...(inLane && { inLane }),
       ...(byPush && { byPush }),
     };
     this.watched.push({
-      ...{ rule, team, about, time, since, shownSince, lastSeen: time },
-      ...{ isDoubt: false, isOpen, isOver: false },
+      rule,
+      team,
+      about,
+      time,
+      since,
+      shownSince,
+      lastSeen: time,
+      isDoubt: false,
+      isOpen,
+      isOver: false,
     });
   }
 
@@ -169,8 +184,16 @@ export class Truth {
   private doubt(rule: PlayPenaltyId, team: Team): void {
     const { time } = this;
     this.watched.push({
-      ...{ rule, team, about: {}, time, since: time, shownSince: time, lastSeen: time },
-      ...{ isDoubt: true, isOpen: true, isOver: false },
+      rule,
+      team,
+      about: {},
+      time,
+      since: time,
+      shownSince: time,
+      lastSeen: time,
+      isDoubt: true,
+      isOpen: true,
+      isOver: false,
     });
   }
 

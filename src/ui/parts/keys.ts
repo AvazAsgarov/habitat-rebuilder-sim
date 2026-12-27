@@ -13,7 +13,7 @@ import { ALONE, keysFor, pageKey, type KeySigns } from '../logic/key-names';
 /** What the mouse does on every picture of the field. */
 export const LOOK_AROUND = 'Drag to look around, wheel to zoom';
 
-export interface KeyLine {
+interface KeyLine {
   /** Keys as printed on the keyboard; the arrows are drawn. */
   readonly keys: readonly string[];
   readonly text: string;
@@ -26,7 +26,7 @@ export interface KeyGroup {
   readonly lines: readonly KeyLine[];
 }
 
-export interface KeyHelp {
+interface KeyHelp {
   readonly drive: KeyGroup;
   readonly grip: KeyGroup;
   /** The arm or the lift: ready positions, moves by hand, or both. */

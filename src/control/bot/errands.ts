@@ -5,6 +5,7 @@ import type { PieceState } from '../../sim/types';
 import { MAX_LOOSE, RULES } from '../../spec/rules';
 import { degrees } from '../../spec/units';
 import type { Player } from '../autopilot/player';
+import { GIVE_UP, MISSED } from '../autopilot/route';
 import { firstPose, takeOne } from '../autopilot/trips';
 import { grabOf, isFallen, isSkewed, type Grab } from './fallen';
 import { freeSpots, isLoose, looseOnes, lossWith, piecesFor } from './pieces';
@@ -31,12 +32,8 @@ export class Misses {
   }
 }
 
-/** Seconds that it would rather drive than try again what has not worked. */
-const MISSED = 10;
 /** A fallen cone rolls for a while. Nobody catches it while it is faster than this, in m/s. */
 const ROLLS = 0.05;
-/** After so many misses it wants another piece, as a person would. */
-const GIVE_UP = 2;
 /** Seconds of detour for each place that it would rather have than the next one. */
 const ORDER_COUNTS = 1.5;
 /** Seconds that the hand needs for each key. */
