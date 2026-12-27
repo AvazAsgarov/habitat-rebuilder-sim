@@ -2,6 +2,7 @@
 import { Box3, Matrix4, Quaternion, Vector3 } from 'three';
 import type { RobotDefinition } from '../../robots/types';
 import type { Vec3 } from '../../shared/math';
+import { STRIDE } from '../../sim/frame';
 import type { SceneFrame } from '../../sim/types';
 import { BUMPER, CONTAINER, CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../../spec/pieces';
@@ -78,7 +79,7 @@ const frame = new Matrix4();
 const ONE = new Vector3(1, 1, 1);
 
 const frameAt = (values: Float32Array, i: number): Matrix4 =>
-  frame.compose(place.fromArray(values, i * 7), turn.fromArray(values, i * 7 + 3), ONE);
+  frame.compose(place.fromArray(values, i * STRIDE), turn.fromArray(values, i * STRIDE + 3), ONE);
 
 export class Skins {
   /** @param moving Robots and pieces, as they are in the picture now. */

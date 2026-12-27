@@ -7,8 +7,9 @@ import { isPowered, type Joint, type PoweredJoint, type RobotDefinition } from '
 import { BUMPER, CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { SERVO } from '../../spec/kit';
 import { dot, sub, type Vec3 } from '../../shared/math';
+import { STRIDE } from '../../sim/frame';
 import type { KnockName } from '../make/knocks';
-import { directionOf, STRIDE, turnOf, wayOf, wrapped } from './places';
+import { directionOf, turnOf, wayOf, wrapped } from './places';
 
 /** One blow, with its speed in m/s. */
 export interface Blow {

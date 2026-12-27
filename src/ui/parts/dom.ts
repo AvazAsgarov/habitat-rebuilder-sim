@@ -1,4 +1,5 @@
 /** The few helpers that build and update the page. */
+import { walk } from '../logic/walk';
 
 export type Attributes = Readonly<Record<string, string | number | boolean | undefined>>;
 export type Child = Node | string | null | undefined;
@@ -64,6 +65,10 @@ export function keepTabIn(page: HTMLElement): void {
   });
 }
 
+/** It grows with the window and with the text size that the player has chosen. */
+export const remInPixels = (): number =>
+  parseFloat(getComputedStyle(document.documentElement).fontSize);
+
 /** The up and down arrows walk through a column of buttons, as in a game menu. */
 export function walkWithArrows(column: HTMLElement): void {
   column.addEventListener('keydown', (event) => {
@@ -73,6 +78,6 @@ export function walkWithArrows(column: HTMLElement): void {
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (at < 0) return;
     event.preventDefault();
-    buttons[(at + step + buttons.length) % buttons.length]?.focus();
+    buttons[walk(at, step, buttons.length)]?.focus();
   });
 }

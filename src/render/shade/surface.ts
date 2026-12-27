@@ -11,7 +11,7 @@ import {
 import type { Vec3 } from '../../shared/math';
 import { DENT, DENT_SLOPE } from './dent.glsl';
 
-export interface SurfaceOptions {
+interface SurfaceOptions {
   /** Reads the `surface` attribute written by Sculpt: roughness, metalness, occlusion. */
   readonly perVertex?: boolean;
   /** Packed relief: normal x and y, brightness, roughness (0.5 leaves it alone). */

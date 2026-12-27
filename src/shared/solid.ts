@@ -9,7 +9,7 @@ export interface Solid {
   farthest(direction: Vec3): Vec3;
 }
 
-export interface Gap {
+interface Gap {
   /** The two points that are closest to each other, on the first and on the second solid. */
   readonly from: Vec3;
   readonly to: Vec3;

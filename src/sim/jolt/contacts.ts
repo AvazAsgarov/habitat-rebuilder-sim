@@ -24,6 +24,8 @@ const HARDLY_TURNS = 0.05;
 const PRESSING_DOWN = 0.7;
 /** An overlap of less than this never reaches the middle of a piece. A block is 25 mm thick. */
 const REACHES_MIDDLE = 0.01;
+/** No point of a contact between two robots lies this much deeper than the contact itself. */
+const CONTRADICTS = 0.01;
 const ROBOTS = [LAYER.blue, LAYER.red] as const;
 /** Room for this many bodies in the number that stands for a pair. */
 const PAIR_BASE = 1024;
@@ -32,6 +34,7 @@ export interface SavedContacts {
   readonly touching: ReadonlySet<number>;
   readonly near: ReadonlySet<number>;
   readonly pressed: ReadonlySet<number>;
+  readonly wrongSide: ReadonlySet<number>;
   readonly masses: SavedMasses;
 }
 
@@ -43,6 +46,8 @@ export class ContactWatcher {
   /** Pieces that an arm or a claw pressed down in this step and in the one before, by their index. */
   private pressed = new Set<number>();
   private pressedBefore: ReadonlySet<number> = new Set();
+  /** Pairs of robot parts whose contact was left out because the engine took the wrong side. */
+  private wrongSide = new Set<number>();
   /**
    * Pieces that lay on something fixed in the last step, and those at the arm or claw of each robot.
    * A clamped piece trembles and lets go for single steps, so for those being near is enough.
@@ -112,6 +117,9 @@ export class ContactWatcher {
       const piece = loadedPiece(a, b);
       if (piece && this.dents.has(piece)) this.engine.refreshContacts(piece);
     }
+    // The engine would keep the wrong contact, and a kept one no longer contradicts itself.
+    for (const [body] of this.bodiesOf(this.wrongSide)) this.engine.refreshContacts(body);
+    this.wrongSide = new Set();
     this.weighPieces();
     this.hasLoad = false;
     this.pressedBefore = this.pressed;
@@ -145,17 +153,19 @@ export class ContactWatcher {
       touching: new Set(this.touching),
       near: new Set(this.near),
       pressed: new Set(this.pressed),
+      wrongSide: new Set(this.wrongSide),
       masses: this.masses.save(),
     };
   }
 
-  load({ touching, near, pressed, masses }: SavedContacts): void {
+  load({ touching, near, pressed, wrongSide, masses }: SavedContacts): void {
     // The engine does not save the mass of a body.
     for (const i of this.masses.load(masses)) {
       const piece = this.engine.bodies[i]!;
       this.engine.countAs(piece, piece.mass, 1);
     }
     this.pressed = new Set(pressed);
+    this.wrongSide = new Set(wrongSide);
     this.touch(touching, near);
   }
 
@@ -213,6 +223,7 @@ export class ContactWatcher {
     const isWrong = isInsideOut(a, b, manifold);
     // It is left out for this step only, so a piece goes on counting as it did.
     if (isWrong) for (const { index } of [a, b]) this.masses.keep(index);
+    if (isWrong && isRobot(a) && isRobot(b)) this.wrongSide.add(pair);
     if (
       isWrong ||
       passesThrough(a, manifold.mSubShapeID1, b) ||
@@ -375,11 +386,17 @@ const passesThrough = (body: SimBody, subShape: Jolt.SubShapeID, { layer }: SimB
  * claw out through the far side of the mat. The mat only has a top. And the middle of a piece always
  * lies on the side of the surface to which it is pushed, unless the two really overlap that far.
  * Leaving a contact out for one step is enough.
+ *
+ * Between two robots the engine contradicts itself when it does that: it says that the contact is 2 mm
+ * deep, but its points lie on the far sides, 1 to 44 cm deep in the other robot. In 4 of 600 rough
+ * matches that made a robot jump. No healthy contact has a point more than 6 mm deeper than itself.
  */
 function isInsideOut(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): boolean {
   // From a to b.
   const normal = readVector(manifold.mWorldSpaceNormal);
   if ((isMat(a) && normal[1] < 0) || (isMat(b) && normal[1] > 0)) return true;
+  if (isRobot(a) && isRobot(b))
+    return deepestPoint(manifold, normal) > manifold.mPenetrationDepth + CONTRADICTS;
   if (manifold.mPenetrationDepth > REACHES_MIDDLE) return false;
   if (manifold.mRelativeContactPointsOn1.size() === 0) return false;
   const height = (piece: SimBody, surface: Vec3): number =>
@@ -390,8 +407,19 @@ function isInsideOut(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): bo
   );
 }
 
+function deepestPoint(manifold: Jolt.ContactManifold, normal: Vec3): number {
+  let deepest = -Infinity;
+  for (let i = manifold.mRelativeContactPointsOn1.size() - 1; i >= 0; i--) {
+    const on1 = readVector(manifold.GetWorldSpaceContactPointOn1(i));
+    const on2 = readVector(manifold.GetWorldSpaceContactPointOn2(i));
+    deepest = Math.max(deepest, dot(sub(on1, on2), normal));
+  }
+  return deepest;
+}
+
 const teamOf = ({ layer }: SimBody): Team => (layer === LAYER.blue ? 'blue' : 'red');
 const isPiece = ({ layer }: SimBody): boolean => layer === LAYER.piece;
+const isRobot = ({ layer }: SimBody): boolean => layer === LAYER.blue || layer === LAYER.red;
 const isMat = ({ ref }: SimBody): boolean => ref === 'mat';
 /** The tip of a cone is so thin that the engine may take the side of a wall for its top. */
 const holdsFromSide = ({ layer }: SimBody, upwards: number): boolean =>

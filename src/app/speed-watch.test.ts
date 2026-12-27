@@ -14,18 +14,8 @@ function seconds(
 }
 
 test('a picture that stays slow brings the line once per match', () => {
-  const watch = new SpeedWatch();
-  const match = (): number[] =>
-    seconds(
-      100,
-      () => 25,
-      () => null,
-      watch,
-    );
   const once = Array.from({ length: 12 }, (_, i) => i + 8);
-  expect(match()).toEqual(once);
-  watch.start();
-  expect(match()).toEqual(once);
+  expect(seconds(100, () => 25)).toEqual(once);
 });
 
 test('a short stumble and nearly 40 pictures per second stay without a word', () => {

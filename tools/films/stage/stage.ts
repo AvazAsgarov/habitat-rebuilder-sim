@@ -22,6 +22,7 @@ import { MODES } from '../../../src/modes';
 import { begin } from '../../../src/modes/tournament';
 import { EDITION } from '../../../src/replay';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
+import { cross } from '../../../src/shared/transform';
 import type { SceneFrame } from '../../../src/sim/types';
 import type { Team } from '../../../src/spec/field';
 import type { RuleId } from '../../../src/spec/rules';
@@ -171,7 +172,7 @@ const moments = new Moments();
 inside.blender = moments;
 const sheet = document.head.appendChild(document.createElement('style'));
 
-const lastTree = new LastTree();
+let lastTree = new LastTree();
 
 let take: Take;
 let takeName = '';
@@ -272,11 +273,6 @@ function step(isSeen = true): void {
   if (result) ui.showResult(result, about);
 }
 
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
 const unit = (v: Vec3): Vec3 => scale(v, 1 / length(v));
 
 /** Even places on a round opening, in an order that has nothing to do with the time. */
@@ -359,7 +355,7 @@ const film = {
     long = take.seconds as number;
     showTime = typeof take.from === 'number' ? take.from : 0;
     view.showIdle((shown = robotNow()));
-    view.resize(width, height);
+    view.resize(width, height, ui.rem());
     menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
@@ -381,14 +377,14 @@ const film = {
       play?.stop();
       play = await Play.start(game);
       [wanted, done, result] = [0, 0, null];
-      lastTree.start();
+      lastTree = new LastTree();
     }
     const botSkill = game.foe?.skill ?? 'champion';
     const friend = { ...settings.friend, robotId: game.foe?.robot ?? game.robot };
     Object.assign(settings, { robotId: game.robot, botSkill, friend, camera: 'driver' });
     view.setOptions(options(ring));
     view.load(play.setup, game.foe?.isFriend ? ['blue', 'red'] : ['blue']);
-    view.resize(width, height);
+    view.resize(width, height, ui.rem());
     if (display) ui.showMatch(play.mode, settings);
     this.beginRace();
     do step(false);

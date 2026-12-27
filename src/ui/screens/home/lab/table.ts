@@ -5,6 +5,7 @@ import type { RobotDefinition } from '../../../../robots/types';
 import { MATCH_SECONDS } from '../../../../spec/rules';
 import { formatPlayed, formatPoints } from '../../../logic/format';
 import { PLAN_NAMES, planNote } from '../../../logic/plan-words';
+import { button } from '../../../parts/button';
 import { el, liveText } from '../../../parts/dom';
 import { planMark } from '../../../parts/plan-mark';
 
@@ -39,8 +40,7 @@ export function createPlanTable(actions: TableActions) {
     const setNote = liveText(note);
     const from = el('span', {});
     const setFrom = liveText(from);
-    const watch = el('button', { type: 'button', class: 'button' }, 'Watch', from);
-    watch.addEventListener('click', () => actions.watch(plan, at));
+    const watch = button('button', () => actions.watch(plan, at), 'Watch', from);
     const element = el(
       'tr',
       { 'data-plan': plan },

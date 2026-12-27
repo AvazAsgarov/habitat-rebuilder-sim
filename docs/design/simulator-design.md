@@ -53,7 +53,7 @@ Because the physical world never touches graphics, the same match can run withou
 
 **What loads first.** The menu. It is there and answers before the field is, because the 3D view is two thirds of the code and has to be built on the graphics card. The page loads it right after the menu, builds it in portions with short breaks, so that a click is answered in between, and shows it when its first picture is done. Whoever presses Start earlier sees "Setting up the field". So nothing that the menu needs may import from `src/render`, only its types. `tests/first-load.test.ts` builds the page and adds up what comes first.
 
-**How a match begins.** The display, the clock and the keys come together with the first picture of the match, however long a slow computer needs for it. The physics waits too: its clock starts with the first input. A key that is held at that moment drives from the first step, and one that was only tapped before does nothing. When the same robots start again there is nothing to wait for: the graphics card has drawn them already, and the new match begins at once. Its countdown is there even before the next picture, because without a graphics card a single picture can take 0.3 seconds. A match to judge and a match from the strategy lab open in the same way (`Coming` in `src/app/game.ts`). The pages under Think need no field: rules, robots and plans can be compared before it is there.
+**How a match begins.** The display, the clock and the keys come together with the first picture of the match, however long a slow computer needs for it. The physics waits too: its clock starts with the first input. A key that is held at that moment drives from the first step, and one that was only tapped before does nothing. `Escape` is not lost: the match then opens in its pause menu. When the same robots start again there is nothing to wait for: the graphics card has drawn them already, and the new match begins at once. Its countdown is there even before the next picture, because without a graphics card a single picture can take 0.3 seconds. A match to judge and a match from the strategy lab open in the same way (`Coming` in `src/app/stage.ts`). The pages under Think need no field: rules, robots and plans can be compared before it is there.
 
 **Tools:** TypeScript, Vite, three.js for drawing, Jolt for physics in a separate worker, Vitest and Playwright for tests. Jolt was chosen by measurement against MuJoCo and Rapier; the results, the settings and the places where we differ from reality on purpose are in [the physics notes](physics-notes.md).
 
@@ -433,7 +433,7 @@ Our referee counts too many loose pieces only after a whole second. The student 
 
 **Ten matches** stand in `src/modes/judging/matches.ts`. `npm run measure:judged -- --seeds 1-8` tries eight seeds for each of them. It takes the one with much to call by both robots, short breaks and few things that are hard to say, and writes down what there is to call. In exactly one of the ten a robot still holds a piece at the end. When the bots or the physics have changed, the same command chooses again. A test plays the beginning of two matches and turns red when somebody forgot it.
 
-**On a slow computer** the match is computed ahead. It starts while the student still reads the menu. The dark part of the tape is not there yet, and the picture never runs into it. If it catches up, it waits until there is enough for a longer piece.
+**On a slow computer** the match is computed ahead. It starts while the student still reads the menu. The dark part of the tape is not there yet, and the picture never runs into it. The less is computed ahead, the slower `→` makes the match. If the picture catches up all the same, it waits until there is enough for a longer piece.
 
 ### The rules
 
@@ -498,7 +498,7 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 
 ## For everybody
 
-**Larger text.** All sizes of the pages come from one font size, that of the page. It grows with the window, with the font size of the browser and with the setting "Text size". Large is 1.4 times and very large 2 times the normal size, as far as the window has room: every page keeps at least the room that it has in a window of 640 x 360 with normal text, and each page is tested there. So very large text is twice as large at 1920 x 1080, and 1.7 times at 1366 x 641. Two halves of a picture need more room, so in a match of two friends it grows less.
+**Larger text.** All sizes of the pages come from one font size, that of the page. It grows with the window, with the font size of the browser and with the setting "Text size". Large is 1.4 times and very large 2 times the normal size, as far as the window has room: every page keeps at least the room that it has in a window of 640 x 360 with normal text, and each page is tested there. So very large text is twice as large at 1920 x 1080, and 1.7 times at 1366 x 641. Two halves of a picture need more room, so in a match of two friends it grows less. The signs over the field are part of the picture, but they are never smaller than the text of the page.
 
 With larger text the same window has less room. That is why the style sheets ask for room in the size of the text, with container queries in `rem`. A media query would not notice the setting.
 
@@ -520,7 +520,7 @@ A match against another robot should feel like the day of the match. So the hall
 
 **People are models.** They look like the small figures in a model of a house: true sizes, simple shapes, no faces. They stand, look round every few seconds and shift their weight. For a finished tree some of them lift their arms, at the end of a match most of them do. In a pause and in a replay that stands still they stand still, too. They never move when the computer is set to less motion.
 
-**The scoreboard** shows the time and both scores from the same message as the display. In a replay it shows those of the moment that is replayed. It stands at the back barrier, at the height of the eyes. A board that hangs high looks grand, but a camera that follows a robot hardly ever sees it. Hold the camera low, and the board is in the picture. In the usual picture of the drivers it stays behind the match display.
+**The scoreboard** shows the time and both scores from the same message as the display. In a replay it shows those of the moment that is replayed. It stands at the back barrier, at the height of the eyes. A board that hangs high looks grand, but a camera that follows a robot hardly ever sees it. Hold the camera low, and the board is in the picture. In the usual picture of the drivers it stays behind the match display. When two friends share a low window, a small piece of it looks out between the boards of the display.
 
 **No names.** The banners have a small plant and nothing else. There is no school, no company and no logo in the hall, and no real person.
 

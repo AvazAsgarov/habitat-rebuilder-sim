@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest';
-import type { SavedOpponent, SavedResult } from '../../progress/types';
+import type { SavedOpponent } from '../../progress/types';
 import { duelLine, friendsLine, recordAgainst } from './record';
+import { savedResult } from './testing';
 
-const played = (total: number, opponent?: Partial<SavedOpponent>, seconds = 180): SavedResult => ({
-  ...{ date: '2027-01-02T10:00:00Z', modeId: 'x', robotId: 'y', level: 'easy' },
-  ...{ pace: 'calm', treeValue: 140, seconds, total, earned: total, penalties: 0, trees: 0 },
-  ...(opponent && { opponent: { robotId: 'z', skill: 'rookie', total: 100, ...opponent } }),
-});
+const played = (total: number, opponent?: Partial<SavedOpponent>, seconds = 180) =>
+  savedResult({
+    ...{ seconds, total, earned: total },
+    ...(opponent && { opponent: { robotId: 'z', skill: 'rookie', total: 100, ...opponent } }),
+  });
 
 test('only whole matches against this level count, and a draw is not a win', () => {
   const results = [

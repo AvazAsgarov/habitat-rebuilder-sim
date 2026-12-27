@@ -2,14 +2,14 @@
 import { PAGE_KEYS } from '../control';
 import type { NextMatch } from '../modes/tournament';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
-import type { RobotDefinition } from '../robots/types';
 import { fitsTwo } from './logic/halves';
 import { isOver } from './logic/phase';
+import { remInPixels } from './parts/dom';
 import { listenToRuleLinks, type RulePlace } from './parts/rule-link';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
 import { createJudge } from './screens/judge';
-import { createMatch } from './screens/match';
+import { createMatch, type MatchScreen } from './screens/match';
 import { createMatchForTwo } from './screens/match-for-two';
 import { createError, createLoading } from './screens/notice';
 import { createPause } from './screens/pause';
@@ -33,7 +33,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     (edges, team) => actions.coverMatch(edges, team),
   );
   /** One robot has the whole picture, two friends have half of it each. Only one is in the page. */
-  let match = matchForOne;
+  let match: MatchScreen = matchForOne;
   /** Somebody ended the match in the pause menu. It runs on for a moment, and nobody drives. */
   let isEnding = false;
   const pause = createPause(data, actions, () => {
@@ -70,9 +70,6 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   let status: SessionStatus | null = null;
   let isCrew = false;
   let round: NextMatch | null = null;
-
-  const robotOf = (robotId: string): RobotDefinition =>
-    data.robots.find(({ id }) => id === robotId) ?? data.robots[0]!;
 
   /** Hidden screens are not displayed at all, so nothing in them can keep or take the focus. */
   const show = (name: ScreenName): void => {
@@ -124,9 +121,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       home.focus(wasPlaying);
     },
     openTournament: home.openTournament,
-    showLoading() {
-      show('loading');
-    },
+    showLoading: () => show('loading'),
     showMatch(nextMode, settings, step = null, crew = false, nextRound = null) {
       mode = nextMode;
       status = null;
@@ -136,7 +131,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       match = mode.opponent === 'friend' ? matchForTwo : matchForOne;
       screens.match.replaceWith(match.element);
       screens.match = match.element;
-      match.start({ mode, robotOf, settings, step, isCrew, round });
+      match.start({ mode, robots: data.robots, settings, step, isCrew, round });
       show('match');
       // The game has to finish its own part of the change first.
       queueMicrotask(pauseIfNarrow);
@@ -158,17 +153,14 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       // The question that was just answered moves with everything else.
       activeElement?.scrollIntoView({ block: 'nearest' });
     },
+    rem: remInPixels,
     updateSettings(settings) {
       // The key for the sound works before the first match, too.
       if (mode) match.setSettings(settings);
       if (current === 'pause') pause.setVolume(settings.volume);
     },
-    addEvents(events) {
-      match.addEvents(events);
-    },
-    addMoments(moments) {
-      match.addMoments(moments);
-    },
+    addEvents: (events) => match.addEvents(events),
+    addMoments: (moments) => match.addMoments(moments),
     showPause(settings, isFree) {
       if (current === 'pause') return;
       match.pause();

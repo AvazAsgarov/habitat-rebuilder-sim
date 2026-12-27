@@ -8,12 +8,16 @@
  *   --paces calm,full    drills only at these robot speeds; the others keep their numbers
  *   --only drills        only the drills, only the matches, or one drill such as ramp-run. Also one
  *                        situation: last-seconds/missing-cone
+ *   --part 2/20          only every 20th of them, from the second one on
+ *   --save part.json     keep the results in a file, and leave the project alone
+ *   --join folder        play nothing, but put such files together. Say the other options again
  *   --processes 3        matches at the same time (default 4)
  *   --dry                only show the numbers
+ *
+ * GitHub plays all of it on many machines: measure-robots.yml and measure-drills.yml in
+ * .github/workflows.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { format, resolveConfig } from 'prettier';
 import { EXPERT, LEARNER } from '../../src/control/autopilot';
 import type { Pace } from '../../src/control/types';
 import drillData from '../../src/modes/measured-drills.json';
@@ -23,11 +27,12 @@ import { PACES } from '../../src/progress';
 import { getRobot, ROBOTS } from '../../src/robots';
 import { MEASURED } from '../../src/robots/measured';
 import type { Answer, Job } from './jobs';
+import { fillDocuments, writeJson } from './files';
 import { pickups } from './miss';
-import { runAll } from './pool';
+import { answersFor, areKept, expectAll, PART_OPTIONS } from './parts';
 import { withoutRepeats } from './repeats';
 import { matchesOf, measurementOf, runsOf } from './summary';
-import { fillIn, markdownTable } from './table';
+import { markdownTable } from './table';
 
 const MATCHES_FILE = 'src/robots/measured.json';
 const DRILLS_FILE = 'src/modes/measured-drills.json';
@@ -83,6 +88,7 @@ export async function main(args: string[]): Promise<void> {
       paces: { type: 'string', default: PACES.join() },
       robots: { type: 'string', default: ROBOTS.map(({ id }) => id).join() },
       only: { type: 'string' },
+      ...PART_OPTIONS,
       processes: { type: 'string', default: '4' },
       dry: { type: 'boolean', default: false },
     },
@@ -103,10 +109,12 @@ export async function main(args: string[]): Promise<void> {
   ];
   const start = performance.now();
   let done = 0;
-  const answers = await runAll<Job, Answer>(jobs, Number(values.processes), (answer) => {
+  const answers = await answersFor<Job, Answer>(jobs, values, (answer) => {
     done += 1;
-    console.log(`${String(done).padStart(3)}/${jobs.length} ${describe(answer)}`);
+    console.log(`${String(done).padStart(3)} ${describe(answer)}`);
   });
+  if (areKept(answers, values)) return;
+  expectAll(jobs, answers);
   if (matches) await reportMatches(answers, robotIds, values.dry);
   if (drills.length > 0) await reportDrills(answers, { drills, robotIds, paces }, values.dry);
   console.log(`\n${((performance.now() - start) / 1000).toFixed(0)} seconds`);
@@ -131,12 +139,7 @@ async function reportMatches(
   console.log(`\n${table}`);
   if (dry) return;
   await writeJson(MATCHES_FILE, measured);
-  for (const file of DOCUMENTS) {
-    if (!existsSync(file)) continue;
-    const text = readFileSync(file, 'utf8');
-    const filled = fillIn(text, table);
-    if (filled !== text) writeFileSync(file, filled);
-  }
+  fillDocuments(DOCUMENTS, table);
 }
 
 async function reportDrills(
@@ -183,12 +186,6 @@ async function reportDrills(
     }
   }
   if (!dry) await writeJson(DRILLS_FILE, measured);
-}
-
-/** In the format that the check of all files wants. */
-async function writeJson(file: string, data: unknown): Promise<void> {
-  const options = { ...(await resolveConfig(file)), filepath: file };
-  writeFileSync(file, await format(JSON.stringify(data, null, 2), options));
 }
 
 function describe(answer: Answer): string {

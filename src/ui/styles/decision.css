@@ -116,7 +116,19 @@
 }
 
 /* The path, five choices and all buttons fit on a notebook. */
-@media (max-height: 800px) {
+@container page (height <= 47rem) {
+  .is-decision {
+    margin-top: 0.4rem;
+  }
+
+  .is-decision .total strong {
+    font-size: 4.25rem;
+  }
+
+  .decision-head {
+    margin-top: 0.2rem;
+  }
+
   .choices-made {
     margin-top: 0.5rem;
   }
@@ -127,7 +139,7 @@
 }
 
 /* A low window: the points of the choices matter more than the size of the own number. */
-@media (max-height: 560px) {
+@container page (height <= 40rem) {
   .column-main:has(> .is-decision) > .played-with {
     grid-column: 1 / -1;
     margin-top: 0;

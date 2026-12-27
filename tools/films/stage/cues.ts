@@ -5,6 +5,7 @@
 import type { Action } from '../../../src/control/types';
 import { headingOf, type Vec3 } from '../../../src/shared/math';
 import { POSTER_COLORS } from '../../../src/render/shade/palette';
+import { robotOf } from '../../../src/sim/robot-of';
 import { MATCH_SECONDS, type RuleId } from '../../../src/spec/rules';
 import { BUMPER, type Team } from '../../../src/spec/field';
 import { BLOCK, CONE } from '../../../src/spec/pieces';
@@ -38,10 +39,9 @@ export interface Cue {
 }
 
 export function seenIn(play: Play, team: Team = 'blue'): Seen {
-  const { time, robots } = play.look();
-  const robot = robots.find((candidate) => candidate.team === team)!;
-  const { position, rotation, toolPoint } = robot;
-  return { time, robot: position, heading: headingOf(rotation), tool: toolPoint };
+  const state = play.look();
+  const { position, rotation, toolPoint } = robotOf(state, team);
+  return { time: state.time, robot: position, heading: headingOf(rotation), tool: toolPoint };
 }
 
 /** The pieces and the other robot around the hand, to the millimetre. */

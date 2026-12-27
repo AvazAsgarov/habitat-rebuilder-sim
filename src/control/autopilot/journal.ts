@@ -14,7 +14,7 @@ export interface TreeRecord {
  * Missed: the hand came up without the piece. Lost: it dropped a piece that it had. Fallen: what it
  * set down does not stand.
  */
-export type MishapKind = 'missed' | 'lost' | 'fallen';
+type MishapKind = 'missed' | 'lost' | 'fallen';
 
 export interface Mishap {
   readonly time: number;

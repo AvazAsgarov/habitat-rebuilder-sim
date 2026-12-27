@@ -1,16 +1,9 @@
 /** Helpers for the tests of this folder. */
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import type { Collider, RobotDefinition } from '../../robots/types';
-import {
-  conjugate,
-  IDENTITY,
-  rotate,
-  sub,
-  type Quat,
-  type Transform,
-  type Vec3,
-} from '../../shared/math';
+import { conjugate, IDENTITY, rotate, sub, type Transform, type Vec3 } from '../../shared/math';
 import { apply, compose } from '../../shared/transform';
+import { transformAt } from '../../sim/frame';
 import { FIELD_SIZE, WALL_HEIGHT, WALL_THICKNESS } from '../../spec/field';
 import type { CameraPose } from '../cameras';
 
@@ -39,8 +32,7 @@ export function touchesWall([x, y, z]: Vec3): boolean {
 /** Corners of all boxes, and points on the rims of all cylinders, placed as in SceneFrame. */
 export function robotCorners(robot: RobotDefinition, values: Float32Array): Vec3[] {
   return robot.parts.flatMap(({ colliders }, part) => {
-    const [x, y, z, ...turn] = values.slice(part * 7, part * 7 + 7);
-    const place = { position: [x!, y!, z!] as Vec3, rotation: turn as unknown as Quat };
+    const place = transformAt(values, part);
     return colliders.flatMap(({ shape, at, rotation = IDENTITY }) => {
       let size: Vec3;
       if (shape.type === 'box') size = shape.size;

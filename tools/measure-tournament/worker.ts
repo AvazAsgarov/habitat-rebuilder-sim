@@ -1,9 +1,4 @@
-/** A child process: plays one match after the other until its parent has no more. */
-import { play, type TournamentJob } from './match';
+import { serve } from '../measure/serve';
+import { play } from './match';
 
-export function main(): void {
-  process.on('message', (job: TournamentJob) => {
-    void play(job).then((match) => process.send!(match));
-  });
-  process.send!('ready');
-}
+export const main = (): void => serve(play);

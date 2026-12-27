@@ -1,4 +1,5 @@
 /** A World without physics: it shows a hand-made scene and remembers what it was asked to do. */
+import { STRIDE } from '../../sim/frame';
 import type {
   RobotCommand,
   SavedWorld,
@@ -45,8 +46,8 @@ export class FakeWorld implements World {
   /** Every number of a frame is the tick it was taken at. */
   frame(into?: SceneFrame): SceneFrame {
     const frame = into ?? {
-      pieces: new Float32Array(this.setup.pieces.length * 7),
-      robots: this.setup.robots.map(() => new Float32Array(9 * 7)),
+      pieces: new Float32Array(this.setup.pieces.length * STRIDE),
+      robots: this.setup.robots.map(() => new Float32Array(9 * STRIDE)),
     };
     for (const numbers of [frame.pieces, ...frame.robots]) numbers.fill(this.steps.length);
     return frame;

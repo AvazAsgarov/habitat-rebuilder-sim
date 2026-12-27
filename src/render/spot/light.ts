@@ -44,7 +44,7 @@ const FADE = { on: 0.22, off: 0.3 } as const;
 const CLOSING = 0.4;
 /** Half the size of the ring, as a share of the height of the picture, and its limits in pixels. */
 const RING = { share: 0.032, least: 15, most: 34 } as const;
-export const MOST_SPOTS = 6;
+const MOST_SPOTS = 6;
 const HINT = 1e-6;
 
 /** Marks a mesh as lit, or puts it back among the others. */
@@ -236,7 +236,7 @@ export class SpotLight {
 
   private placeSpots(camera: PerspectiveCamera): void {
     const { width, height } = this;
-    const screen = new Screen(camera, width, height, false);
+    const screen = new Screen(camera, width, height);
     const radius = clamp(RING.share * height, RING.least, RING.most);
     const closing = this.isCalm() ? 1 : clamp(this.age / CLOSING, 0, 1);
     const wide = 1 + 2.2 * (1 - closing) ** 3;

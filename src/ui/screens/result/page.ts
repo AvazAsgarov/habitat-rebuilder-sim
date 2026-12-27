@@ -1,12 +1,14 @@
 import type { Settings } from '../../../progress/types';
 import type { Advice } from '../../logic/advice';
+import { COUNT_MS } from '../../parts/count-up';
+import { reducedMotion } from '../../parts/dom';
 
-/** What one kind of result puts on the screen. */
+/** What one kind of result puts on the screen. Null stands for a part that has nothing to say. */
 export interface ResultPage {
   /** What was played, and with what. */
-  readonly title: readonly HTMLElement[];
+  readonly title: readonly (HTMLElement | null)[];
   /** How it went, from the score down. */
-  readonly story: readonly HTMLElement[];
+  readonly story: readonly (HTMLElement | null)[];
   /** A finished step of the path is the news here, and stands above the score. */
   readonly isStepFirst?: true;
   /**
@@ -20,9 +22,7 @@ export interface ResultPage {
   readonly billTitle?: string;
   /** How long the page counts and stamps, when that takes longer than usual. */
   readonly takesMs?: number;
-  /** The words on the first button, when they are not "Play again". */
-  readonly again?: HTMLElement;
-  /** What the first button does instead. Then "Play again" is the second one. */
+  /** What the first button does instead of playing again. That is then the second one. */
   readonly next?: { readonly label: string; start(): void };
   /** Another match worth playing, next to "Play again". */
   readonly other?: { readonly label: string; readonly change: Partial<Settings> } | undefined;
@@ -31,5 +31,9 @@ export interface ResultPage {
 /** The headline and the score. A screen reader says them together with the first button. */
 export const TITLE_ID = 'result-title';
 export const SCORE_ID = 'result-score';
+
 /** From one star to the next. The animations are in drill-result.css. */
-export const STAR_MS = 250;
+const STAR_MS = 250;
+/** Until the number of a drill has been counted and its last star is stamped. */
+export const stampsMs = (stars: number): number =>
+  reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS;

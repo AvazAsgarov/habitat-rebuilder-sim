@@ -68,7 +68,7 @@ function cornersOf({ front, back, side }: Box, { x, z, heading }: Stand): Vec2[]
   return [corner(front, side), corner(front, -side), corner(back, -side), corner(back, side)];
 }
 
-export interface LegCost {
+interface LegCost {
   readonly cost: number;
   /** The part of it for pushed pieces. */
   readonly damage: number;

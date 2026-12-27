@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import { allowsRewind, getMode } from '../../modes';
 import type { SessionStatus } from '../../modes/types';
 import { isReached, lacks, proves, SKILLS } from '../../progress';
-import type { SavedResult } from '../../progress/types';
 import { ROBOTS } from '../../robots';
 import { Referee } from '../../rules';
 import { Pilot, standing } from '../../sim/testing';
@@ -10,7 +9,7 @@ import { PhysicsWorld } from '../../sim/world';
 import { BUMPER, CONTAINER_SPOTS } from '../../spec/field';
 import { pieceHeight } from '../../spec/pieces';
 import { DROP_CONE, goalLine, SET_BLOCK, TAKE_BLOCK } from './goal';
-import { side, trees } from './testing';
+import { robotStatus, savedResult, side, trees } from './testing';
 
 const NURSERY = BUMPER.centerZ + 0.8;
 const HOME = BUMPER.centerZ - 0.8;
@@ -19,7 +18,7 @@ type Robot = SessionStatus['robot'];
 const during = (robot: Partial<Robot>, own = side('blue', {})) =>
   ({
     phase: 'running',
-    robot: { team: 'blue', carrying: 0, cones: 0, toolPoint: [0, 0.2, NURSERY], ...robot } as Robot,
+    robot: robotStatus({ toolPoint: [0, 0.2, NURSERY], ...robot }),
     scores: { blue: own.score },
     rewinds: 0,
   }) as const;
@@ -171,12 +170,11 @@ describe('after going back', () => {
   });
 
   /** As good as a match can be: every tree, no penalty, and the best bot without a point. */
-  const best = (rewinds: number): SavedResult => ({
-    ...{ date: '2027-01-02T10:00:00.000Z', modeId: 'solo-match', robotId: 'tree-lifter' },
-    ...{ level: 'easy', pace: 'calm', treeValue: 140, seconds: 180, rewinds },
-    ...{ total: 1120, earned: 1120, penalties: 0, trees: 8 },
-    opponent: { robotId: 'tree-lifter', skill: 'champion', total: 0 },
-  });
+  const best = (rewinds: number) =>
+    savedResult({
+      ...{ rewinds, total: 1120, earned: 1120, trees: 8 },
+      opponent: { robotId: 'tree-lifter', skill: 'champion', total: 0 },
+    });
 
   test.each(SKILLS)('the display, the path and the result agree about "$title"', (one) => {
     // A drill and a tournament say their goal themselves, and nobody can go back there.

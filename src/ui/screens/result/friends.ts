@@ -2,11 +2,10 @@
 import { isBot, type Outcome } from '../../../modes';
 import type { MatchResult, OpponentResult } from '../../../modes/types';
 import { wasStopped } from '../../../progress';
-import { mightDisqualify } from '../../../rules';
-import type { Team } from '../../../spec/field';
-import { hitsLine } from '../../logic/damage';
+import { robotName } from '../../logic/catalogue';
+import type { Bill } from '../../logic/bill';
 import { headline, whatDecided } from '../../logic/duel';
-import { formatMoment, formatPoints } from '../../logic/format';
+import { formatPoints } from '../../logic/format';
 import { LEVEL_NAMES } from '../../logic/names';
 import { swapSides } from '../../logic/people';
 import { SIDE_NAMES } from '../../logic/team-words';
@@ -16,8 +15,16 @@ import { icon } from '../../parts/icons';
 import type { AboutResult, UiData } from '../../types';
 import { billTable } from './bill-table';
 import { decidedBy, finalScores } from './final-scores';
-import { TITLE_ID, type ResultPage } from './page';
-import { billOf, matchSeconds, NO_WINNER, robotName, savedNote } from './parts';
+import type { ResultPage } from './page';
+import {
+  billOf,
+  endingTitle,
+  hitsNote,
+  hitsWarning,
+  matchSeconds,
+  NO_WINNER,
+  savedNote,
+} from './parts';
 
 /** More would push the buttons out of the window. The bill has them all. */
 const MOST_LOSSES = 2;
@@ -33,28 +40,25 @@ export function friendsResult(
   const stopped = wasStopped(result);
   const scores = [result.score, opponent.score] as const;
   const bills = [billOf(result.score, result.log), billOf(opponent.score, opponent.log)] as const;
-  const title = stopped
-    ? `Stopped ${formatMoment(result.seconds, null)}`
-    : headline(outcome, { team, isFriends: true });
 
   const column = (
-    { score, damage, robotId }: MatchResult | OpponentResult,
+    one: MatchResult | OpponentResult,
     level: MatchResult['level'],
-    bill: (typeof bills)[number],
+    bill: Bill,
   ): HTMLElement =>
     el(
       'section',
-      { class: 'friend', 'data-owner': score.team, 'aria-label': SIDE_NAMES[score.team] },
-      el('p', { class: 'played-with' }, `${robotName(data, robotId)}, ${LEVEL_NAMES[level]}`),
+      { class: 'friend', 'data-owner': one.team, 'aria-label': SIDE_NAMES[one.team] },
+      el('p', { class: 'played-with' }, `${robotName(data, one.robotId)}, ${LEVEL_NAMES[level]}`),
       lossList(bill),
-      damage ? el('p', { class: 'hits' }, hitsLine(damage)) : null,
+      hitsNote(one),
     );
 
   return {
     title: [
-      el('h1', { id: TITLE_ID, class: stopped ? '' : 'is-ending' }, title),
-      ...bills.map((bill, at) => warning(bill, scores[at]!.team)),
-    ].filter((item) => item !== null),
+      endingTitle(result, headline(outcome, { team, isFriends: true })),
+      ...bills.map((bill, at) => hitsWarning(bill, scores[at]!.team)),
+    ],
     story: [
       finalScores(scores, (one) => SIDE_NAMES[one], stopped ? null : outcome.winner),
       el(
@@ -68,7 +72,7 @@ export function friendsResult(
         ? el('p', { class: 'decided' }, NO_WINNER.text)
         : decidedBy(outcome, whatDecided(outcome, scores, treeValue, true)),
       savedNote(about.saved),
-    ].filter((item) => item !== null),
+    ],
     advice: null,
     bill: billTable(
       bills.map((bill, at) => ({ bill, side: scores[at]!.team, team: scores[at]!.team })),
@@ -78,7 +82,7 @@ export function friendsResult(
   };
 }
 
-function lossList(bill: Parameters<typeof lossesOf>[0]): HTMLElement {
+function lossList(bill: Bill): HTMLElement {
   const losses = lossesOf(bill);
   if (losses.length === 0) {
     return el('p', { class: 'no-loss' }, icon('tick'), 'No penalty');
@@ -92,12 +96,4 @@ function lossList(bill: Parameters<typeof lossesOf>[0]): HTMLElement {
         el('li', {}, el('strong', {}, formatPoints(sum)), el('span', {}, rule.title)),
       ),
   );
-}
-
-/** Said right below the headline: it may matter more than the points. */
-function warning({ play }: ReturnType<typeof billOf>, team: Team): HTMLElement | null {
-  const hits = play.find(({ rule, count }) => mightDisqualify({ rule: rule.id, count }));
-  if (!hits) return null;
-  const text = `${SIDE_NAMES[team]}: ${hits.count} hits. A real referee might disqualify the team.`;
-  return el('p', { class: 'result-warning' }, text);
 }

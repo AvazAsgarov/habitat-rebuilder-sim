@@ -11,19 +11,20 @@ import type { Settings } from '../../progress/types';
 import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { Team } from '../../spec/field';
-import { pullNow } from '../logic/damage';
+import { robotOf } from '../logic/catalogue';
 import { edgesBehind } from '../logic/display-edges';
-import { NO_HINT, treeHint, warningNow } from '../logic/hints';
+import { firstOf, hintsNow, NO_HINT } from '../logic/hints';
 import { friendSigns, nameOf, type KeySigns } from '../logic/key-names';
 import { spokenWords } from '../logic/spoken';
 import { SIDE_NAMES } from '../logic/team-words';
 import { createCountdown } from '../parts/countdown';
 import { createCounters } from '../parts/counters';
-import { el, liveText } from '../parts/dom';
+import { el, liveText, remInPixels } from '../parts/dom';
 import { createDuelBoard } from '../parts/duel-board';
 import { createHintLine } from '../parts/hint-line';
 import { friendKeyList, keycaps } from '../parts/keycaps';
 import { createMatchNews } from '../parts/match-news';
+import { pauseButton } from '../parts/pause-button';
 import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
 import type { MatchScreen, StartedMatch } from './match';
@@ -67,7 +68,7 @@ export function createMatchForTwo(
   const measure = (): void => {
     const { width, height } = element.getBoundingClientRect();
     if (width === 0) return;
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rem = remInPixels();
     const board = boardPlace.getBoundingClientRect().bottom;
     for (const half of both) {
       const keys = half.keysTop();
@@ -80,18 +81,10 @@ export function createMatchForTwo(
   let showsKeys = true;
   function drawPageKeys(settings: Settings): void {
     const { help, replay, penalties, pause } = keySet(settings.keySet).both;
-    // The keyboard has a key for it, and the focus must stay off the page.
-    const pauseButton = el(
-      'button',
-      { type: 'button', tabindex: -1, class: 'pause-button' },
-      ...pageEntry(pause, 'Pause').childNodes,
-    );
-    pauseButton.addEventListener('mousedown', (event) => event.preventDefault());
-    pauseButton.addEventListener('click', onPause);
     pageKeys.replaceChildren(
       pageEntry(help, showsKeys ? 'Hide' : 'Keys'),
       ...(showsKeys ? [pageEntry(replay, 'Replay'), pageEntry(penalties, 'Penalties')] : []),
-      pauseButton,
+      pauseButton(onPause, keycaps([nameOf(pause)]), 'Pause'),
     );
   }
 
@@ -156,11 +149,6 @@ export function createMatchForTwo(
       countdown.stop();
       for (const half of both) half.stop();
     },
-    // Two friends play for no step, in no drill, and nobody can go back.
-    reachStep() {},
-    setBest() {},
-    setGap() {},
-    forgetAfter() {},
   };
 }
 
@@ -207,8 +195,8 @@ function createHalf(side: Side) {
     keys,
     /** Where the keys begin, or those of the page while these are hidden. */
     keysTop: (): number => hintPlace.getBoundingClientRect().bottom,
-    start({ mode, robotOf, settings }: StartedMatch) {
-      robot = robotOf(friendOn(settings, side).robotId);
+    start({ mode, robots, settings }: StartedMatch) {
+      robot = robotOf({ robots }, friendOn(settings, side).robotId);
       take(settings);
       counters.reset();
       hint.set(NO_HINT);
@@ -228,13 +216,8 @@ function createHalf(side: Side) {
       }
       counters.update(status);
       news.update(status);
-      const { level, pace } = own;
-      const { isRescueFree } = status.robot;
-      const driving = { level, pace, remaining: status.remaining, isRescueFree };
-      const warning = warningNow(status, driving, signs);
-      const pull = pullNow(status.damage?.[team], driving, signs);
-      const tree = treeHint(status, robot, driving, signs);
-      hint.set(warning.text ? warning : tree.text ? tree : { ...NO_HINT, text: pull });
+      const { warning, tree, pull } = hintsNow(status, robot, own, signs);
+      hint.set(firstOf(warning, tree, pull));
       return hasMoved;
     },
     setSettings: take,

@@ -4,7 +4,7 @@
  */
 import type { Pace } from '../../control/types';
 import type { Work } from '../../modes/work';
-import { PACES } from '../../progress';
+import { isFaster } from '../../progress';
 import { PIECES_PER_TREE } from '../../spec/rules';
 import { formatCount } from './format';
 import { PACE_NAMES } from './names';
@@ -70,7 +70,7 @@ export function whyFewerTrees(own: Worker, bot: Worker): Reason | null {
     const [mine, its] = [own, bot].map(({ work }) => Math.round(work.stood));
     return { kind: 'stood', text: `${times}: you stood still for ${mine} seconds, it for ${its}.` };
   }
-  if (PACES.indexOf(own.pace) < PACES.indexOf(bot.pace)) {
+  if (isFaster(bot.pace, own.pace)) {
     const [mine, its] = [own, bot].map(({ pace }) => PACE_NAMES[pace]);
     return { kind: 'speed', text: `${times}: it drove at ${its} speed, you at ${mine}.` };
   }
