@@ -21,7 +21,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - A new robot passes the tests as soon as it is measured. Some of them had lists with our three robots. A new test says when an arm is too short to reach into a container.
 - [The notes for contributors](../AGENTS.md#adding-things) say step by step how to add a drill and a robot and how the numbers come back from GitHub. We followed them once, from a fresh copy of the project to a measured drill and a measured robot.
 
-## 0.8.0 Tournament day, not released yet
+## 0.8.0 Tournament day, 2026-12-27
 
 Five matches in a row, as on the day of the finals, in a hall that looks and sounds like it.
 
