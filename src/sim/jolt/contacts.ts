@@ -388,8 +388,8 @@ const passesThrough = (body: SimBody, subShape: Jolt.SubShapeID, { layer }: SimB
  * Leaving a contact out for one step is enough.
  *
  * Between two robots the engine contradicts itself when it does that: it says that the contact is 2 mm
- * deep, but its points lie on the far sides, up to 40 cm deep in the other robot. In 4 of 600 rough
- * matches that made a robot jump.
+ * deep, but its points lie on the far sides, 1 to 44 cm deep in the other robot. In 4 of 600 rough
+ * matches that made a robot jump. No healthy contact has a point more than 6 mm deeper than itself.
  */
 function isInsideOut(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): boolean {
   // From a to b.
