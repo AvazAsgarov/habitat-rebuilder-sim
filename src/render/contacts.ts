@@ -46,35 +46,47 @@ function castRobot(contacts: ContactShadows, model: RobotModel, values: Float32A
   const [x, , z] = rotate(base.rotation, deck?.at ?? [0, 0, 0]);
   const rise = Math.max(0, base.position[1]);
   contacts.add(
-    below(
-      base.position[0] + x,
-      base.position[2] + z,
-      size[0] / 2 - 0.05,
-      size[2] / 2 - 0.04,
+    below({
+      x: base.position[0] + x,
+      z: base.position[2] + z,
+      halfLength: size[0] / 2 - 0.05,
+      halfWidth: size[2] / 2 - 0.04,
       heading,
-      0.15 + rise,
-      CONTACT * (1 - rise * 3),
-    ),
+      blur: 0.15 + rise,
+      strength: CONTACT * (1 - rise * 3),
+    }),
   );
   robot.wheels.forEach((wheel, w) => {
     const o = (robot.parts.length + w) * STRIDE;
     const gap = values[o + 1]! - wheel.radius;
-    const [x, z] = [values[o]!, values[o + 2]!];
-    const strength = 0.75 * (1 - gap / 0.03);
-    contacts.add(below(x, z, 0.006, wheel.width / 2 - 0.002, heading, 0.034, strength));
+    contacts.add(
+      below({
+        x: values[o]!,
+        z: values[o + 2]!,
+        halfLength: 0.006,
+        halfWidth: wheel.width / 2 - 0.002,
+        heading,
+        blur: 0.034,
+        strength: 0.75 * (1 - gap / 0.03),
+      }),
+    );
   });
 }
 
-/** Below something with four corners. */
-function below(
-  x: number,
-  z: number,
-  halfLength: number,
-  halfWidth: number,
-  heading: number,
-  blur: number,
-  strength: number,
-): Spot {
+/** Something with four corners. */
+interface Slab {
+  /** Its middle. */
+  readonly x: number;
+  readonly z: number;
+  readonly halfLength: number;
+  readonly halfWidth: number;
+  readonly heading: number;
+  /** How far the darkness reaches beyond it. */
+  readonly blur: number;
+  readonly strength: number;
+}
+
+function below({ x, z, halfLength, halfWidth, heading, blur, strength }: Slab): Spot {
   return {
     x: x - Math.cos(heading) * halfLength,
     y: 0,
@@ -122,8 +134,10 @@ export function pieceSpot(
   const [aheadX, aheadZ] = lies > 0 ? [toX / lies, toZ / lies] : [1, 0];
   const lowest = [y - half * stands - low * lies, y + half * stands - high * lies] as const;
   const disc = lies > 0 ? Math.min(low - INSET, (LIFTED * stands) / (2 * lies)) : low - INSET;
-  // Along the way of the piece, seen from its middle.
+  // Both along the ground, seen from the middle of the piece. The disc ends at the lowest point of the
+  // lower end, and its middle, where the line begins, lies so far behind that point.
   const from = (low - INSET) * stands - disc - half * lies;
+  // The line ends at the lowest point of the other end.
   const to = (high - INSET) * stands + half * lies;
   const place = [x + aheadX * from, z + aheadZ * from] as const;
   const ground = groundBelow(...place, lowest[0]);
@@ -132,6 +146,8 @@ export function pieceSpot(
   const first = Math.min(BLUR, low) + near * BLUR_PER_HEIGHT;
   // Of a standing piece the other end is high up, and says nothing about the ground.
   const last = Math.min(BLUR, high) + (near + (far - near) * lies) * BLUR_PER_HEIGHT;
+  // Beside the line the foam rises as a round belly, slower the thicker it is there. Behind the disc a
+  // tipped foot rises slowly as well, but the foot of a lying piece goes straight up: nothing to darken.
   const belly = BELLY * lies;
   return {
     x: place[0],
