@@ -21,7 +21,7 @@ const LAST_SECONDS = 5;
 const BREAK = 100;
 
 /** Who wants to see the replay, and of which match. */
-export interface Audience {
+interface Audience {
   readonly mode: ModeDefinition;
   /** The first player's. */
   readonly team: Team;

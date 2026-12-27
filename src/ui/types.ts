@@ -97,7 +97,7 @@ export interface ReplayActions {
 }
 
 /** What the player asks for in the strategy lab. */
-export interface LabActions {
+interface LabActions {
   /** Shows what is known about this choice. */
   choose(choice: LabChoice): void;
   /** Plays more matches with every plan. */

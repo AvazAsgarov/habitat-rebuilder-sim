@@ -22,7 +22,7 @@ export interface Building {
   readonly strays: readonly Stray[];
 }
 
-export interface Stray {
+interface Stray {
   readonly kind: PieceKind;
   /** It stands as a piece has to stand in a tree. Otherwise it has fallen over. */
   readonly isUpright: boolean;

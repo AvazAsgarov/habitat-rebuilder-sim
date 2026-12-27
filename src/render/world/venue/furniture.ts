@@ -104,7 +104,7 @@ export function openRobot(s: Sculpt): void {
   }
 }
 
-export function clipboard(s: Sculpt): void {
+function clipboard(s: Sculpt): void {
   s.finish(BIRCH).box([0.23, 0.006, 0.32], [0, 0.003, 0], 0.002);
   s.finish(PAPER).box([0.21, 0.003, 0.27], [0, 0.0075, 0.015], 0.001);
   s.finish(METAL).box([0.08, 0.012, 0.022], [0, 0.011, -0.14], 0.002);

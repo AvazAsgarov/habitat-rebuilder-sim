@@ -36,7 +36,7 @@ import type { ShownRobot, UiData } from '../../types';
 import { createDayTable } from './day-table';
 import type { HomeState } from './state';
 
-export interface TournamentPageActions {
+interface TournamentPageActions {
   change(part: Partial<Settings>): void;
   play(isCrew: boolean): void;
   renew(): void;

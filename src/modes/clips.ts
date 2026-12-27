@@ -5,7 +5,7 @@ import type { RuleId } from '../spec/rules';
 import { REACH_SECONDS } from './rescues';
 import type { Moment, Scores } from './types';
 
-export type ClipKind =
+type ClipKind =
   /** During play, or of the final state and never put right. */
   | 'penalty'
   /** A finished tree. */

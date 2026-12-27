@@ -18,10 +18,6 @@ type Ease = (t: number) => number;
 export const linear: Ease = (t) => t;
 /** Starts and stops without a jerk. */
 export const smooth: Ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
-/** Comes in fast and settles for a long time. */
-export const settle: Ease = (t) => 1 - (1 - t) ** 4;
-/** Starts slowly and leaves at full speed. */
-export const leave: Ease = (t) => t * t * t;
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const mix3 = (a: Vec3, b: Vec3, t: number): Vec3 => [
@@ -30,7 +26,7 @@ const mix3 = (a: Vec3, b: Vec3, t: number): Vec3 => [
   mix(a[2], b[2], t),
 ];
 
-export function between(a: Shot, b: Shot, t: number): Shot {
+function between(a: Shot, b: Shot, t: number): Shot {
   return {
     eye: mix3(a.eye, b.eye, t),
     at: mix3(a.at, b.at, t),

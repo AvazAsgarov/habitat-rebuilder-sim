@@ -20,7 +20,7 @@ import { createChooser, type PageEntry } from './chooser';
 import { createNextStep } from './next-step';
 import type { HomeState } from './state';
 
-export interface FrontActions {
+interface FrontActions {
   change(part: Partial<Settings>): void;
   /** Starts the chosen mode, after this change and for this step of the path. */
   start(part?: Partial<Settings>, stepId?: string): void;

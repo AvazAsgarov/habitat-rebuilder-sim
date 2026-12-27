@@ -6,7 +6,7 @@ import type { Violation } from '../judging/calls';
 import { Session } from '../session';
 import type { SessionOptions } from '../types';
 
-export interface JudgedPlay {
+interface JudgedPlay {
   /** What there is to call. */
   readonly log: readonly Violation[];
   /** The scenes of the replay. */

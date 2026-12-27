@@ -14,7 +14,7 @@ import { createScenes } from './scenes';
 import { createSpotKeys } from './spot-keys';
 import { createTimeLine } from './time-line';
 
-export interface ReplayScreen {
+interface ReplayScreen {
   readonly element: HTMLElement;
   /** `rival`: the name of the other team, in a tournament. */
   open(data: ReplayData, rival: string | null): void;

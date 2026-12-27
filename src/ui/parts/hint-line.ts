@@ -6,7 +6,7 @@ import { el } from './dom';
 import { icon } from './icons';
 import { keysInOrder } from './keycaps';
 
-export interface HintLine {
+interface HintLine {
   readonly element: HTMLElement;
   set(hint: Hint): void;
 }

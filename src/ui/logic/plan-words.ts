@@ -30,7 +30,7 @@ export const planNote = (plan: BuildingPlan, robot: RobotDefinition): string =>
   plan === 'blocks-first' && !canTopOut(robot) ? 'A block in every place first.' : NOTES[plan];
 
 /** The pieces of one tree from the bottom up. The numbers say which piece came when. */
-export type TreeOrder = readonly [number, number, number];
+type TreeOrder = readonly [number, number, number];
 
 const ORDERS: Record<BuildingPlan, readonly TreeOrder[]> = {
   'tree-by-tree': [
@@ -169,7 +169,7 @@ export function whyWords(
   return most!.points >= SMALL_REASON ? most!.text : null;
 }
 
-export type Curves = ReadonlyMap<BuildingPlan, readonly CurvePoint[]>;
+type Curves = ReadonlyMap<BuildingPlan, readonly CurvePoint[]>;
 
 /**
  * Nobody knows in a real match whether it goes on: robots break, and time runs out. This is the

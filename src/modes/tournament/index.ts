@@ -20,7 +20,7 @@ import { MATCH_BOOK, matchesOf, type MatchBook } from './match-book';
 import { RIVALS, rivalOf, strengthOf, type Rival } from './rivals';
 
 export type { Rival } from './rivals';
-export type { OtherMatch, Round, RoundResult, Tournament } from '../../progress/types';
+export type { OtherMatch, Round, Tournament } from '../../progress/types';
 export { rivalOf } from './rivals';
 export { tableOf, type TableRow } from './table';
 export { lessonOf, type Cost, type Lesson } from './lesson';

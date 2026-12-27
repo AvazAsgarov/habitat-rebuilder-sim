@@ -7,7 +7,7 @@ import { chartScale } from '../../../logic/plan-curves';
 import { el, remInPixels, svg } from '../../../parts/dom';
 import { planShape } from '../../../parts/plan-mark';
 
-export interface ChartData {
+interface ChartData {
   readonly curves: ReadonlyMap<BuildingPlan, readonly CurvePoint[]>;
   /** The second that the slider shows. */
   readonly at: number;
@@ -17,7 +17,7 @@ export interface ChartData {
   readonly own: number | null;
 }
 
-export interface ChartActions {
+interface ChartActions {
   /** The slider was moved, or somebody clicked beside the curves. */
   choose(at: number): void;
   /** A click on a curve. */

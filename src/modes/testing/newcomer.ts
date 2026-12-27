@@ -19,7 +19,7 @@ import type { SessionOptions } from '../types';
 import type { DrillPilot } from './play-drill';
 
 /** A line on the display, with what its keys do. */
-export interface Said {
+interface Said {
   readonly text: string;
   readonly keys: readonly Action[];
 }

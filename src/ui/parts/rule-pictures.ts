@@ -85,7 +85,7 @@ function crossing(border: number, y: number, field: string): string {
 }
 
 /** A crossing beside the nursery has a drawing of its own. */
-export type RuleScene = PenaltyId | 'lane';
+type RuleScene = PenaltyId | 'lane';
 
 /** In all of them it is Blue who pays. */
 const DRAWINGS: Record<RuleScene, () => string> = {

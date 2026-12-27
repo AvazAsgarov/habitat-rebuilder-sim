@@ -19,7 +19,7 @@ export interface Room {
 
 type Placed = Pick<PieceState, 'kind' | 'position' | 'rotation'>;
 
-export function pieceSolid({ kind, position, rotation }: Placed): Solid {
+function pieceSolid({ kind, position, rotation }: Placed): Solid {
   const half = scale(rotate(rotation, [0, 1, 0]), pieceHeight(kind) / 2);
   return roundSolid({
     bottom: sub(position, half),

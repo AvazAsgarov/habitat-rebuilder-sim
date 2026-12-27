@@ -5,7 +5,16 @@ import type { ModeDefinition, SessionOptions } from '../types';
 import { MATCHES, SEEDS } from './matches';
 
 export { FINGERPRINTS, MATCHES } from './matches';
-export * from './calls';
+export {
+  doBothPay,
+  isDecided,
+  isWrong,
+  markOf,
+  type Call,
+  type Judgement,
+  type Verdict,
+  type Violation,
+} from './calls';
 export { CallBook, type EndAnswer } from './call-book';
 export { END_RULES } from './final';
 export { sceneOf } from './scene';

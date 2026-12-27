@@ -35,7 +35,7 @@ function atHeight(path: readonly Vec3[], height: number): Vec3 {
   return [above[0] + (below[0] - above[0]) * t, height, above[2] + (below[2] - above[2]) * t];
 }
 
-export interface Landing {
+interface Landing {
   /** The tool point when it has come down. */
   readonly spot: Vec3;
   /** The tool point halfway there. */

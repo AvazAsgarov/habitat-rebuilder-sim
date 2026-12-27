@@ -37,7 +37,7 @@ const JOB_OF: Readonly<Record<PenaltyId, Job>> = {
   'P-FIELD': 'operator',
 };
 
-export interface JobWord {
+interface JobWord {
   readonly job: Job;
   readonly text: string;
   /** What it cost, negative. 0 for good work. */

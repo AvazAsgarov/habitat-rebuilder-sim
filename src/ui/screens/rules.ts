@@ -30,7 +30,7 @@ const AT_THE_END: readonly PenaltyId[] = ['P-LOOSE', 'P-HELD', 'P-WALL', 'P-TREE
 /** The questions that the official text does not answer. */
 const OPEN = 'Not clear yet';
 
-export interface RulesPage {
+interface RulesPage {
   readonly element: HTMLDialogElement;
   /** `place`: what the player wants to know about. */
   open(treeValue: TreeValue, place?: RulePlace): void;

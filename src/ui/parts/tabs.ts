@@ -3,7 +3,7 @@ import { walk } from '../logic/walk';
 import { button } from './button';
 import { el } from './dom';
 
-export interface Tabs {
+interface Tabs {
   readonly element: HTMLElement;
   open(index: number): void;
   /** Offers a page or takes it away. An open page that goes away gives way to the first one. */

@@ -10,7 +10,7 @@ const SAME_PLACE = 0.0005;
 const LASTS = { free: 0.25, touched: 2 } as const;
 
 /** `touched`: the robot is at the piece, so that it may still move it. */
-export type Hold = 'held' | 'touched' | 'free';
+type Hold = 'held' | 'touched' | 'free';
 
 interface Track {
   /** Where it has not moved from since that time. */

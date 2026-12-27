@@ -17,4 +17,4 @@ export const createBot = ({ skill, ...options }: BotOptions): Bot =>
   new BotDriver({ pace: BOT_PACES[skill], ...options, level: SKILLS[skill] });
 
 export { BUILDING_PLANS, type BuildingPlan } from './building-plan';
-export type * from './types';
+export type { Bot, BotSkill } from './types';

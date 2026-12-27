@@ -28,7 +28,7 @@ import { STEP_ID, stepDone } from './step-done';
 
 const BILL_ID = 'result-bill';
 
-export interface ResultScreen {
+interface ResultScreen {
   readonly element: HTMLElement;
   show(result: MatchResult, about: AboutResult): void;
   /** After a replay, which was opened with this button or its key. */

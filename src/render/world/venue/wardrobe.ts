@@ -16,7 +16,7 @@ export const GADGETS = [0x2b2f34] as const;
 export const STAFF = 0x3c4754;
 
 /** Everybody in the hall is one of these, with colours and a size of their own. */
-export interface Model extends Clothes {
+interface Model extends Clothes {
   readonly pose: PoseId;
 }
 

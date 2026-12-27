@@ -14,7 +14,7 @@ const MEMORY = 1.5;
 const STRAIN = 0.05;
 
 /** How a movement answers the power on the flat mat. */
-export interface Answer {
+interface Answer {
   /** Speed at the whole power, without friction. */
   readonly topSpeed: number;
   /** Power that only beats the friction. */

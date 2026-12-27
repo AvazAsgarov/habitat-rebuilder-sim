@@ -9,9 +9,9 @@ import { PieceEars } from './piece-ears';
 import { directionOf } from './places';
 import { RobotEars, type Blow, type RobotNoise } from './robot-ears';
 
-export const CLASS_BOT = ROBOTS[0]!.id;
+const CLASS_BOT = ROBOTS[0]!.id;
 
-export interface Heard extends Omit<RobotNoise, 'blows'> {
+interface Heard extends Omit<RobotNoise, 'blows'> {
   readonly time: number;
 }
 

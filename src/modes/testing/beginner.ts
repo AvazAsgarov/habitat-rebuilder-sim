@@ -18,7 +18,7 @@ import type { SessionOptions } from '../types';
 import type { DrillPilot } from './play-drill';
 
 /** It turns round behind the line to one side, or it comes home backwards and turns there. */
-export type WayHome = 'left' | 'right' | 'backwards';
+type WayHome = 'left' | 'right' | 'backwards';
 
 /** Seconds until it sees what happened, and for a decision. */
 const REACTION = 0.25;

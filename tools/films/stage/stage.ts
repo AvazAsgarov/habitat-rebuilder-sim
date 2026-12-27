@@ -522,7 +522,6 @@ const film = {
   /** For finding moments and places. */
   where: () => (inShow() ? { showTime } : { ...seen(), score: last?.status.scores.blue?.total }),
 };
-export type Film = typeof film;
 Object.assign(window, { film });
 await clock.load(view.ready());
 screen.classList.add('is-drawn');

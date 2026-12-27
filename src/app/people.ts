@@ -24,7 +24,7 @@ interface Person {
   readonly team: Team;
 }
 
-export interface Wish {
+interface Wish {
   readonly for: keyof PageKeys;
   readonly team: Team;
 }

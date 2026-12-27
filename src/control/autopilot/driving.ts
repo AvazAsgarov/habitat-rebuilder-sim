@@ -72,7 +72,7 @@ const speedOf = ({ own, stand: { heading } }: Player): number =>
   own.velocity[0] * Math.cos(heading) - own.velocity[2] * Math.sin(heading);
 
 /** Turns on the spot. `heading` is asked again all the time, because the robot may slide. */
-export function* turnTo(player: Player, heading: () => number, exact = degrees(0.5)): Keys {
+function* turnTo(player: Player, heading: () => number, exact = degrees(0.5)): Keys {
   const angle = Math.abs(wrapAngle(heading() - player.stand.heading));
   const end = player.time + PATIENCE.least + PATIENCE.turn * angle;
   let calmSince = player.time;

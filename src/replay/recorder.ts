@@ -18,7 +18,7 @@ interface Segment<Note> {
 }
 
 /** What was recorded at one moment. */
-export interface Look<Note> {
+interface Look<Note> {
   /** Seconds since the start: the time that was asked for, or the nearest end of the recording. */
   readonly time: number;
   readonly scene: SceneFrame;

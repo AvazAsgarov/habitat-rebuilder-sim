@@ -40,7 +40,7 @@ export interface RobotStart {
 }
 
 /** One order that lasts for some seconds. */
-export interface Preparation {
+interface Preparation {
   readonly command: RobotCommand;
   readonly seconds: number;
 }

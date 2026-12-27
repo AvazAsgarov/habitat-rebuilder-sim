@@ -17,7 +17,7 @@ import { createJudgeTape } from './tape';
 import { createWatching } from './watching';
 import { keyButton } from './key-button';
 
-export interface JudgeScreen {
+interface JudgeScreen {
   readonly element: HTMLElement;
   open(about: JudgedMatchInfo): void;
   draw(state: JudgeState): void;

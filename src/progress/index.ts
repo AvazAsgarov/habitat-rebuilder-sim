@@ -31,12 +31,10 @@ export {
   nextStep,
   pathOf,
   proves,
-  type Deeds,
   type Evidence,
   type Lack,
   type Skill,
   type Step,
-  type Target,
 } from './path';
 export { clearSteps, followSteps, keepStep, loadSteps } from './steps';
 export { clearTournament, followTournament, loadTournament, saveTournament } from './tournament';
@@ -46,11 +44,10 @@ export {
   keepMark,
   loadMarks,
   nextToJudge,
-  shareOf,
   type Mark,
   type Marks,
 } from './marks';
 export { CAMERAS, isFaster, LEVELS, PACES, paceOf } from './choices';
-export { isKnown, markKnown, type Hint } from './hints';
+export { isKnown, markKnown } from './hints';
 export { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings';
-export type * from './types';
+export type { CameraMode, FriendSettings, SavedResult, Settings, Stars, Volume } from './types';

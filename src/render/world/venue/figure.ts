@@ -6,8 +6,8 @@
 import { add, clamp, dot, length, normalize, scale, sub, type Vec3 } from '../../../shared/math';
 
 /** What a point moves with. The numbers are the ones that the shader of the crowd knows. */
-export const JOINT = { legs: 0, trunk: 1, head: 2, left: 3, right: 4 } as const;
-export type Joint = (typeof JOINT)[keyof typeof JOINT];
+const JOINT = { legs: 0, trunk: 1, head: 2, left: 3, right: 4 } as const;
+type Joint = (typeof JOINT)[keyof typeof JOINT];
 
 export type Hair = 'short' | 'bob' | 'long' | 'bun' | 'scarf' | 'cap';
 
@@ -43,7 +43,7 @@ export interface Clothes {
 }
 
 /** Points with a direction, a paint and a joint, and the triangles between them. */
-export interface Shape {
+interface Shape {
   readonly positions: number[];
   readonly normals: number[];
   readonly paints: number[];

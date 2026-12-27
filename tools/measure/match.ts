@@ -8,7 +8,7 @@ import type { Team } from '../../src/spec/field';
 import { MATCH_SECONDS } from '../../src/spec/rules';
 import type { MatchNumbers } from './jobs';
 
-export interface MatchOptions {
+interface MatchOptions {
   readonly robotId: string;
   readonly seed: number;
   readonly skill: Skill;

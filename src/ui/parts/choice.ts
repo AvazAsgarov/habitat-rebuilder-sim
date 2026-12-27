@@ -7,7 +7,7 @@ export interface Choice<T extends string | number> {
   set(value: T | null): void;
 }
 
-export interface ChoiceOptions<T extends string | number> {
+interface ChoiceOptions<T extends string | number> {
   /** Unique in the page; the browser groups the buttons by it. */
   readonly name: string;
   readonly class?: string;

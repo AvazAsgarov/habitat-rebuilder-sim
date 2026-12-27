@@ -9,13 +9,13 @@ import { choice } from './choice';
 import { el } from './dom';
 import { createStepper } from './stepper';
 
-export interface Row {
+interface Row {
   readonly element: HTMLElement;
   /** The answer after this one, or before it. */
   step(by: 1 | -1): void;
 }
 
-export interface AnswerRow<T> extends Row {
+interface AnswerRow<T> extends Row {
   set(value: T): void;
 }
 

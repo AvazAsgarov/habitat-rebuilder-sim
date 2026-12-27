@@ -39,7 +39,7 @@ export interface Driven {
 }
 
 /** One of the starts that a drill can have. */
-export interface SituationName {
+interface SituationName {
   readonly id: string;
   /** A few words, such as "Four loose pieces". */
   readonly title: string;

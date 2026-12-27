@@ -14,7 +14,7 @@ import type { Game } from './stage/play';
 import { SCENES } from './stage/scenes';
 import { FPS, USUAL, type Take } from './stage/take';
 
-export interface Plan {
+interface Plan {
   readonly source: string;
   readonly takes: Readonly<Record<string, Planned>>;
   /** Exposures of each take: the work that it makes. */

@@ -9,7 +9,7 @@ export interface Times {
   readonly slow: Readonly<Record<string, number>>;
 }
 
-export interface Shard {
+interface Shard {
   /** From 1 on. */
   readonly current: number;
   readonly total: number;

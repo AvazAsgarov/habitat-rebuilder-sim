@@ -20,7 +20,7 @@ const ARROWS: Record<Direction, string> = {
 
 const PLACES = new Map(KEYBOARD.map((key) => [key.code, key]));
 
-export interface KeyboardDrawing {
+interface KeyboardDrawing {
   readonly element: SVGSVGElement;
   /** Paints the keys of both people. */
   show(zones: KeyZones): void;

@@ -13,7 +13,7 @@ import {
   type Sides,
 } from './team-words';
 
-export interface ClipWords {
+interface ClipWords {
   readonly side: Whose;
   /** With the number of pieces when several count together. */
   readonly title: string;

@@ -8,13 +8,13 @@ import { formatPoints } from './format';
 import { ALONE, inWords, pageKey, type KeySigns } from './key-names';
 
 /** The clock stands out for this many seconds before the end. */
-export const FINAL_SECONDS = 30;
+const FINAL_SECONDS = 30;
 
 export const isFinalStretch = (remaining: number | null): boolean =>
   remaining !== null && remaining <= FINAL_SECONDS;
 
 /** calm: room left. full: the next piece breaks the rule. over: the rule is broken. */
-export type CounterState = 'calm' | 'full' | 'over';
+type CounterState = 'calm' | 'full' | 'over';
 
 export interface CounterLook {
   readonly state: CounterState;

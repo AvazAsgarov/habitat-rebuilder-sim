@@ -4,7 +4,7 @@ import type { Team } from '../../spec/field';
 import type { Signal } from '../make/signals';
 
 /** Whose signal it is: of a person here, of the other team, or of both. */
-export type Whose = Team | null;
+type Whose = Team | null;
 
 export interface Call {
   readonly signal: Signal;

@@ -24,5 +24,3 @@ export async function createGameView(
   await view.ready();
   return view;
 }
-
-export type { GameView, ViewOptions, ViewStats } from './types';
