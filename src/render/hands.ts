@@ -1,26 +1,37 @@
 /** Two hands that hold a robot at both sides while its team puts it somewhere else. */
-import { Group, Matrix4, Mesh, Vector3, type MeshStandardMaterial } from 'three';
+import { Group, Matrix4, Mesh, SphereGeometry, Vector3, type MeshStandardMaterial } from 'three';
 import { REACH_SECONDS, type Rescue, type Rescues } from '../modes/rescues';
 import type { RobotDefinition } from '../robots/types';
-import { clamp, rotate, type Transform, type Vec3 } from '../shared/math';
+import { clamp, fromAxisAngle, rotate, type Transform, type Vec3 } from '../shared/math';
 import { apply } from '../shared/transform';
 import { TEAMS, type Team } from '../spec/field';
 import type { FrameBlender } from './frames';
 import type { RobotModel } from './robots/model';
 import { TEAM_COLOR } from './shade/palette';
-import { Sculpt, type Finish } from './shade/sculpt';
+import { roundedRect, Sculpt, type Finish, type Outline } from './shade/sculpt';
 
 const GLOVE: Finish = { color: 0xdcd8cc, roughness: 0.92 };
 const SIDES = [1, -1] as const;
 
 /** The chains stand out so far beside the frame, in metres. */
 const BESIDE = 0.018;
-/** The forearm leans away from the robot by this angle, in radians. */
-const LEAN = 0.42;
-const WRIST: Vec3 = [0, 0.042, 0.02];
-const FOREARM = 0.3;
+/** Where the fingers begin: beside the edge of the deck. */
+const KNUCKLES: Vec3 = [0, 0.004, 0.02];
+/** Hand and forearm lean away from the robot by this angle, in radians. */
+const LEAN = 0.5;
+/** From the knuckles to the end of the sleeve. */
+const LENGTH = 0.42;
 /** Out of this point the hand comes, and into it it goes again. */
-const ELBOW: Vec3 = [0, WRIST[1] + FOREARM * Math.cos(LEAN), WRIST[2] + FOREARM * Math.sin(LEAN)];
+const ELBOW: Vec3 = [
+  0,
+  KNUCKLES[1] + LENGTH * Math.cos(LEAN),
+  KNUCKLES[2] + LENGTH * Math.sin(LEAN),
+];
+/**
+ * Up along an arm. Both come from behind the field, by this share of their height: from the place of
+ * the drivers one of them would otherwise be seen from its end, and look like a ball.
+ */
+const UP = new Vector3(0, 1, -0.35);
 /** A robot on its side is held at its ends: one side is on the floor. */
 const LYING = 0.7;
 
@@ -37,50 +48,55 @@ export const holdOf = (rescue: Rescue | undefined): number =>
  */
 function drawHand(team: Team): Sculpt {
   const s = new Sculpt().finish(GLOVE);
-  s.box([0.084, 0.076, 0.028], [0, 0.004, 0.016], 0.009);
-  for (const x of [-0.032, -0.0107, 0.0107, 0.032]) {
+  for (const x of [-0.031, -0.0103, 0.0103, 0.031]) {
     const finger: Vec3[] = [
-      [x, -0.02, 0.018],
-      [x, -0.044, 0.015],
-      [x, -0.056, -0.002],
-      [x, -0.054, -0.034],
+      [x, 0.016, 0.027],
+      [x, -0.02, 0.022],
+      [x, -0.047, 0.013],
+      [x, -0.056, -0.008],
+      [x, -0.053, -0.036],
     ];
-    s.cable(finger, 0.0102, 10, 8);
+    s.cable(finger, 0.0102, 12, 8);
   }
-  s.cable(
-    [
-      [-0.03, 0.01, 0.02],
-      [-0.046, 0.026, 0.004],
-      [-0.044, 0.024, -0.022],
-      [-0.034, 0.014, -0.05],
-    ],
-    0.0115,
-    10,
-    8,
-  );
-  return s.within(WRIST, [Math.sin(LEAN / 2), 0, 0, Math.cos(LEAN / 2)], () => {
-    const cuff = [
-      [0, -0.03],
-      [0.026, -0.024],
-      [0.031, 0],
-      [0.041, 0.052],
-      [0.038, 0.056],
-    ] as const;
-    s.lathe(cuff, 20, 1.2).finish({ color: TEAM_COLOR[team], roughness: 0.85 });
-    const sleeve = [
-      [0.034, 0.05],
-      [0.047, 0.05],
-      [0.048, 0.064],
-      [0.045, 0.068],
-      [0.052, 0.17],
-      [0.054, 0.25],
-      [0.046, 0.285],
-      [0.026, FOREARM - 0.003],
-      [0, FOREARM],
-    ] as const;
-    s.lathe(sleeve, 24, 0.7);
+  const thumb: Vec3[] = [
+    [-0.03, 0.05, 0.046],
+    [-0.047, 0.03, 0.018],
+    [-0.045, 0.017, -0.008],
+    [-0.036, 0.0125, -0.04],
+  ];
+  s.cable(thumb, 0.0108, 12, 8);
+  const tip = new SphereGeometry(0.0108, 10, 8);
+  s.within(thumb.at(-1)!, null, () => s.append(tip));
+  tip.dispose();
+  return s.within(KNUCKLES, fromAxisAngle([1, 0, 0], LEAN), () => {
+    s.within([0, 0.038, 0], fromAxisAngle([1, 0, 0], Math.PI / 2), () =>
+      s.prism(roundedRect(0.082, 0.032, 0.015), 0.088, { smooth: true }),
+    );
+    s.lathe(CUFF, 20, 1.2).finish({ color: TEAM_COLOR[team], roughness: 0.85 });
+    s.lathe(SLEEVE, 24, 0.7);
   });
 }
+
+/** Radius and distance from the knuckles, in metres. */
+const CUFF: Outline = [
+  [0, 0.06],
+  [0.024, 0.066],
+  [0.028, 0.09],
+  [0.034, 0.128],
+  [0.031, 0.131],
+];
+const SLEEVE: Outline = [
+  [0.028, 0.124],
+  [0.0365, 0.124],
+  [0.0375, 0.137],
+  [0.0345, 0.141],
+  [0.038, 0.22],
+  [0.04, 0.3],
+  ...Array.from({ length: 8 }, (_, i): [number, number] => {
+    const angle = (i / 7) * (Math.PI / 2);
+    return [0.04 * Math.cos(angle), LENGTH - 0.034 * (1 - Math.sin(angle))];
+  }),
+];
 
 /** Where the two hands hold a robot, and which way each of them comes. */
 function gripsOf(robot: RobotDefinition, base: Transform) {
@@ -150,7 +166,7 @@ type Grip = ReturnType<typeof gripsOf>[number];
 
 /** The other hand is a mirror image, so that both thumbs point the same way. */
 function put(mesh: Mesh, { side, at, out }: Grip, hold: number): void {
-  along.crossVectors(UP, out).multiplyScalar(side);
+  along.set(out.z, 0, -out.x).multiplyScalar(side);
   mesh.matrix.makeBasis(along, UP, out);
   mesh.matrix.setPosition(...at);
   // It grows out of the elbow, which stays where it is.
@@ -160,7 +176,6 @@ function put(mesh: Mesh, { side, at, out }: Grip, hold: number): void {
   mesh.matrixWorldNeedsUpdate = true;
 }
 
-const UP = new Vector3(0, 1, 0);
 const along = new Vector3();
 const size = new Vector3();
 const toElbow = new Matrix4();
