@@ -113,6 +113,21 @@ What the page asks for besides the game, in our own words. Read on 2026-12-26. R
 
 The page does not say whether teams change sides between two games.
 
+## When a rule changes
+
+The organisers may change a number or answer an open question. This is the way of such a change through the simulator, with P-LOOSE as the example.
+
+1. **The number.** The points of a rule stand in `src/spec/rules.ts`, together with its title, its reason and its tip. `COUNTED` in the same file says what is charged: each time, each piece or each touch. The limits, such as `MAX_LOOSE` and `MAX_CARRIED`, stand on top of the file.
+2. **The text.** Change the row in [the table above](#penalties), and the date at the top of this page. `tests/penalties.test.ts` compares the table with the code.
+3. **The reading.** Does the change answer one of [our open questions](rule-interpretations.md), or ask a new one? Then change the row there. The questions that a player sees in the simulator are in `src/spec/readings.ts`.
+4. **The referee.** When the rule counts at another moment, and not only costs something else, change `src/rules`. One test triggers the penalty. Another one comes close and does not.
+5. **Everything that shows or counts it.** `git grep P-LOOSE` finds the places with the ID. Some sentences only say the number. `git grep -nE "costs 50|50 points"` finds most of them. Search for the name of a limit, too: `git grep MAX_LOOSE` finds the counters on the display, and `git grep P-FIELD` does not.
+6. **The tests.** Run `npm test`. Take the new number for a test from the official text, and not from what the code says now.
+7. **Measure again.** Matches are counted in points, and the bot plans with them. So measure the robots, the bot, the matches to judge and the tournament. The drills differ. Last 30 seconds counts points. In Ramp run and Nursery rush a penalty ends the run, so they change only with the moment of a penalty. Precision looks at no penalty. It asks `src/rules` which pieces stand, which are held and which touch a wall, and it changes when one of these answers does. [Publishing a release](../../.github/CONTRIBUTING.md#from-an-issue-to-a-release) has the order, and says when the best runs of the players start again.
+8. **Tell it.** Write it into [the changelog](../changelog.md), and look at [the design](../design/simulator-design.md) and the README.
+
+A rule has one price for every piece. If a cone ever costs more than a block, the simulator has no place for that yet: it would change `RuleInfo` in `src/spec/rules.ts`, the referee (`src/rules/event.ts`), the plan of the bot (`src/control/bot/plan.ts`), the signs and values of Last 30 seconds (`stakes.ts`, `seeded.ts` and `judge.ts`), every place in `src/ui` that shows a price, and the table above with its test.
+
 ## Official documents
 
 - [Field plan with measurements](https://geniuscountries.s3.us-east-2.amazonaws.com/Robotics_FieldMeasures.pdf)

@@ -55,6 +55,10 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - [The status page](status.md) has a link to a test, a table or a run for everything that it says works. It also says who has reviewed the project so far, and what they found.
 - [The physics notes](design/physics-notes.md) begin with how the physics works today. How we found it out comes below. Every old plan says on top when it was finished, and what of it was not reached.
 - A test works out whether the colours of the text stand out enough from what is behind them.
+- An AI session that did not know the project followed the README and the notes in a fresh folder. It changed two sentences, added a situation and changed the price of a rule. The notes now have what it missed: [all steps of a rule change](competition/rules.md#when-a-rule-changes), where each kind of sentence stands, and how long a measurement takes.
+- Whoever adds a situation no longer has to change three tests that counted them. Until it is measured, its tests name the command for it. The test of the penalties shows the row of the table that it cannot read.
+- `npm run measure` says how far it is, such as "12 of 468".
+- A test says when the reason of a penalty is too long for its card. With two players in a window of 960 x 400, 65 letters fit.
 
 ## 0.8.0 Tournament day, 2026-12-27
 

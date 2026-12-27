@@ -1,4 +1,4 @@
-/** Eight moments that every team meets sooner or later. */
+/** Moments that every team meets sooner or later. */
 import type { PieceKind } from '../../spec/pieces';
 import type { Spot } from './field';
 import type { Stack } from './scene';

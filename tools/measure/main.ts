@@ -16,6 +16,15 @@
  *
  * GitHub plays all of it on many machines: measure-robots.yml and measure-drills.yml in
  * .github/workflows.
+ *
+ * A situation with two choices is 468 runs. That takes about 5 minutes on four free cores, and
+ * several times as long on a computer that has other work. For a first look `--drill-seeds 2 --dry`
+ * is enough. A run that is stopped keeps nothing, not even with --save, because the file is written
+ * at the end. When it could be stopped, play it in parts and put them together with the same options:
+ *
+ *   mkdir ../parts
+ *   npm run measure -- --only last-seconds/missing-cone --part 1/3 --save ../parts/1.json
+ *   npm run measure -- --only last-seconds/missing-cone --join ../parts
  */
 import { parseArgs } from 'node:util';
 import { EXPERT, LEARNER, type Skill } from '../../src/control/autopilot';
@@ -119,11 +128,9 @@ export async function main(args: string[]): Promise<void> {
     ...drillJobs(drills, robotIds, paces, Number(values['drill-seeds'])),
   ];
   const start = performance.now();
-  let done = 0;
-  const answers = await answersFor<Job, Answer>(jobs, values, (answer) => {
-    done += 1;
-    console.log(`${String(done).padStart(3)} ${describe(answer)}`);
-  });
+  const answers = await answersFor<Job, Answer>(jobs, values, (answer, progress) =>
+    console.log(`${progress}  ${describe(answer)}`),
+  );
   if (areKept(answers, values)) return;
   expectAll(jobs, answers);
   if (matches) await reportMatches(answers, robotIds, values.dry);

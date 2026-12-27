@@ -64,7 +64,7 @@ Each layer may use only itself and the layers above it in this table. `tests/lay
 | `src/modes` | Game modes and the match session |
 | `src/render` | The 3D picture (three.js) |
 | `src/sound` | Everything that can be heard, made in the page without sound files |
-| `src/ui` | Menus and match display. `logic` finds the words and needs no page, `parts` has pieces for several pages, `screens` the pages, `styles` their look |
+| `src/ui` | Menus and match display. `logic` puts the words together and needs no page, `parts` has pieces for several pages, `screens` the pages, `styles` their look |
 | `src/app` | The page: connects keys, physics worker, picture, sound and menus. It begins in `game.ts` |
 
 Everything up to `src/modes` runs without a browser, so matches can be tested in Node.
@@ -76,9 +76,9 @@ Most files say in their first line what they are for.
 Whoever follows one key through the code has seen the middle of it. `src/main.ts` starts `Game` in `src/app/game.ts`, and from there it goes round like this:
 
 1. **The page hears the key.** `src/app/page-keys.ts` knows what a key does on each page. In a match a key for the robot goes on to `people.ts`: who sits at the keyboard, whose key it is, and which keys are held.
-2. **The page asks the physics.** Once for every picture `Game` sends what is held to `src/app/worker.ts`. The physics runs there, beside the page, so that it never holds up the picture. `protocol.ts` has every message between the two.
+2. **The page asks the physics.** For every picture `Game.ask` sends what is held to `src/app/worker.ts`, but only when the last answer has come. On a slow computer the match then runs late, and the keys never do. The physics runs there, beside the page, so that it never holds up the picture. `protocol.ts` has every message between the two.
 3. **The match goes on.** The worker takes as many steps as time has passed. One step is `Session.step` in `src/modes/session.ts`: `drivers.ts` turns the keys into a command for the robot, `src/sim` moves the world, and `scoreboard.ts` lets the referee in `src/rules` look at it. In a drill its judge looks as well.
-4. **The answer comes back.** `src/app/match-room.ts` gives it to the picture (`src/render`), the sound (`src/sound`) and the match display (`src/ui/screens/match.ts`).
+4. **The answer comes back.** `src/app/match-room.ts` gives it to the picture (`src/render`), the sound (`src/sound`) and the match display (`src/ui/screens/match.ts`). The picture shows a moment a little before the newest one: `src/render/frames.ts` blends the steps, so that everything moves evenly on every screen.
 
 `Game` keeps one room for each thing that can go on: the match, the replay (`replay-room.ts`) and a match to judge (`judge-room.ts`). The strategy lab plays its matches in workers of its own (`laboratory.ts`).
 
@@ -102,13 +102,14 @@ Whoever follows one key through the code has seen the middle of it. `src/main.ts
 
 - **A mode:** one folder in `src/modes`, one line in `src/modes/list.ts`. Its `group` says where the home screen shows it. What has a page of its own instead gets a line in `pages`, in `src/ui/screens/home/index.ts`.
 - **A drill:** a mode with a judge. [Step by step](#a-new-drill).
-- **A situation for the last 30 seconds:** one entry in `src/modes/last-seconds/situations.ts`, the best choice first, and `npm run measure -- --only last-seconds/<its id>`. The tests then check that the best choice is the best with every robot.
+- **A situation for the last 30 seconds:** one entry in `src/modes/last-seconds/situations.ts`, the best choice first. To play it, end any run of the drill: the result has a list "All situations". Its tests say "not measured yet" until you run `npm run measure -- --only last-seconds/<its id>`, which takes about 5 minutes for two choices on four free cores. [The first lines of the tool](tools/measure/main.ts) say how to play fewer runs or only a part of them. Then the tests check that the best choice is the best with every robot.
 - **A step of the learning path:** one entry in `SKILLS`, in `src/progress/path.ts`.
 - **A robot:** see below.
 - **A setting:** its type in `src/progress/types.ts`, its answers in `choices.ts` and its first value in `settings.ts` beside it. Its question is one entry in the list of `src/ui/logic/questions.ts`: the settings page asks the whole list. The pause menu asks it too if it can change during a match. What happens when it changes is in `Game.changeSettings`, in `src/app/game.ts`.
 
 - **A driver** (bot, gamepad, code): anything that returns a `RobotCommand`.
-- **A rule change:** the number in `src/spec`, the text in `docs/competition`, the test in `src/rules`.
+- **A rule change:** the number in `src/spec`, the text in `docs/competition`, the test in `src/rules`, and what was measured with the old rule. [Step by step](docs/competition/rules.md#when-a-rule-changes).
+- **A sentence:** search for its words first, because a test or a document may repeat them. What is said about one thing stands beside it: a penalty in `src/spec/rules.ts`, an open question in `src/spec/readings.ts`, a robot in `src/robots`, a mode in its `index.ts`, a step of the learning path in `src/progress/path.ts`, a rival in `src/modes/tournament/rivals.ts`. What a drill says is beside its judge, mostly in `words.ts`, and in `foul.ts` and `out-of-play.ts` in `src/modes`. Nearly all other words are in `src/ui`: whole sentences mostly in `logic`, titles and buttons in `parts` and `screens`.
 
 ### A new drill
 
