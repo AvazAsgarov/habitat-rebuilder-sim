@@ -1,5 +1,5 @@
-/** Milliseconds: time for one picture of the menu, and for the answer to a click. */
-const BREATH = 20;
+/** Milliseconds. Enough for a click or a picture of the menu that waits: the browser takes both first. */
+const BREATH = 8;
 
 /** Between two portions of work the page gets a moment to draw and to answer. */
 export const breathe = (): Promise<void> => new Promise((go) => setTimeout(go, BREATH));

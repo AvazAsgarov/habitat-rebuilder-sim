@@ -56,7 +56,7 @@ export const holdOf = (rescue: Rescue | undefined): number =>
  * The hand on one side. The robot is behind it, at negative z, and the edge of its deck is at 0. The
  * thumb lies on the deck, and the fingers go below the frame.
  */
-function drawHand(team: Team): Sculpt {
+function* drawHand(team: Team): Steps<Sculpt> {
   const s = new Sculpt().finish(GLOVE);
   for (const x of [-0.031, -0.0103, 0.0103, 0.031]) {
     const finger: Vec3[] = [
@@ -67,6 +67,7 @@ function drawHand(team: Team): Sculpt {
       [x, -0.053, -0.036],
     ];
     s.cable(finger, 0.0102, 12, 8);
+    yield;
   }
   const thumb: Vec3[] = [
     [-0.03, 0.05, 0.046],
@@ -78,6 +79,7 @@ function drawHand(team: Team): Sculpt {
   const tip = new SphereGeometry(0.0108, 10, 8);
   s.within(thumb.at(-1)!, null, () => s.append(tip));
   tip.dispose();
+  yield;
   return s.within(KNUCKLES, fromAxisAngle([1, 0, 0], LEAN), () => {
     s.within([0, 0.038, 0], fromAxisAngle([1, 0, 0], Math.PI / 2), () =>
       s.prism(roundedRect(0.082, 0.032, 0.015), 0.088, { smooth: true }),
@@ -142,9 +144,11 @@ const cloth = (): MeshStandardMaterial =>
   );
 
 export function* drawHands(): Steps<Readonly<Record<Team, BufferGeometry>>> {
-  const blue = fadeOut(drawHand('blue').build());
+  const blue = yield* drawHand('blue');
   yield;
-  return { blue, red: fadeOut(drawHand('red').build()) };
+  const red = yield* drawHand('red');
+  yield;
+  return { blue: fadeOut(blue.build()), red: fadeOut(red.build()) };
 }
 
 export class Hands {

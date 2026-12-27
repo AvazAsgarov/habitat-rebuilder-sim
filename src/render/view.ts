@@ -77,10 +77,11 @@ interface Parts {
   readonly arena: Arena;
   readonly hands: Hands;
   readonly drill: DrillField;
+  readonly replay: ReplayPicture;
 }
 
 /** In steps, because the menu in front of it has to answer in the meantime. */
-export function* buildParts(canvas: HTMLCanvasElement): Steps<Parts> {
+export function* buildParts(canvas: HTMLCanvasElement, options: ViewOptions): Steps<Parts> {
   const renderer = openCard(canvas);
   yield;
   const arena = yield* Arena.build(renderer);
@@ -89,7 +90,8 @@ export function* buildParts(canvas: HTMLCanvasElement): Steps<Parts> {
   yield;
   const drill = new DrillField(arena.floorShade);
   yield;
-  return { renderer, arena, hands, drill };
+  const replay = new ReplayPicture(options, isCalm, arena.containers);
+  return { renderer, arena, hands, drill, replay };
 }
 
 export class View implements GameView {
@@ -128,19 +130,19 @@ export class View implements GameView {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private options: ViewOptions,
-    parts = finish(buildParts(canvas)),
+    parts = finish(buildParts(canvas, options)),
   ) {
     this.renderer = parts.renderer;
     this.arena = parts.arena;
     this.hands = parts.hands;
     this.drill = parts.drill;
+    this.replay = parts.replay;
     this.governor = new QualityGovernor(options.quality);
     this.painted = this.arena.paint();
     this.robotMaterial = surfaceMaterial(
       { vertexColors: true, roughness: 1, metalness: 1 },
       { perVertex: true },
     );
-    this.replay = new ReplayPicture(options, isCalm, this.arena.containers);
     const { scene } = this.arena;
     scene.add(this.contacts.mesh, this.hands.group, ...this.drill.groups);
     scene.add(this.replay.group, this.replay.eye.group, this.venue.group);

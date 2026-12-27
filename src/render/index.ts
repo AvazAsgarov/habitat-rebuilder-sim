@@ -16,7 +16,7 @@ export async function createGameView(
   team: Team,
 ): Promise<GameView> {
   await breathe();
-  const parts = await inPortions(buildParts(canvas));
+  const parts = await inPortions(buildParts(canvas, options));
   await breathe();
   const view = new View(canvas, options, parts);
   await breathe();
