@@ -922,8 +922,9 @@ describe('the strategy lab', () => {
     actions.lab.watch('blocks-first', 90);
     const lab = worker;
     actions.start('solo-match');
-    lab.onmessage({ data: LAB_REVIEW });
-    expect(ui.openReplay).not.toHaveBeenCalled();
+    // Its answer may be on the way already, and nobody listens any more.
+    expect(lab.onmessage).toBeNull();
+    expect(lab.terminate).toHaveBeenCalledOnce();
   });
 });
 
