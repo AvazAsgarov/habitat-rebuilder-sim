@@ -8,6 +8,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 - On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
+- In the last 30 seconds, pieces that lie close together share one sign: "3 × −50". In a small window with large text their signs covered the pieces before, and one of them stood at a container.
 - A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.
 - The page of each robot also says what a real robot needs and the simulator leaves out: a guard below the chains, a program that saves the fuse, and a full battery.
 
@@ -21,6 +22,9 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - You can play a new drill or a new robot before anybody has measured it. Before, the game stopped with an error, and so did the measuring itself. The place of the stars says "not measured yet".
 - A new robot passes the tests as soon as it is measured. Some of them had lists with our three robots. A new test says when an arm is too short to reach into a container.
 - [The notes for contributors](../AGENTS.md#adding-things) say step by step how to add a drill and a robot and how the numbers come back from GitHub. We followed them once, from a fresh copy of the project to a measured drill and a measured robot.
+- [The status page](status.md) has a link to a test, a table or a run for everything that it says works. It also says who has reviewed the project so far, and what they found.
+- [The physics notes](design/physics-notes.md) begin with how the physics works today. How we found it out comes below. Every old plan says on top when it was finished, and what of it was not reached.
+- A test works out whether the colours of the text stand out enough from what is behind them.
 
 ## 0.8.0 Tournament day, 2026-12-27
 
@@ -58,6 +62,8 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
 - Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
 - Be the referee: `C` follows one robot from near by. Before, it only moved the field aside.
+- Be the referee: a mark belongs to the match that you judged. Nine of the ten matches are new, so a mark from version 0.7.0 counts for the first match only.
+- Be the referee: when two robots drive into each other, the answer says that both teams pay.
 - Be the referee: at the end you look into the containers from far above. So a gap between two trees or beside a wall is one in the picture, too.
 - Be the referee: a mistake that lasted less than a second is "Hard to say". When two robots drive into each other and you call one of them, you have missed nothing.
 - In a replay a piece that lies in the light no longer has dark streaks.

@@ -4,9 +4,10 @@
  */
 import { DataTexture, LinearFilter, RedFormat, type Texture } from 'three';
 
-/** The digits, the letters of the words on the cards and of the unit of the rules, and a tick. */
+/** The digits, the letters of the words on the cards and of the unit of the rules, and two signs. */
 export const TICK = '\u2713';
-const CHARACTERS = `0123456789+\u2212YOUBTLREDm${TICK}`;
+export const TIMES = '\u00d7';
+const CHARACTERS = `0123456789+\u2212YOUBTLREDm${TICK}${TIMES} `;
 /** The display face of the menus. If it cannot be loaded, a similar one stands in. */
 const FACE = '"Barlow Condensed", "Arial Narrow", sans-serif';
 /** Texels per em, and the size of one cell. */

@@ -2,8 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { RULES, type PenaltyId } from '../../spec/rules';
 import { playJudged } from '../testing/play-judged';
 import type { Violation } from './calls';
+import { fingerprintOf } from './fingerprint';
 import { isDecided, MATCHES, sceneOf } from './index';
-import { SEEDS } from './matches';
+import { FINGERPRINTS, SEEDS } from './matches';
 import { MEASURED_LOGS } from './measured';
 
 const REMINDER = 'Run `npm run measure:judged -- --seeds 1-8`';
@@ -19,6 +20,11 @@ test('every penalty comes up in the matches', () => {
   );
   const all = Object.keys(RULES).filter((rule) => RULES[rule as PenaltyId].points < 0);
   expect([...seen].sort()).toEqual(all.sort());
+});
+
+test('each match has the name of what there is to call in it', () => {
+  expect(FINGERPRINTS, REMINDER).toEqual(MEASURED_LOGS.map(fingerprintOf));
+  expect(new Set(FINGERPRINTS).size).toBe(MATCHES.length);
 });
 
 test('a piece is held at the end of one match only, by the bot that was told to', () => {

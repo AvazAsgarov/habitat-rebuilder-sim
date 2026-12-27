@@ -22,6 +22,8 @@ interface Change {
 
 export class CostlyPieces {
   now: readonly PieceState[];
+  /** Which of them the robot carries. */
+  held: readonly number[];
   /** These lay on the other side from the beginning. */
   private readonly theirs: ReadonlySet<number>;
   /** When `now` was last true. */
@@ -33,7 +35,8 @@ export class CostlyPieces {
   ) {
     const theirs = start.pieces.filter((piece) => this.isAcross(piece));
     this.theirs = new Set(theirs.map(({ id }) => id));
-    this.now = this.lookAt(start).costly;
+    const { costly, held } = this.lookAt(start);
+    [this.now, this.held] = [costly, held];
     this.seenAt = start.time;
   }
 
@@ -44,6 +47,7 @@ export class CostlyPieces {
     const saved = without(known, costly);
     const taken = without(costly, known);
     const lost = taken.filter(({ id }) => !held.includes(id));
+    this.held = held;
     const isSame = saved.length === 0 && taken.length === 0;
     const since = this.seenAt;
     const isEarly = state.time - since < (lost.length > 0 ? LOSS_LASTS : GAIN_LASTS);
