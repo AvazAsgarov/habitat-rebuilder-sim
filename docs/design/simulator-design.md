@@ -223,7 +223,7 @@ The number behind ± is the standard error. No difference here is twice as large
 
 A robot that the other one holds at a wall may push itself free. The bot looks for a way out first. We tried a bot that pushes at once: it got 63 ± 43 points less, in 144 matches with the seeds 365 to 388, half of them pushed and half rammed. So it still looks first.
 
-With a whole tree in its claw, Tree Lifter holds the slow key over the bumper, as the app tells you to. Alone on the field this costs it 60 ± 17 points (24 matches, seeds 401 to 424): it often lacks the seconds for the eighth tree. The bot does it all the same, because it should show what the app teaches.
+With a whole tree in its claw, Tree Lifter holds the slow key over the bumper, as the app tells you to. Alone on the field this costs it 60 ± 17 points (24 matches, seeds 401 to 424): it often lacks the seconds for the eighth tree. The bot does it all the same, because it should show what the app teaches. In the same 24 matches the bot of version 0.5 got 1093 points, and the one of 0.6 got 990. The slow key explains 60 of these 103 points. For the other 43 ± 20 we have found no reason.
 
 ## Modes
 
