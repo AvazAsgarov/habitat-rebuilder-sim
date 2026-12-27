@@ -496,6 +496,20 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 
 **What is known and what is guessed.** The gear ratios are [from REV](../robots/rev-kit.md). That the planetary gears run in a ring with 55 teeth follows from these ratios, but REV does not say it. The teeth inside the Core Hex motor and inside the servo are guesses, and so is the hum: a control hub tells a servo 50 times a second where to stand, and we took that as its tone. How loud the parts are against each other is a guess, too. Nobody has compared the sounds with a real robot from this kit yet.
 
+## For everybody
+
+**Larger text.** All sizes of the pages come from one font size, that of the page. It grows with the window, with the font size of the browser and with the setting "Text size". Large is 1.4 times and very large 2 times the normal size, as far as the window has room: every page keeps at least the room that it has in a window of 640 x 360 with normal text, and each page is tested there. So very large text is twice as large at 1920 x 1080, and 1.7 times at 1366 x 641. Two halves of a picture need more room, so in a match of two friends it grows less.
+
+With larger text the same window has less room. That is why the style sheets ask for room in the size of the text, with container queries in `rem`. A media query would not notice the setting.
+
+**Without colours.** Blue and red also have a place, a side or a word: You, Bot, Blue or Red. High contrast in Windows takes the colours of a page away. `src/ui/styles/forced-colors.css` then gives everything that is chosen a colour of the system, and the two teams keep theirs. Drawings with dark lines stay on white paper.
+
+**Without a mouse.** `Tab` leads through every page, and a page is read from its heading. In a match all keys belong to the robot, so there `Tab` does nothing.
+
+**With a screen reader.** The display speaks your points, a new leader, the last 30 seconds and every penalty. It cannot say where the pieces lie, so nobody can play by ear alone.
+
+`tests/e2e/access.spec.ts` tries this in a browser. With very large text, and in a window of 640 x 360, it goes through all pages and looks for every word and button that nobody could reach.
+
 ## Phases
 
 Every phase ends in something complete: tests pass, documents match the code, the site is updated, and a release is published. Work can stop after any phase and continue later.

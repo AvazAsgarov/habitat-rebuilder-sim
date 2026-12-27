@@ -48,7 +48,7 @@
 }
 
 /* A low window: number and stars side by side, and both buttons always in view. */
-@media (max-height: 560px) {
+@container page (height <= 40rem) {
   .column-main:has(> .drill-score) {
     display: grid;
     grid-template-columns: auto 1fr;

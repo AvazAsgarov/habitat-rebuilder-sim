@@ -31,6 +31,12 @@ test('points are spoken for the player only, and penalties never twice', () => {
   expect(spokenWords(moment('penalty', 'blue', -50), SCORES, alone('blue'))).toBeNull();
 });
 
+test('without another robot only the own points are spoken', () => {
+  const words = (one: Moment) => spokenWords(one, { blue: total(50) }, alone('blue'));
+  expect(words(moment('gain', 'blue', 20))).toBe('+20. You have 50.');
+  expect(words(moment('last-seconds', 'blue'))).toBe('30 seconds left. You have 50.');
+});
+
 test('two friends hear both teams by their colour', () => {
   const words = (one: Moment) => spokenWords(one, SCORES, { team: 'blue', isFriends: true });
   expect(words(moment('lead', 'red'))).toBe('Red takes the lead. Blue \u221250, Red 90.');

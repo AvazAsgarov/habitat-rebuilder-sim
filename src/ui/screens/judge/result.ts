@@ -3,6 +3,7 @@ import { END_RULES, markOf, PLAY_RULES } from '../../../modes/judging';
 import type { Judgement, Violation } from '../../../modes/judging';
 import { MATCH_SECONDS, RULES, type PenaltyId } from '../../../spec/rules';
 import { missedMost, percentOf, seenLine, wrongLine } from '../../logic/judge-words';
+import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { el, walkWithArrows } from '../../parts/dom';
 import { linkFor } from '../../parts/penalty-card';
@@ -58,6 +59,7 @@ export function createJudgedResult(actions: UiActions) {
         'button',
         { type: 'button', class: `judge-scene judged-${one.team}`, title: 'Watch it again' },
         signOf(isMissed ? 'missed' : 'right'),
+        el('b', {}, SIDE_NAMES[one.team]),
         clockAt(one.time, MATCH_SECONDS),
       );
       scene.addEventListener('click', () => {

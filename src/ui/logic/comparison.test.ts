@@ -119,7 +119,7 @@ test('a robot that may turn out to be forbidden is never simply the best', () =>
   expect(cells.map((cell) => cell!.mark)).toEqual([null, 'Best if allowed', null]);
   // Whoever stacks in the nursery says so in its catch.
   for (const robot of ROBOTS) {
-    expect(robot.catch.includes('ask before you build it'), robot.id).toBe(robot.stacksInNursery);
+    expect(/ask (first|before)/i.test(robot.catch), robot.id).toBe(robot.stacksInNursery);
   }
 });
 

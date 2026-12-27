@@ -154,6 +154,7 @@ export class Game implements UiActions {
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
     this.ui = createGameUi(root, data, this);
+    this.ui.setTextSize(this.settings.textSize);
     this.sound = createSoundView(this.settings.volume);
     const { sound } = this;
     const view = (): GameView => this.view;
@@ -465,6 +466,7 @@ export class Game implements UiActions {
     saveSettings(settings, before);
     this.loaded?.setOptions(this.viewOptions());
     this.sound.setVolume(settings.volume);
+    this.ui.setTextSize(settings.textSize);
     this.lastVolume = settings.volume || this.lastVolume;
     if (settings.robotId !== before.robotId || settings.side !== before.side) this.showRobot();
     if (settings.modeId !== before.modeId && this.screen === 'home') this.playAhead();
