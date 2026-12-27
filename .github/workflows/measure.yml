@@ -59,9 +59,9 @@ jobs:
           - foe: champion
             matches: --pairs --seeds 1-2
           - foe: pushes
-            matches: --seeds 401-424
+            matches: --seeds 601-624
           - foe: rams
-            matches: --seeds 401-424
+            matches: --seeds 601-624
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
