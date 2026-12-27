@@ -104,7 +104,7 @@ A crew is one pair of hands: the page joins the keys of both, and the physics do
 
 ## The referee
 
-The display shows two numbers: the penalties so far, and the score if the match ended now.
+The display shows two numbers: the score if the match ended now, and all points that are lost at this moment. So a loose piece counts there as well, until somebody picks it up. What was earned, minus the penalties, is always the score.
 
 **Whose side is it?** The official tape only divides the planting area, so the simulator uses these zones:
 

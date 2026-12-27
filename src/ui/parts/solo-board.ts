@@ -1,5 +1,6 @@
 /** The scoreboard of a match without an opponent: score, clock, penalties. */
 import type { ModeDefinition, SessionStatus } from '../../modes/types';
+import { penaltiesOf } from '../logic/bill';
 import { createClock } from './clock';
 import { el, onChange } from './dom';
 import { createScore } from './numbers';
@@ -30,9 +31,10 @@ export function createSoloBoard(): Board {
     update(status) {
       clock.update(status);
       const own = status.scores[status.robot.team];
+      const lost = own ? penaltiesOf(own) : 0;
       score.set(own?.total ?? 0);
-      paid.set(own?.playPenalties ?? 0);
-      setPaid(own?.playPenalties ?? 0);
+      paid.set(lost);
+      setPaid(lost);
     },
   };
 }
