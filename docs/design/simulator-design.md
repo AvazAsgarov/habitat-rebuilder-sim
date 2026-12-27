@@ -460,7 +460,7 @@ Where the room is short, a page may say something in fewer words, but it should 
 
 **Without a mouse.** `Tab` leads through every page. In a match all keys belong to the robot, so there it does nothing.
 
-**With a screen reader.** The display speaks your points, a new leader, the last 30 seconds and every penalty. It cannot say where the pieces lie, so nobody can play by ear alone.
+**With a screen reader.** The display speaks your points, a new leader, the last 30 seconds and every penalty. A reader says only the last text that stands there, so the next move waits three seconds after such news (`src/ui/logic/speech.ts`). It cannot say where the pieces lie, so nobody can play by ear alone.
 
 `tests/e2e/access.spec.ts` tries this in a browser.
 
