@@ -6,10 +6,12 @@
 import {
   AddEquation,
   AdditiveBlending,
+  BufferGeometry,
   Camera,
   Color,
   CustomBlending,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
   LinearMipmapLinearFilter,
   LinearSRGBColorSpace,
@@ -263,7 +265,7 @@ export class LitCopies {
     private readonly source: InstancedMesh,
     role: Role,
   ) {
-    this.mesh = new InstancedMesh(source.geometry, source.material, source.count);
+    this.mesh = new InstancedMesh(withOwnDents(source.geometry), source.material, source.count);
     this.mesh.count = 0;
     this.mesh.visible = false;
     this.mesh.frustumCulled = false;
@@ -281,6 +283,11 @@ export class LitCopies {
       source.getColorAt(from, color);
       mesh.setColorAt(to, color);
     });
+    for (const [name, dents] of dentsOf(source.geometry)) {
+      const own = mesh.geometry.getAttribute(name) as InstancedBufferAttribute;
+      indexes.forEach((from, to) => own.copyAt(to, dents, from));
+      own.needsUpdate = true;
+    }
     mesh.count = indexes.length;
     mesh.visible = indexes.length > 0;
     mesh.instanceMatrix.needsUpdate = true;
@@ -288,8 +295,29 @@ export class LitCopies {
   }
 
   dispose(): void {
+    const { geometry } = this.mesh;
+    if (geometry !== this.source.geometry) geometry.dispose();
     this.mesh.dispose();
   }
+}
+
+/** What a shape knows about each of its copies: where the foam of a piece is pressed in. */
+const dentsOf = ({ attributes }: BufferGeometry): [string, InstancedBufferAttribute][] =>
+  Object.entries(attributes).flatMap(([name, values]) =>
+    values instanceof InstancedBufferAttribute ? [[name, values]] : [],
+  );
+
+/**
+ * The same shape, with room for other dents. A copy in the light has another number than its
+ * original. With the dents of the wrong piece the dark original would show through it.
+ */
+function withOwnDents(shape: BufferGeometry): BufferGeometry {
+  const dents = dentsOf(shape);
+  if (dents.length === 0) return shape;
+  const own = new BufferGeometry().setIndex(shape.getIndex());
+  for (const [name, values] of Object.entries(shape.attributes)) own.setAttribute(name, values);
+  for (const [name, values] of dents) own.setAttribute(name, values.clone());
+  return own;
 }
 
 const matrix = new Matrix4();
