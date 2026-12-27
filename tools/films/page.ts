@@ -12,6 +12,8 @@ export interface Shot {
   readonly take: string;
   /** How much of the take the film shows. A take is a little longer than that. */
   readonly seconds: number;
+  /** Seconds of the take that the film leaves out before it. */
+  readonly skip?: number;
   readonly words?: readonly Words[];
   /** The end of the film: the name, the address and a small line. */
   readonly ending?: {
@@ -40,10 +42,10 @@ export function pageOf(title: string, shots: readonly Shot[]): string {
   const total = sum(shots);
   const clips: string[] = [];
   const moves: string[] = [];
-  for (const { take, seconds, words = [], ending } of shots) {
+  for (const { take, skip = 0, seconds, words = [], ending } of shots) {
     const begin = beginOf(shots, take);
     clips.push(
-      `<video ${clip(`${take}-take`, 'take', begin, seconds, 0)} src="assets/takes/${take}.mp4" muted playsinline></video>`,
+      `<video ${clip(`${take}-take`, 'take', begin, seconds, 0)} data-media-start="${skip}" src="assets/takes/${take}.mp4" muted playsinline></video>`,
     );
     words.forEach(({ text, from, to, place = 'low' }, i) => {
       const id = `${take}-words-${i}`;

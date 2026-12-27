@@ -101,13 +101,15 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
       return move(from, to, 0, 2.4)(t);
     },
   },
-  /** Its last picture is what a chat shows for a link: one tree, and what it is worth. */
+  /** Its last picture is what a chat shows for a link: a tree, what it is worth, and the hall. */
   share: {
     game: LOST,
     from: { rule: 'S-TREE', plus: -0.2 },
     seconds: 0.7,
     exposures: 24,
-    camera: (_t, _seen, mark) => by(mark, [0.86, 0.48, 0.71], [-0.05, 0.165, 0.14], { fov: 38 }),
+    // So low that the people behind the field have heads.
+    camera: (_t, _seen, mark) =>
+      by(mark, [0.92, 0.42, 0.86], [0, 0.25, 0.06], { fov: 50, focus: mark.tool, lens: 0.003 }),
   },
   /** In a hurry into the other robot. The film slows down until nearly nothing moves, and the card stays. */
   penalty: {

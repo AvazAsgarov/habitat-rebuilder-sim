@@ -30,7 +30,12 @@ export const shots: readonly Shot[] = [
     words: [{ text: 'Compare plans', from: 0.2, to: 2.2, place: 'right' }],
   },
   { take: 'robots', seconds: 3.4, words: [{ text: 'Try another robot', from: 0.2, to: 3.3 }] },
-  { take: 'friends', seconds: 3.6, words: [{ text: 'Bring a friend', from: 0.2, to: 2.4 }] },
+  {
+    take: 'friends',
+    skip: 1.6,
+    seconds: 3.6,
+    words: [{ text: 'Bring a friend', from: 0.2, to: 2.4 }],
+  },
   {
     take: 'tournament',
     seconds: 3.6,

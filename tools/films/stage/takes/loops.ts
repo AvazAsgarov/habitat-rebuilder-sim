@@ -61,8 +61,6 @@ export const LOOP_TAKES: Readonly<Record<string, Take>> = {
     from: { rule: 'S-TREE', plus: -2.5 },
     seconds: 4.4,
     exposures: 12,
-    display: true,
-    css: ONLY_NEWS,
     camera: move(
       { eye: [0, 0.44, 0.72], at: [0, 0.27, -1.4], fov: 50 },
       { eye: [0, 0.42, 0.55], at: [0, 0.27, -1.4], fov: 50 },

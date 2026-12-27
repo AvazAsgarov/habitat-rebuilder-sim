@@ -36,8 +36,8 @@ describe('the trailer', () => {
     const total = shots.reduce((all, { seconds }) => all + seconds, 0);
     expect(total).toBeGreaterThan(50);
     expect(total).toBeLessThan(65);
-    for (const { take, seconds } of shots)
-      expect(SCENES[take]?.seconds, take).toBeGreaterThanOrEqual(seconds);
+    for (const { take, seconds, skip = 0 } of shots)
+      expect(SCENES[take]?.seconds, take).toBeGreaterThanOrEqual(skip + seconds);
   });
 
   test('says one thing at a time, long enough to read it', () => {

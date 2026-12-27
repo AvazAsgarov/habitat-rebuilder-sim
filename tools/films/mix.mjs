@@ -8,12 +8,15 @@ const BLEND = 0.05;
 /** Seconds in which the sound comes at the beginning of a film, and goes at its end. */
 const [COMES, GOES] = [0.4, 1.2];
 
-/** Every take on the page of a film, with the second in which it begins and its length. */
+/** Every take on the page of a film: when it begins, how long it is, and what is left out before it. */
 function shotsOf(page) {
   return [...page.matchAll(/<video[^>]*>/g)].map(([tag]) => {
-    const value = (name) => new RegExp(`${name}="([^"]*)"`).exec(tag)[1];
+    const value = (name) => new RegExp(`${name}="([^"]*)"`).exec(tag)?.[1];
     const [, take] = /([\w-]+)\.mp4$/.exec(value('src'));
-    return { take, start: Number(value('data-start')), long: Number(value('data-duration')) };
+    return {
+      ...{ take, start: Number(value('data-start')), long: Number(value('data-duration')) },
+      skip: Number(value('data-media-start') ?? 0),
+    };
   });
 }
 
@@ -21,9 +24,9 @@ function shotsOf(page) {
 export function mix(page, takes, film, out) {
   const shots = shotsOf(page);
   const total = Math.max(...shots.map(({ start, long }) => start + long));
-  const parts = shots.map(({ start, long }, i) => {
+  const parts = shots.map(({ start, long, skip }, i) => {
     const before = Math.min(BLEND, start);
-    const [from, to] = [MARGIN - before, MARGIN + long + BLEND];
+    const [from, to] = [skip + MARGIN - before, skip + MARGIN + long + BLEND];
     const fades = `afade=in:d=${2 * BLEND},afade=out:st=${before + long - BLEND}:d=${2 * BLEND}`;
     return (
       `[${i + 1}:a]atrim=${from}:${to},asetpts=PTS-STARTPTS,${fades},` +
