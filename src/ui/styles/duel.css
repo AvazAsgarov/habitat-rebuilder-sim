@@ -202,13 +202,14 @@
     grid-template-columns: 7rem 3.6rem;
   }
 
+  /* Each team reaches under its half of the clock. */
   .team {
-    display: contents;
+    grid-area: 1 / 1 / 3 / 3;
+    grid-template: subgrid / subgrid;
   }
 
-  .team .score,
-  .duel .clock {
-    grid-row: 1;
+  .team-red {
+    grid-column: 3 / 5;
   }
 
   .team .score {
@@ -216,18 +217,18 @@
   }
 
   .duel .clock {
-    grid-column: 2 / 4;
+    grid-area: 1 / 2 / 2 / 4;
     min-width: 6.25rem;
     font-size: 3rem;
   }
 
   .team-red .score {
-    grid-column: 4;
+    grid-column: 2;
   }
 
   .team-work {
     display: flex;
-    grid-column: 1 / 3;
+    grid-area: 2 / 1 / 3 / 3;
     gap: 0.6rem;
     padding: 0.15rem 0.6rem 0.25rem;
     font-size: 0.9375rem;
@@ -236,7 +237,6 @@
   }
 
   .team-red .team-work {
-    grid-column: 3 / 5;
     flex-direction: row-reverse;
   }
 
