@@ -119,12 +119,6 @@
   cursor: pointer;
 }
 
-.group input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .group > span {
   position: relative;
   display: block;
@@ -137,15 +131,6 @@
 .group:hover > span,
 .group input:checked + span {
   color: #fff;
-}
-
-.group input:checked + span::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -0.2rem;
-  height: 0.35rem;
-  background: var(--blue);
-  clip-path: var(--torn);
 }
 
 .group input:focus-visible + span {

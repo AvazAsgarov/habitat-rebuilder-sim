@@ -147,12 +147,18 @@ legend {
   width: 100%;
   height: 100%;
   opacity: 0;
+  cursor: grab;
+  touch-action: none;
   transition: opacity 400ms ease-out;
 }
 
 /* The menu is there before the field. */
 #view.is-drawn {
   opacity: 1;
+}
+
+#view.is-held {
+  cursor: grabbing;
 }
 
 /*
@@ -172,6 +178,20 @@ legend {
 .screen {
   position: absolute;
   inset: 0;
+}
+
+/*
+ * For those who listen. Two answers explain themselves, and two rows of a drill are compared by their
+ * places.
+ */
+.only-spoken,
+.two-kind legend,
+.has-rival .drill-row strong {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .icon {
@@ -198,13 +218,4 @@ legend {
     transition: none !important;
     animation: none !important;
   }
-}
-
-#view {
-  cursor: grab;
-  touch-action: none;
-}
-
-#view.is-held {
-  cursor: grabbing;
 }
