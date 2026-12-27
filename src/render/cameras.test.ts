@@ -14,8 +14,11 @@ import {
 } from './cameras';
 import { IdleScene } from './idle';
 import { LOOP_SECONDS } from './showcase';
-import { project, robotCorners, touchesWall } from './testing';
-import { ROBOTS } from '../robots/index';
+import { isBetween, project, robotCorners, touchesWall } from './testing';
+import { ROBOTS, type PoseName, type RobotDefinition } from '../robots/index';
+import { partTransforms, posePositions, solidsOf } from '../robots/placing';
+import { add, fromHeading, rotate, sub, type Vec3 } from '../shared/math';
+import { compose } from '../shared/transform';
 import {
   CONTAINER,
   CONTAINER_SPOTS,
@@ -27,8 +30,14 @@ import {
   WALL_THICKNESS,
 } from '../spec/field';
 
+const DT = 1 / 60;
 const HALF = FIELD_SIZE / 2;
 const RAIL = WALL_HEIGHT;
+
+/** Half of a window of 1920 x 1080 or 1366 x 768, of 1024 x 768, and of a very wide one. */
+const HALVES = [8 / 9, 2 / 3, 32 / 27];
+/** What two players see of the match display in their halves. */
+const HALF_EDGES = { top: 0.15, bottom: 0.06, left: 0, right: 0 };
 
 /** Robots everywhere a robot can stand, turned every way, with the claw in front. */
 const REACH = HALF - 0.25;
@@ -84,21 +93,38 @@ describe('driver camera', () => {
     }
   });
 
-  it('shows the containers of the team while the robot works on its own side', () => {
-    for (const subject of subjects()) {
-      const side = subject.team === 'blue' ? -1 : 1;
-      if (subject.robot[0] * side < 0) continue;
+  it.each(HALVES)('shows the whole robot to each of two players (%f wide)', (aspect) => {
+    for (const subject of subjects(aspect, HALF_EDGES)) {
       const pose = createRig('driver').update(subject, 0);
-      for (const { team, position } of CONTAINER_SPOTS) {
-        if (team !== subject.team) continue;
-        const rim: Point = [position[0], CONTAINER.height, position[2]];
-        const { x, y } = project(pose, subject.aspect, rim);
-        expect(Math.abs(x)).toBeLessThan(1);
-        // Below the score.
-        expect(y).toBeLessThan(1 - 2 * 0.125);
+      const [x, , z] = subject.robot;
+      const points = [subject.tool, ...[-0.2, 0.2].map((dx): Point => [x + dx, 0, z + 0.2])];
+      for (const point of points) {
+        const seen = project(pose, aspect, point);
+        expect(Math.abs(seen.x)).toBeLessThan(1);
+        expect(seen.y).toBeGreaterThan(2 * HALF_EDGES.bottom - 1);
+        expect(seen.y).toBeLessThan(1 - 2 * HALF_EDGES.top);
       }
     }
   });
+
+  it.each([16 / 9, ...HALVES])(
+    'shows the containers of the team while the robot works on its own side (%f wide)',
+    (aspect) => {
+      for (const subject of subjects(aspect, aspect > 1.5 ? USUAL_EDGES : HALF_EDGES)) {
+        const side = subject.team === 'blue' ? -1 : 1;
+        if (subject.robot[0] * side < 0) continue;
+        const pose = createRig('driver').update(subject, 0);
+        for (const { team, position } of CONTAINER_SPOTS) {
+          if (team !== subject.team) continue;
+          const rim: Point = [position[0], CONTAINER.height, position[2]];
+          const { x, y } = project(pose, subject.aspect, rim);
+          expect(Math.abs(x)).toBeLessThan(1);
+          // Below the score.
+          expect(y).toBeLessThan(1 - 2 * 0.125);
+        }
+      }
+    },
+  );
 
   it.each([16 / 9, 16 / 10])('hides no tree behind the score (%f wide)', (aspect) => {
     for (const subject of subjects(aspect)) {
@@ -115,6 +141,128 @@ describe('driver camera', () => {
 });
 
 describe('chase and claw camera', () => {
+  /** A robot with its claw over a container, or a little before it, seen by a settled camera. */
+  function* atContainers(robot: RobotDefinition, aspect: number) {
+    const poses = (['carry', 'place-1', 'place-2'] as const).filter((pose) => robot.poses[pose]);
+    for (const { team, position } of CONTAINER_SPOTS) {
+      for (const pose of poses satisfies PoseName[]) {
+        const parts = partTransforms(robot, posePositions(robot, pose));
+        const hand = parts.get(robot.gripper.part)!;
+        const own = compose(hand, { position: robot.gripper.toolPoint, rotation: [0, 0, 0, 1] });
+        for (const before of [0, 0.1, 0.2]) {
+          const heading = Math.PI / 2;
+          const rotation = fromHeading(heading);
+          const [x, y, z] = rotate(rotation, own.position);
+          const place: Vec3 = [position[0] - x, 0, position[2] + before - z];
+          const tool: Vec3 = [position[0], y, position[2] + before];
+          const covered = aspect > 1.5 ? USUAL_EDGES : HALF_EDGES;
+          const subject = { team, robot: place, heading, tool, aspect, covered };
+          const places = new Map(
+            [...parts].map(([id, part]) => [id, compose({ position: place, rotation }, part)]),
+          );
+          yield { subject, places, container: position };
+        }
+      }
+    }
+  }
+
+  it.each(ROBOTS)('behind: the arm of $id hides little of the container', (robot) => {
+    // What carries the claw. The claw itself has to be over the container.
+    const moves = new Set([robot.gripper.part]);
+    for (const { parent, child } of robot.joints) if (moves.has(parent)) moves.add(child);
+    const arm = robot.parts.filter(({ id }) => !moves.has(id));
+    let [hidden, all] = [0, 0];
+    for (const { subject, places, container } of atContainers(robot, 16 / 9)) {
+      const eye = createRig('chase').update(subject, 0).position;
+      for (let i = 0; i <= 6; i++) {
+        for (let k = 0; k <= 4; k++) {
+          const spot: Point = [
+            container[0] + (i / 6 - 0.5) * CONTAINER.bottomLength,
+            CONTAINER.floor,
+            container[2] + (k / 4 - 0.5) * CONTAINER.bottomWidth,
+          ];
+          all++;
+          if (
+            arm.some((part) =>
+              solidsOf(part).some((solid) => isBetween(solid, places.get(part.id)!, eye, spot)),
+            )
+          ) {
+            hidden++;
+          }
+        }
+      }
+    }
+    expect(hidden / all).toBeLessThan(0.05);
+  });
+
+  it.each(HALVES)('behind: half a window has room for robot and container (%f wide)', (aspect) => {
+    for (const robot of ROBOTS) {
+      for (const { subject, container } of atContainers(robot, aspect)) {
+        const pose = createRig('chase').update(subject, 0);
+        const { x, y } = project(pose, aspect, [container[0], CONTAINER.height, container[2]]);
+        expect(Math.abs(x)).toBeLessThan(0.75);
+        expect(Math.abs(y)).toBeLessThan(0.7);
+        const middle = project(pose, aspect, subject.robot);
+        expect(Math.abs(middle.x)).toBeLessThan(0.9);
+        expect(middle.y).toBeGreaterThan(-0.8);
+      }
+    }
+  });
+
+  it.each([
+    ['usually', USUAL_EDGES],
+    ['with a line above the keys', { top: 0.12, bottom: 0.22, left: 0, right: 0 }],
+    ['in a small window with that line', { top: 0.19, bottom: 0.28, left: 0, right: 0 }],
+    ['without keys', { top: 0.12, bottom: 0, left: 0, right: 0 }],
+  ])('behind: the display lies beside the whole robot %s', (_, covered) => {
+    for (const robot of ROBOTS) {
+      const parts = partTransforms(robot, posePositions(robot, 'carry'));
+      const own = robot.parts.map(({ id }) => parts.get(id)!);
+      const hand = parts.get(robot.gripper.part)!;
+      const reach = add(hand.position, rotate(hand.rotation, robot.gripper.toolPoint));
+      for (let turn = 0; turn < 8; turn++) {
+        const heading = (turn * Math.PI) / 4;
+        // Far from the containers. Beside them it looks at the container and not at the robot.
+        const place = { position: [0.9, 0, 0.7] as const, rotation: fromHeading(heading) };
+        const tool = add(place.position, rotate(place.rotation, reach));
+        const subject = { team: 'red', robot: place.position, heading, tool } as const;
+        const pose = createRig('chase').update({ ...subject, aspect: 16 / 9, covered }, 0);
+        const values = own.flatMap((part) => {
+          const { position, rotation } = compose(place, part);
+          return [...position, ...rotation];
+        });
+        const seen = robotCorners(robot, new Float32Array(values)).map(
+          (corner) => project(pose, 16 / 9, corner).y,
+        );
+        expect(Math.min(...seen), robot.id).toBeGreaterThan(2 * covered.bottom - 1);
+        expect(Math.max(...seen), robot.id).toBeLessThan(1 - 2 * covered.top);
+      }
+    }
+  });
+
+  it.each(['chase', 'claw'] as const)('%s: the picture moves softly when a line comes', (mode) => {
+    const rig = createRig(mode);
+    const [subject] = subjects();
+    const before = rig.update(subject!, DT);
+    const covered = { ...USUAL_EDGES, bottom: USUAL_EDGES.bottom + 0.1 };
+    const first = rig.update({ ...subject!, covered }, DT);
+    expect(first.shift[1] - before.shift[1]).toBeLessThan(0.01);
+    let last = first;
+    for (let i = 0; i < 180; i++) last = rig.update({ ...subject!, covered }, DT);
+    expect(last.shift[1]).toBeCloseTo(0.1, 2);
+  });
+
+  it.each(['chase', 'claw'] as const)('%s: both teams see the same, mirrored', (mode) => {
+    const [robot] = ROBOTS;
+    const all = [...atContainers(robot!, 8 / 9)].map(({ subject }) => subject);
+    for (const blue of all.filter(({ team }) => team === 'blue')) {
+      const flip = ([x, y, z]: Vec3): Point => [-x, y, z];
+      const red = { ...blue, team: 'red', robot: flip(blue.robot), tool: flip(blue.tool) } as const;
+      const [a, b] = [blue, red].map((subject) => createRig(mode).update(subject, 0).position);
+      expect(Math.hypot(...sub(flip(a!), b!))).toBeLessThan(1e-9);
+    }
+  });
+
   it('never stand in a wall or below the mat', () => {
     for (const mode of ['chase', 'claw'] as const) {
       for (const subject of subjects()) {
@@ -125,9 +273,9 @@ describe('chase and claw camera', () => {
     }
   });
 
-  it('keep the claw in the picture', () => {
+  it.each([16 / 9, ...HALVES])('keep the claw in the picture (%f wide)', (aspect) => {
     for (const mode of ['chase', 'claw'] as const) {
-      for (const subject of subjects()) {
+      for (const subject of subjects(aspect)) {
         const pose = createRig(mode).update(subject, 0);
         const { x, y } = project(pose, subject.aspect, subject.tool);
         expect(Math.abs(x)).toBeLessThan(0.8);

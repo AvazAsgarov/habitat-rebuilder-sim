@@ -9,6 +9,7 @@ import {
   type Evidence,
   type SavedResult,
 } from '../../progress';
+import { EDITION } from '../../replay';
 import { ROBOTS } from '../../robots';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { whatIsMissing } from './missing';
@@ -77,7 +78,8 @@ describe('a match without a penalty', () => {
   });
 });
 
-test('a block, a tree, three trees', () => {
+test('a piece over the bumper, a block, a tree, three trees', () => {
+  expect(play('bumper').text).toBe('No piece came over the bumper.');
   expect(play('first-block')).toMatchObject({
     title: 'Not yet: Place a block',
     text: 'No block stands flat in a container.',
@@ -108,11 +110,17 @@ test('a match in which the driver went back, with what else was missing', () => 
 });
 
 test('stars: the ones of this drill first, then the drills that are left', () => {
-  expect(play('bumper').text).toMatch(/^1 star: \d+\.\d s or less\.$/);
+  expect(play('no-touch').text).toMatch(/^1 star: \d+ mm or more\.$/);
   expect(play('rival').text).toBe('1 star: Beat the rival.');
   const best = (modeId: string) => ({
     ...{ modeId, robotId: ROBOTS[0]!.id, pace: 'full', level: 'easy', value: 11, better: 'lower' },
-    ...{ stars: 2, mostStars: 2, date: '2027-01-02T10:00:00.000Z', version: '0.4.0', edition: 1 },
+    ...{
+      stars: 2,
+      mostStars: 2,
+      date: '2027-01-02T10:00:00.000Z',
+      version: '0.4.0',
+      edition: EDITION,
+    },
   });
   const runs = [best('ramp-run')] as Evidence['runs'];
   expect(play('two-stars').text).toMatch(/^2 stars: \d+\.\d s or less\.$/);

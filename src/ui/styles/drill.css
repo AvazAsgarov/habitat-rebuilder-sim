@@ -130,12 +130,9 @@
   text-wrap: balance;
 }
 
-/* The last sentence of a drill can be long. It wraps below the board and never makes it wider. */
-.is-drill .message-line {
-  display: grid;
-  justify-items: center;
-  width: 0;
-  min-width: 100%;
+/* The last sentence of a drill can be long. */
+.is-drill .hint-place {
+  max-width: min(100%, 40rem);
 }
 
 /* Stars */
@@ -181,14 +178,14 @@
   max-width: 12.3rem;
 }
 
-/* The board and the task are wide here, so a penalty finds its place below them. */
+/* The board is wide here, so a penalty finds its place below it. */
 @media (max-width: 1100px) {
   .is-drill:not([hidden]) ~ .speed-line {
     max-width: 15rem;
   }
 
-  .is-drill .cards {
-    margin-top: 3.25rem;
+  .is-drill .card-column {
+    margin-top: 2.25rem;
   }
 }
 
@@ -240,8 +237,8 @@
     max-width: 8.5rem;
   }
 
-  .is-drill .cards {
-    margin-top: 4.75rem;
+  .is-drill .card-column {
+    margin-top: 3rem;
   }
 
   /* From above, the task stands beside the field. Here the board reaches over that column. */

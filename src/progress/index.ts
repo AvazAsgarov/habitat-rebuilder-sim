@@ -8,6 +8,7 @@ export {
   wasStopped,
   type FinishedMatch,
 } from './results';
+export { checkFor, chooseFor, friendOn, isForTwo } from './company';
 export {
   bestRun,
   clearBestRuns,
@@ -23,11 +24,13 @@ export {
   SKILLS,
   isOpenAfter,
   isReached,
+  isSeenIn,
   lacks,
   lostToRewinds,
   nextStep,
   pathOf,
   proves,
+  type Deeds,
   type Evidence,
   type Lack,
   type Skill,

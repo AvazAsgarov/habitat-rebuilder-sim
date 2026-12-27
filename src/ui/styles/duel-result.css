@@ -156,7 +156,7 @@
   clip-path: var(--torn);
 }
 
-.bill thead th:last-child span {
+.bill thead [data-team='red'] {
   background: var(--red);
 }
 

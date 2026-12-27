@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { length, sub, type Vec3 } from '../../shared/math';
-import { CONTAINER, CONTAINER_SPOTS, insideHalf } from '../../spec/field';
+import { CONTAINER, CONTAINER_SPOTS, insideHalf, PLAN, rectToWorld } from '../../spec/field';
 import { BLOCK, CONE } from '../../spec/pieces';
 import { borderOf, evidenceOf } from './evidence';
 import { distanceTo, pointsOn } from './solids';
@@ -131,6 +131,18 @@ test('P-CROSS: the ring lies on the robot, however it stands, and never on the f
     const farthest = Math.max(...drivetrain.flatMap(pointsOn).map(([x]) => x));
     expect(at[0], label).toBeCloseTo(farthest, 2);
   }
+});
+
+test('P-CROSS at the bumper: the ring is at the wheel that stands on the wrong half', () => {
+  // The front left wheel is over the line, the right one is not. The frame reaches farther.
+  const line = rectToWorld(PLAN.redTape).maxX;
+  const { setup, solids } = sceneOf([], [{ x: line - 0.1, z: 0, heading: Math.PI / 4 }, FAR]);
+  const { touches } = evidenceOf(clip({ rule: 'P-CROSS', onBumper: true }), setup, solids);
+  const { at } = touches[0]!;
+  const gaps = solids.robots[0]!.wheels.map((wheel) => distanceTo(wheel, at));
+  expect(Math.min(...gaps)).toBeLessThan(0.01);
+  expect(at[0]).toBeGreaterThan(line);
+  expect(at[1]).toBeLessThan(0.02);
 });
 
 test('P-HIT: the robot that pays comes first', () => {

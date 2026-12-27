@@ -1,4 +1,7 @@
-/** The robots next to each other, one row per question. It marks the best value, never a winner. */
+/**
+ * The robots next to each other, one row per question. It marks the best value, never a winner, and
+ * only where it was measured and the difference is clear.
+ */
 import type { RobotMeasurement } from '../../robots/measured';
 import type { RobotDefinition } from '../../robots/types';
 import { MAX_CARRIED } from '../../spec/rules';
@@ -10,7 +13,7 @@ export interface ComparisonCell {
   readonly detail: string | null;
   /** Length of the bar, 0 to 1. A longer one is always better, also where less is better. */
   readonly share: number;
-  readonly best: boolean;
+  readonly mark: 'Best' | 'Best if allowed' | null;
 }
 
 export interface ComparisonRow {
@@ -25,12 +28,16 @@ interface Amount {
   readonly value: number;
   readonly text: string;
   readonly detail?: string;
+  /** Lowest and highest value of all matches, if they differ from match to match. */
+  readonly spread?: readonly [lowest: number, highest: number];
 }
 
 interface Question<T> {
   readonly title: string;
   readonly text?: string;
   readonly better: 'more' | 'less';
+  /** What a team can read off the design is no contest, so nobody is the best in it. */
+  readonly isMeasured: boolean;
   read(from: T): Amount;
 }
 
@@ -41,13 +48,15 @@ const amount = (value: number, words: (text: string) => string): Amount => ({
   value,
   text: words(String(value)),
 });
-/** The spread tells how sure the average is: two robots whose spreads overlap are about as good. */
 const points = ({ points, trees, lowest, highest }: RobotMeasurement['expert']): Amount => {
   const value = Math.round(points);
-  const spread = [lowest, highest].map((total) => formatPoints(Math.round(total)));
+  const ends = [lowest, highest].map((total) => formatPoints(Math.round(total)));
   const detail = [formatCount(tenths(trees), 'tree')];
-  if (spread[0] !== spread[1]) detail.push(`${spread[0]} to ${spread[1]}`);
-  return { value, text: formatPoints(value), detail: detail.join(', ') };
+  if (ends[0] !== ends[1]) detail.push(`${ends[0]} to ${ends[1]}`);
+  return {
+    ...{ value, text: formatPoints(value), detail: detail.join(', ') },
+    spread: [lowest, highest],
+  };
 };
 
 const MATCHES: readonly Question<RobotMeasurement>[] = [
@@ -55,12 +64,14 @@ const MATCHES: readonly Question<RobotMeasurement>[] = [
     title: 'Points with an expert',
     text: 'Perfect aim, no waiting.',
     better: 'more',
+    isMeasured: true,
     read: ({ expert }) => points(expert),
   },
   {
     title: 'Points with a learner',
     text: 'Aims up to 1 cm off, thinks before each key.',
     better: 'more',
+    isMeasured: true,
     read: ({ learner }) => points(learner),
   },
 ];
@@ -68,22 +79,26 @@ const MATCHES: readonly Question<RobotMeasurement>[] = [
 const TIME: Question<RobotMeasurement> = {
   title: 'Time for a tree',
   better: 'less',
+  isMeasured: true,
   read: ({ secondsPerTree }) => amount(Math.round(secondsPerTree), (text) => `${text} s`),
 };
 const TRIPS: Question<RobotMeasurement> = {
   title: 'Trips for a tree',
   better: 'less',
+  isMeasured: true,
   read: ({ tripsPerTree }) => amount(tenths(tripsPerTree), (text) => text),
 };
 const PRESSES: Question<RobotMeasurement> = {
   title: 'Keys for a tree',
   better: 'less',
+  isMeasured: true,
   read: ({ keysPerTree }) => whole(keysPerTree),
 };
 const ROOM: Question<RobotMeasurement> = {
   title: 'Room for error',
   text: 'How far off it can still grip a block.',
   better: 'more',
+  isMeasured: true,
   read: ({ allowedMissMm }) => amount(Math.round(allowedMissMm), (text) => `${text} mm`),
 };
 
@@ -91,12 +106,14 @@ const LOAD: Question<RobotDefinition> = {
   title: 'Pieces in one trip',
   text: `The rules allow ${MAX_CARRIED}.`,
   better: 'more',
+  isMeasured: false,
   read: ({ capacity }) => whole(capacity),
 };
 
 const DRIVES: Question<RobotDefinition> = {
   title: 'Motors and servos',
   better: 'less',
+  isMeasured: false,
   read: ({ motors, servos }) => ({ ...whole(motors + servos), detail: `${motors} + ${servos}` }),
 };
 
@@ -107,6 +124,11 @@ export function compareRobots(
 ): ComparisonRow[] {
   const known = robots.map((robot) => measurements.find((entry) => entry.robotId === robot.id));
   const isMeasured = measurements.length > 0;
+  const rows = <T>(
+    questions: readonly Question<T>[],
+    from: readonly (T | undefined)[],
+    scale: Scale,
+  ): ComparisonRow[] => rowsOf(questions, from, robots, scale);
   return [
     // Both drivers on one scale, so that the gap between them can be seen.
     ...(isMeasured ? rows(MATCHES, known, 'together') : []),
@@ -116,18 +138,46 @@ export function compareRobots(
   ];
 }
 
+/** Points and keys are drawn on one scale, or each row on its own. */
+type Scale = 'together' | 'each';
+
+/**
+ * Two robots whose matches overlap are about as good, so neither is the best. Where all are the same,
+ * nobody is better.
+ */
+function isBest<T>(
+  entry: Amount,
+  { better, isMeasured }: Question<T>,
+  amounts: readonly (Amount | null)[],
+): boolean {
+  const others = amounts.filter(
+    (other) => other !== null && other.value !== entry.value,
+  ) as Amount[];
+  const beats = (other: Amount): boolean => {
+    const [low, high] = entry.spread ?? [entry.value, entry.value];
+    const [otherLow, otherHigh] = other.spread ?? [other.value, other.value];
+    return better === 'more' ? low > otherHigh : high < otherLow;
+  };
+  return isMeasured && others.length > 0 && others.every(beats);
+}
+
+/** A robot that may turn out to be forbidden never is simply the best. */
+const markFor = ({ stacksInNursery }: RobotDefinition): ComparisonCell['mark'] =>
+  stacksInNursery ? 'Best if allowed' : 'Best';
+
 const ofMost = (value: number, most: number): number => (most > 0 ? Math.max(0, value) / most : 0);
 /** Half as much of something bad gives twice the bar. */
 const ofLeast = (value: number, least: number): number => (value > 0 ? least / value : 1);
 
-function rows<T>(
+function rowsOf<T>(
   questions: readonly Question<T>[],
-  robots: readonly (T | undefined)[],
-  scale: 'together' | 'each',
+  from: readonly (T | undefined)[],
+  robots: readonly RobotDefinition[],
+  scale: Scale,
 ): ComparisonRow[] {
   const answers = questions.map((question) => ({
     question,
-    amounts: robots.map((robot) => (robot === undefined ? null : question.read(robot))),
+    amounts: from.map((source) => (source === undefined ? null : question.read(source))),
   }));
   const valuesOf = (amounts: readonly (Amount | null)[]): number[] =>
     amounts.flatMap((entry) => entry?.value ?? []);
@@ -136,12 +186,11 @@ function rows<T>(
     const values = valuesOf(amounts);
     const [least, most] = [Math.min(...values), Math.max(...values)];
     const longest = scale === 'together' ? overall : most;
-    const best = question.better === 'more' ? most : least;
     return {
       title: question.title,
       text: question.text ?? null,
       cells: amounts.map(
-        (entry) =>
+        (entry, index) =>
           entry && {
             text: entry.text,
             detail: entry.detail ?? null,
@@ -149,8 +198,7 @@ function rows<T>(
               question.better === 'more'
                 ? ofMost(entry.value, longest)
                 : ofLeast(entry.value, least),
-            // Where all are the same, nobody is better.
-            best: least !== most && entry.value === best,
+            mark: isBest(entry, question, amounts) ? markFor(robots[index]!) : null,
           },
       ),
     };

@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { tabTo } from './keyboard';
 import { expect, test } from './problems';
+import { waitForButtons } from './quiet-keys';
 import { visitWith } from './visit';
 
 const display = (page: Page): Locator => page.getByLabel('Match display');
@@ -88,7 +89,7 @@ test('the result opens the replay as well, also with the keyboard alone', async 
   const button = result(page).getByRole('button', { name: /Replay/ });
   await tabTo(page, 'Replay V');
   // Right after the result a held key may still be down, so Enter waits.
-  await page.waitForTimeout(1500);
+  await waitForButtons(page);
   await page.keyboard.press('Enter');
   await expect(replay(page)).toBeVisible();
   await expect(replay(page).getByRole('button', { name: /Robot rescued/ })).toHaveAttribute(
@@ -99,6 +100,26 @@ test('the result opens the replay as well, also with the keyboard alone', async 
   await page.keyboard.press('Enter');
   await expect(result(page)).toBeVisible();
   await expect(button).toBeFocused();
+});
+
+test('Tab goes round in the replay, in both directions', async ({ page }) => {
+  await playWithMistake(page);
+  await page.keyboard.press('KeyV');
+  const room = replay(page);
+  await expect(room).toBeVisible();
+  // Every press waits for a picture, and a slow machine draws few of them. So only the two ends.
+  const ends = await room.evaluateHandle((element) => {
+    const stops = [
+      ...element.querySelectorAll<HTMLElement>('a, button, input, select, [tabindex]'),
+    ].filter((stop) => stop.tabIndex >= 0 && !stop.matches(':disabled') && stop.checkVisibility());
+    return { first: stops[0]!, last: stops.at(-1)!, count: stops.length };
+  });
+  expect(await ends.evaluate(({ count }) => count)).toBeGreaterThan(5);
+  await ends.evaluate(({ last }) => last.focus());
+  await page.keyboard.press('Tab');
+  expect(await ends.evaluate(({ first }) => first === document.activeElement)).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  expect(await ends.evaluate(({ last }) => last === document.activeElement)).toBe(true);
 });
 
 test('five seconds back undoes a mistake, and the result says so', async ({ page }) => {

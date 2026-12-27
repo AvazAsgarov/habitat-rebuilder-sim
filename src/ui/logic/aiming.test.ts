@@ -18,7 +18,9 @@ test('on Hard a hand that swings forward has to stop early', () => {
   const places = (id: string) => aiming(getRobot(id), 'hard').steps.map(({ place }) => place);
   expect(places('class-bot-plus')[0]).toBe('Stop right above a block');
   expect(places('tree-lifter')[0]).toBe('Stop about 4 cm short of a cone');
-  expect(places('roller-tube')[3]).toBe('Stop about 4 cm short of the middle of a container');
+  expect(places('roller-tube')[3]).toBe(
+    'Stop about 4 cm short of the middle of one half of a container',
+  );
   // A match starts higher than that, with every robot.
   for (const robot of ROBOTS) {
     expect(toolPointIn(robot, 'start')[1]).toBeGreaterThan(CONE.height + 0.05);

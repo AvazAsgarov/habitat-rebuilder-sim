@@ -7,16 +7,27 @@
  */
 import type { BufferGeometry } from 'three';
 import type { RobotDefinition } from '../../robots/types';
-import { conjugate, fromAxisAngle, rotate, sub, type Vec3 } from '../../shared/math';
+import { add, conjugate, fromAxisAngle, multiply, rotate, sub, type Vec3 } from '../../shared/math';
 import { ALUMINIUM, BLACK_PART, CHARCOAL, HOLE, RUBBER_BAND, SOFT_WHEEL } from '../shade/palette';
 import { circle, Sculpt, type Outline } from '../shade/sculpt';
 import { boxesOf, partOf, type Box } from './colliders';
-import { bolt, EXTRUSION, gearRadius, holes, rack, shaft, slider } from './kit';
+import {
+  bolt,
+  EXTRUSION,
+  holes,
+  pushing,
+  rack,
+  rackTooth,
+  SERVO_GEAR_RADIUS,
+  shaft,
+  slider,
+} from './kit';
 import { ARM_SPROCKET } from './roller-drive';
-import { draws, type Draw } from './types';
+import { draws, type Draw, type Gearing } from './types';
 
 const HALF = EXTRUSION / 2;
 const FACING_FRONT = fromAxisAngle([0, 1, 0], Math.PI / 2);
+const FACING_DOWN = fromAxisAngle([1, 0, 0], Math.PI / 2);
 const TEETH_OUT = fromAxisAngle([0, 0, 1], Math.PI / 2);
 
 /**
@@ -32,12 +43,15 @@ const toMechanism = (v: Vec3): Vec3 => rotate(conjugate(ACROSS), v);
  */
 export const RAIL = { x: -0.0505, y: 0.1325, length: 0.166 } as const;
 /** The servos sit upside down over the rail, and each turns a small gear below. */
-export const SERVO = { x: -0.0625, z: 0.036, gearX: -0.0525, teeth: 24 } as const;
-export const RACK = { x: SERVO.gearX + gearRadius(SERVO.teeth), y: 0.1465 } as const;
+export const SERVO = { x: -0.0625, z: 0.036, gearX: -0.0525 } as const;
+export const RACK = { x: SERVO.gearX + SERVO_GEAR_RADIUS, y: 0.1465 } as const;
 const RACK_SIZE = 0.0046;
 /** Outer radius of the hoops around the cage. The plate of each arm stays outside of it. */
 export const HOOP = 0.0462;
 const ARM_PLATE = 0.0354;
+/** As long as the two racks can be without touching each other in the middle. */
+const RACK_LENGTH = 0.0485;
+const RACK_MIDDLE = ARM_PLATE + 0.002 - RACK_LENGTH / 2;
 /** The band runs just in front of the hoops and just behind them. */
 const BAND = { x: HOOP + 0.002, y: 0.0965, radius: 0.0015 } as const;
 
@@ -57,6 +71,20 @@ const rearUpper = (middle: number): Outline => [
   [middle + 0.0015, ARM_SPROCKET.y + 0.0035],
   [middle - 0.003, ARM_SPROCKET.y + 0.0035],
 ];
+
+/** The gear of the servo that moves this arm, as seen from the tube. */
+export function servoGearing(robot: RobotDefinition, id: string): Gearing {
+  const out = partOf(robot, id.replace('arm', 'roller')).at[0] < partOf(robot, id).at[0] ? 1 : -1;
+  return pushing(robot, {
+    on: 'tube',
+    at: add(robot.gripper.toolPoint, rotate(ACROSS, [SERVO.gearX, RACK.y, out * SERVO.z])),
+    seat: multiply(ACROSS, FACING_DOWN),
+    by: id,
+    towards: rotate(ACROSS, [1, 0, 0]),
+    slide: rotate(ACROSS, [0, 0, 1]),
+    tooth: rackTooth(RACK_LENGTH) + out * (RACK_MIDDLE - SERVO.z),
+  });
+}
 
 export function drawArm(robot: RobotDefinition, id: string): BufferGeometry {
   const s = new Sculpt();
@@ -142,10 +170,8 @@ function arm(s: Sculpt, robot: RobotDefinition, id: string): void {
 
   (isRear ? rearPlate : frontPlate)(s, out);
   slider(s, 0.0162, HALF + 0.002, [RAIL.x, RAIL.y, out * (ARM_PLATE - 0.001 - 0.0081)]);
-  // As long as the two racks can be without touching each other in the middle.
-  const rackLength = 0.046;
-  s.within([RACK.x, RACK.y, out * (ARM_PLATE - 0.001 - rackLength / 2 + 0.003)], TEETH_OUT, () =>
-    rack(s, rackLength, RACK_SIZE, RACK_SIZE),
+  s.within([RACK.x, RACK.y, out * RACK_MIDDLE], TEETH_OUT, () =>
+    rack(s, RACK_LENGTH, RACK_SIZE, RACK_SIZE),
   );
   rubberBand(s, robot, id, out);
 }

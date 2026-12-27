@@ -19,6 +19,16 @@ const under = (page: Page, heading: string): Locator =>
     .locator('section', { has: page.getByRole('heading', { name: heading, exact: true }) })
     .last();
 
+test('the first press counts, however late the first picture comes', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = () => 0;
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Robot', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(classBot!.name);
+});
+
 test('plate, robot page and recipe speak of the robot that was chosen', async ({ page }) => {
   await page.goto('/');
   for (const robot of ROBOTS) {
@@ -46,15 +56,27 @@ for (const [width, height] of [
 ] as const) {
   test(`at ${width} x ${height} all that starts a match is in view`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await visitWith(page, { settings: { modeId: 'bot-match' } });
-    for (const name of [...MODES.map(({ title }) => title), 'Champion', 'Hard']) {
+    await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'champion' } });
+    const alone = MODES.filter(({ opponent }) => opponent !== 'friend');
+    for (const name of [...alone.map(({ title }) => title), 'Champion', 'Hard']) {
       await expect(page.locator('.front label', { hasText: name })).toBeInViewport({ ratio: 1 });
     }
     await expect(page.locator('.picker label', { hasText: classBot!.name })).toBeInViewport({
       ratio: 1,
     });
-    await expect(page.getByText('calm speed')).toBeInViewport({ ratio: 1 });
-    for (const name of [/^Next step/, /^Path/, 'Start', 'Settings', 'Full screen']) {
+    // Both speeds stand side by side.
+    for (const text of ['calm speed', 'Bot: full speed']) {
+      await expect(page.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    for (const name of [
+      /^Next step/,
+      /^Path/,
+      'Start',
+      /^Two players/,
+      'Next robot of the bot',
+      'Settings',
+      'Full screen',
+    ]) {
       await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
     }
     await expect(page.getByText('Not affiliated')).toBeInViewport({ ratio: 1 });

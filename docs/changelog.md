@@ -2,6 +2,83 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.6.0 Two players, 2026-12-27
+
+Two people, one keyboard: against each other, or one robot with a driver and an operator.
+
+**New**
+
+- Two players: three minutes against a friend. Each of you has a robot, a level of help, a speed and a camera of your own.
+- A crew: one drives, the other one has the arm and the claw, as the rules of the competition allow. It works in free practice, in the solo match and against a bot. Together you can do exactly what one player can. Only to go back five seconds you stop the match first.
+- Keys for two that work on every layout and without a block of numbers. Some keyboards lose a key when many are down. A check before your first match finds out which ones. Then a second set of keys may help. If it does not, a second keyboard on USB does, or you share one robot and hold fewer keys at once.
+- A page for the two of you. A drawn keyboard shows who has which keys. Each chooses with their own hands, and when both are ready the match starts.
+- Two halves of the picture with one clock between them. Each half shows only what is about its own robot, and the mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window. When the window is too narrow, the match waits and says so.
+- The crew learns five short calls, such as "Bumper!" for "arm up". On Easy the display shows the next one, and every hint names the driver or the operator.
+- A result for two: who won, what decided it and what each team lost points for. Then play again, or swap sides or jobs.
+- The list of your results keeps matches of two as well, with both scores. Only matches that you play alone count for your best.
+- The replay shows the mistakes of both of you, or only yours.
+- Two players hold the key for a rescue for half a second. The display says so at once, and a slip onto the key costs nothing.
+- The hints say when a rescue or a repair is free: while your robot is completely inside its own Starting Plot.
+- What you choose against a friend changes nothing for your matches alone.
+- `Tab` lies beside `Q`. In a match it does nothing, so a slip onto it does not stop the match.
+- While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
+- In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
+- Foam that was pressed shows its dent, in a match and in a replay.
+- Play on the red side: in the settings, for every mode with one player. Everything is the other way round there, and in a real match you may have to start there.
+- After a defeat one sentence says why the bot had more trees: it was faster on every trip, it carried more, or you stood still for a long time.
+- The page of each robot begins with its catch, and so does the comparison. Tree Lifter and Roller Tube stack in the nursery, and nobody has said yet that this is allowed. So the comparison calls them "Best if allowed".
+- The page of each robot says what your team has to program itself. Our robots do it from the start.
+
+**Better**
+
+- Loose cones hardly slow your robot down any more, as real foam would. Before, twelve cones in one block stopped every robot at low power, and so did a single cone between a robot and the wall beside it.
+- The lifts of Tree Lifter and Roller Tube bend a little when they hit something, as thin metal does. Before, a wall could give them more energy than they brought, and some landed on their backs.
+- A cone tips more easily, because its weight now sits where its shape has it, 7 mm higher than before. A whole tree in the claw of Tree Lifter falls apart on the bumper when you cross it fast. So the display says when to hold `Shift`, and the recipe of the robot does, too. At Calm speed nothing falls.
+- Pressed foam no longer shoots a robot across the field. In 200 rough matches that happened twice in version 0.5.0 and not once now.
+- A crash into a wall stops your robot instead of throwing it back. At full speed it now goes back 1 to 6 cm; before, it was up to 27 cm.
+- With breakdowns on, a calm hit at a wall never costs you the servo of the hand. At full speed with the hand out, the two lifts always lose it.
+- The display waits until the hand has let go before it says "Take the hand away". Whoever left too soon pulled the tree over.
+- Three stars never ask for more than our exact driver reaches. With Roller Tube in Precision they did.
+- Foam drives differently now, so nobody has to beat a best run of an older version. The list still shows those runs, with their version.
+- A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it. It says the same when your hand is still down in a container and you want to drive off.
+- The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
+- The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
+- Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.
+- The home screen and the results name both robot speeds, yours and that of the bot.
+- The scenes of a replay stand in the order of the match.
+- The keys below the field fit in one row at the notebook size of 1366 x 768.
+- On a phone the page says that you need a laptop with a keyboard, shows the film and copies the link for you. A link that you send in a chat has a picture, a title and a sentence.
+- You choose the robot of the bot on the home screen, right below the bot. It was at the end of the settings.
+- "Behind" goes to the side at a container, so the arm no longer lies over it. "Behind" and "Claw" keep the robot clear of the score and the keys, also in a small window.
+- The small orange gears of the servos turn with the racks that they push.
+- At the bumper a crossing counts only when a wheel stands on the opponent's half. To touch its edge while you pick up pieces costs nothing. The card says "Wrong half of the bumper", and the replay draws the border over it.
+- Every ram costs 100 points, however soon it follows the last one. Before, 20 rams half a second apart cost 100 together. A rebound still counts once.
+- What the robot still holds at 0:00 costs 50 points for each piece, like a loose one, unless the robot is back in the nursery. The rules of 2027 do not say it, but those of 2026 and 2023 did. In the last 30 seconds the counter "Carrying" shows the price.
+- You may touch both tapes. The border is the far edge of the second one, 3 inches farther than before, as the field plan says.
+- A piece on your side is free only when the other robot brought it while yours stood still. What your own arm knocks over the line counts now.
+- Who leaves the nursery on the wrong side reads about the nursery and its green tape, not about two tapes that are not there.
+- A fourth loose piece in the last second costs the 300 points too.
+- The key help says that a rescue is free in your own Starting Plot.
+- Too many loose pieces cost points once they lie there for a whole second. Before, a cone that was a finger's width over the line for a moment could cost 300, and no referee would have seen it.
+- The tips for the first tree and for the wall now give the same distance.
+- The rules reference says what the competition asks for before and at the finals, with the age of the students and the Finalist Guide.
+- The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
+- The bot does better when you push or ram it, but it still loses points then, and often more than it earns. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. When it works itself free at a container, it stays on its side. When it finds no way, it asks for a rescue instead of standing still for up to two minutes.
+- The bot no longer drives into a robot that lies on its back.
+- With a whole tree in the claw, Tree Lifter's bot slows down at the bumper, as the app tells you to. Left alone, the Champion now mostly builds seven trees, not eight.
+- With nothing left to do, the bot drives back to its start. Near the end it takes no piece that it cannot bring away in time, and above the nursery it lets go of what it holds.
+- After a repair the bot lifts its hand first. Before, it could push away every piece that it wanted to take.
+- The bot carries blocks and cones that fell over off its side. A piece that it missed twice it leaves alone.
+- A rescued robot stands where it can drive off: 30 cm away from the robot that was in its way, if there is room.
+- A robot no longer stays slow when both `Shift` keys were down.
+- Whoever still presses `Space` or `Enter` when the clock ends starts no new match any more. The result stays until you have seen it. A break that comes by itself waits for you in the same way.
+
+**For contributors**
+
+- A match has one or two players and each has their own commands, speed and rescue. `src/app/people.ts` says which key belongs to whom.
+- `Referee.score` is the count of a match that is over. `Referee.scoreSoFar` leaves out what only the end can say: pieces in the hand, and a fourth loose piece of the last second.
+- A robot says in `catch` what speaks against it. A result against a bot says in `work` how both robots worked.
+
 ## 0.5.0 VAR, 2026-12-25
 
 See what went wrong, go back and do it better.

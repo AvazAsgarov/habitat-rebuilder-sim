@@ -9,6 +9,7 @@ import {
   type Texture,
 } from 'three';
 import type { Vec3 } from '../../shared/math';
+import { DENT, DENT_SLOPE } from './dent.glsl';
 
 export interface SurfaceOptions {
   /** Reads the `surface` attribute written by Sculpt: roughness, metalness, occlusion. */
@@ -27,6 +28,8 @@ export interface SurfaceOptions {
   readonly floorShade?: Texture;
   /** For things that stand on the ground: takes only the shadow of the rails. */
   readonly sunOnly?: boolean;
+  /** Foam: gives way where the instance attributes `dentPlace` and `dentPush` say. */
+  readonly dents?: boolean;
   /** Edge length in metres of the square that `floorShade` covers. */
   readonly floorShadeSize?: number;
   /** With `floorShade`: where the sun falls through the windows (b), over this part of the floor. */
@@ -100,6 +103,7 @@ export function surfaceMaterial(
     floorShade && '#define FLOOR_SHADE',
     options.sunOnly && '#define SUN_ONLY',
     beams && '#define BEAMS',
+    options.dents && '#define DENTS',
   ]
     .filter(Boolean)
     .join('\n');
@@ -137,6 +141,14 @@ export function surfaceMaterial(
       #endif
       #ifdef BEAMS
         varying vec2 vBeamsUv;
+      #endif
+      #ifdef DENTS
+        attribute vec3 dentPlace;
+        attribute vec3 dentPush;
+        varying vec3 vFoam;
+        flat varying vec3 vDentPlace;
+        flat varying vec3 vDentPush;
+        ${DENT}
       #endif`,
     );
     vertex = swap(
@@ -155,7 +167,24 @@ export function surfaceMaterial(
         #ifdef BEAMS
           vBeamsUv = ( floorAt - BEAMS_FROM ) / BEAMS_SIZE;
         #endif
+      #endif
+      #ifdef DENTS
+        vFoam = position;
+        vDentPlace = dentPlace;
+        vDentPush = dentPush;
+        float deep = length( dentPush );
+        if ( deep > 0.0 ) transformed += dentPush / deep * dentAt( position, dentPlace, dentPush );
       #endif`,
+    );
+    // The map of the shadows knows no dents. Without this the foam would shade its own dent.
+    vertex = swap(
+      vertex,
+      'worldpos_vertex',
+      /* glsl */ `
+      #ifdef DENTS
+        transformed = position;
+      #endif
+      #include <worldpos_vertex>`,
     );
     shader.vertexShader = vertex;
 
@@ -179,6 +208,12 @@ export function surfaceMaterial(
       #ifdef BEAMS
         varying vec2 vBeamsUv;
         uniform sampler2D beamsMap;
+      #endif
+      #ifdef DENTS
+        varying vec3 vFoam;
+        flat varying vec3 vDentPlace;
+        flat varying vec3 vDentPush;
+        ${DENT}
       #endif`,
     );
     fragment = swap(
@@ -231,6 +266,9 @@ export function surfaceMaterial(
       fragment,
       'normal_fragment_maps',
       /* glsl */ `
+      #ifdef DENTS
+        ${DENT_SLOPE}
+      #endif
       #ifdef RELIEF
       {
         // Tangent frame from the texture coordinates (Mikkelsen, "Bump Mapping Unparametrized Surfaces").

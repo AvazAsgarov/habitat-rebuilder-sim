@@ -24,7 +24,7 @@ const clip = (time: number, change: Partial<Clip> = {}): Clip => ({
 const early = clip(20);
 const late = clip(60);
 const tree = clip(40, { kind: 'tree', rule: 'S-TREE', points: 140 });
-const CLIPS = [tree, early, late];
+const CLIPS = [early, tree, late];
 
 const ui = { openReplay: vi.fn(), drawReplay: vi.fn<(state: ReplayState) => void>() };
 const view = {
@@ -48,9 +48,10 @@ beforeEach(() => {
 const open = (clips: readonly Clip[], modeId = 'solo-match'): void =>
   room.open(
     { type: 'review', clips, moments: [], start: 0, end: 100 },
-    'blue',
-    getMode(modeId),
-    'top',
+    {
+      ...{ mode: getMode(modeId), team: 'blue', mistakeOf: 'blue' },
+      cameraOf: () => 'top',
+    },
   );
 const draw = (seconds = 0): ReplayState => {
   for (let ms = 0; ms <= seconds * 1000; ms += 20) room.draw((nowMs += 20));
@@ -67,7 +68,7 @@ test('begins with the last mistake and stops at the step in which it counted', (
 });
 
 test('without a mistake it begins with what counted most, without anything with the last seconds', () => {
-  open([tree, clip(50, { team: 'red' })]);
+  open([clip(10, { kind: 'lead', rule: 'S-BLOCK2', points: 30 }), tree, clip(50, { team: 'red' })]);
   expect(draw().clip).toBe(tree);
   open([]);
   const { time, clip: shown, isPlaying } = draw();
@@ -108,11 +109,11 @@ test('a picture that arrives after closing does not cover the match', () => {
 test('the arrows walk through the list, round and round', () => {
   open(CLIPS);
   press(REPLAY_KEYS.next);
-  expect(draw().clip).toBe(tree);
+  expect(draw().clip).toBe(early);
   press(REPLAY_KEYS.previous);
   expect(draw().clip).toBe(late);
   press(REPLAY_KEYS.previous);
-  expect(draw().clip).toBe(early);
+  expect(draw().clip).toBe(tree);
 });
 
 test('whoever watches on gets every ruling as it is made', () => {
@@ -135,6 +136,42 @@ test('a held key steps on, but does not choose or stop again and again', () => {
   expect(press(REPLAY_KEYS.play, true)).toBe(true);
   expect(draw()).toMatchObject({ clip: late, isPlaying: false });
   expect(press('KeyW', false)).toBe(false);
+});
+
+test('of two friends each can walk through their own scenes', () => {
+  const theirs = clip(80, { team: 'red' });
+  room.open(
+    { type: 'review', clips: [...CLIPS, theirs], moments: [], start: 0, end: 100 },
+    {
+      ...{ mode: getMode('friend-match'), team: 'blue', mistakeOf: null },
+      cameraOf: (team) => (team === 'red' ? 'chase' : 'top'),
+    },
+  );
+  expect(ui.openReplay.mock.lastCall![0]).toMatchObject({ isDuel: true, isFriends: true });
+  // Of all mistakes the last one, whoever made it.
+  expect(draw()).toMatchObject({ clip: theirs, only: null });
+  // Nothing of it can be seen from close up, so each scene is seen as its own player saw it.
+  expect(view.lookFrom.mock.lastCall).toEqual(['chase', 'red']);
+  room.only('blue');
+  expect(draw()).toMatchObject({ clip: late, only: 'blue' });
+  expect(view.lookFrom.mock.lastCall).toEqual(['top', 'blue']);
+  press(REPLAY_KEYS.next);
+  expect(draw().clip).toBe(early);
+  press(REPLAY_KEYS.previous);
+  expect(draw().clip).toBe(late);
+  // It shows one of these already, so it goes on.
+  room.only(null);
+  expect(draw()).toMatchObject({ clip: late, only: null });
+  room.only('red');
+  press(REPLAY_KEYS.next);
+  expect(draw().clip).toBe(theirs);
+});
+
+test('Enter plays and stops as well, for whoever sits on the right', () => {
+  open(CLIPS);
+  draw();
+  expect(press(REPLAY_KEYS.playRight)).toBe(true);
+  expect(draw().isPlaying).toBe(false);
 });
 
 test('the speed stays for the next replay', () => {
@@ -233,4 +270,31 @@ describe('at the spot', () => {
     room.nextCamera();
     expect(press(SPOT_KEYS.right)).toBe(false);
   });
+});
+
+test('without a scene the picture is seen as the chosen one of two friends has seen it', () => {
+  const at = [0, 0, 0] as const;
+  const theirs = clip(60, { team: 'red', at });
+  const openFor = (clips: readonly Clip[]): void =>
+    room.open(
+      { type: 'review', clips, moments: [], start: 0, end: 100 },
+      {
+        ...{ mode: getMode('friend-match'), team: 'blue', mistakeOf: 'red' },
+        cameraOf: (team) => (team === 'red' ? 'chase' : 'top'),
+      },
+    );
+  openFor([clip(20, { at }), theirs]);
+  room.only('red');
+  draw();
+  answer();
+  expect(draw()).toMatchObject({ clip: theirs, camera: 'spot' });
+  room.seek(90);
+  expect(draw().clip).toBeNull();
+  expect(draw()).toMatchObject({ camera: 'chase', only: 'red' });
+  expect(view.lookFrom.mock.lastCall).toEqual(['chase', 'red']);
+  // Also when there is no scene at all.
+  openFor([]);
+  expect(view.lookFrom.mock.lastCall).toEqual(['top', 'blue']);
+  room.only('red');
+  expect(view.lookFrom.mock.lastCall).toEqual(['chase', 'red']);
 });

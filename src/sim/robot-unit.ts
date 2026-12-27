@@ -133,6 +133,7 @@ export class RobotUnit {
       joints: controller.joints(),
       gripClosed: controller.gripClosed,
       footprint: this.footprint(),
+      wheels: body.wheels.map(({ position: [x, , z] }): Vec2 => [x, z]),
       toolPoint: apply(body.part(part).transform, toolPoint),
       landing: apply(body.transform, this.landing),
       current: controller.amperes,

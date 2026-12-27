@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { ROBOTS } from '../../src/robots';
 import { tabTo } from './keyboard';
 import { expect, test } from './problems';
+import { waitForButtons } from './quiet-keys';
 import { result, visitWith } from './visit';
 
 const [classBot, treeLifter] = ROBOTS;
@@ -41,23 +42,30 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Bot'), 'Regular');
   await expect(record(page)).toHaveText('');
-  await tabTo(page, 'Settings');
+  const robotOfBot = page.getByRole('group', { name: 'Robot of the bot' });
+  await expect(robotOfBot).toContainText('Same as mine');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(robotOfBot.getByRole('button', { name: 'Next robot of the bot' })).toBeFocused();
   await page.keyboard.press('Enter');
-  const robotOfBot = page.getByLabel('Robot of the bot');
-  await robotOfBot.focus();
-  await page.keyboard.press('T');
-  await expect(robotOfBot).toHaveValue(treeLifter!.id);
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
-  await page.getByRole('button', { name: 'Start' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(robotOfBot).toContainText(treeLifter!.name);
+  await tabTo(page, 'Start');
   await page.keyboard.press('Enter');
 
   const own = board(page, 'You').locator('.score-number');
   await expect(own).toHaveText('0', { timeout: 30_000 });
   await expect(board(page, 'Regular bot')).toBeVisible();
-  await expect(page.getByRole('timer')).toHaveText(/2:5\d/, { timeout: 30_000 });
+  const timer = page.getByRole('timer');
+  await expect(timer).toHaveText(/2:5\d/, { timeout: 30_000 });
+  const secondsLeft = async (): Promise<number> => {
+    const [minutes, seconds] = (await timer.innerText()).split(':').map(Number);
+    return minutes! * 60 + seconds!;
+  };
+  // By the clock of the match: on a slow machine the robot would still stand in its Starting Plot.
+  const until = (await secondsLeft()) - 4;
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(3000);
+  await expect.poll(secondsLeft, { timeout: 60_000 }).toBeLessThanOrEqual(until);
   await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyT');
   await expect(page.getByRole('log', { name: 'Lost points' })).toHaveText(
@@ -80,11 +88,13 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await expect(title).toBeVisible({ timeout: 20_000 });
   await expect(title).toHaveText(/^Stopped after 0:\d\d$/);
   await expect(end.locator('.final-blue strong')).toHaveText('\u221250');
-  await expect(end).toContainText('Class Bot Plus with Easy help against Tree Lifter.');
+  await expect(end).toContainText(
+    'Class Bot Plus, Easy, calm speed, against Tree Lifter, normal speed',
+  );
   await expect(end).toContainText('Only a whole match counts.');
 
   // The first second after the match belongs to keys that are still held.
-  await page.waitForTimeout(1100);
+  await waitForButtons(page);
   await page.keyboard.press('Enter');
   await expect(board(page, 'Regular bot')).toBeVisible({ timeout: 30_000 });
   await expect(own).toHaveText('0');
@@ -94,7 +104,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await page.reload();
   // Without a graphics card the first picture of a page takes many seconds.
   await expectPainted(choices(page, 'Bot'), 'Regular', { timeout: 30_000 });
-  await expect(robotOfBot).toHaveValue(treeLifter!.id);
+  await expect(robotOfBot).toContainText(treeLifter!.name);
   // Only a whole match counts.
   await expect(record(page)).toHaveText('');
 });

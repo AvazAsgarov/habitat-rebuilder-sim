@@ -1,5 +1,5 @@
 /** Where the camera stands. Pure numbers, so that the limits can be tested without a screen. */
-import { clamp, type Vec3 } from '../shared/math';
+import { add, clamp, dot, scale, sub, type Vec3 } from '../shared/math';
 import type { CameraMode } from '../progress/types';
 import {
   CONTAINER,
@@ -13,7 +13,7 @@ import {
 } from '../spec/field';
 import { degrees } from '../spec/units';
 import { Follow, mix, smoothstep } from './follow';
-import { IDLE_SPOT } from './idle';
+import { IDLE_SPOTS } from './idle';
 import type { Covered, Edges } from './types';
 
 export type Point = [x: number, y: number, z: number];
@@ -110,11 +110,17 @@ export const liftOver = (position: Point, spare = 0): Point => [
   position[2],
 ];
 
+/** 0 in a usual window, about 1 in half of a wide one, and up to 1.6 where it is even narrower. */
+const slimness = (aspect: number): number => clamp((1.4 - aspect) / 0.5, 0, 1.6);
+
+/** The side on which the cameras near a robot stand: towards the middle of the field, not the wall. */
+const inwardsOf = (team: Team): 1 | -1 => (team === 'blue' ? 1 : -1);
+
 /** The driver's own eyes: outside the wall, behind the Starting Plot. */
 class DriverRig implements Rig {
-  private readonly yaw = new Follow(0.7);
+  private readonly yaw = new Follow(0.6);
   private readonly pitch = new Follow(0.7);
-  private readonly fov = new Follow(0.9);
+  private readonly fov = new Follow(0.7);
 
   update({ team, robot, tool, aspect, covered }: Subject, dt: number): CameraPose {
     const eye = driverEye(team);
@@ -138,45 +144,44 @@ class DriverRig implements Rig {
     const ways = points.map(wayTo);
     // The trees of both teams only need room below the score, not at the sides.
     const trees = CONTAINER_SPOTS.map(({ position: [x, , z] }) => wayTo([x, TREE_TOP, z]));
-    const yaws = ways.map((way) => way.yaw);
-    const [yaw0, yaw1] = [Math.min(...yaws), Math.max(...yaws)];
-    const edge = degrees(5);
-    const wide = 2 * Math.atan(Math.tan((yaw1 - yaw0) / 2 + edge) / aspect);
-    const least = clamp(wide, degrees(27), degrees(58));
-    const middle = (yaw0 + yaw1) / 2;
-    const inwards = Math.atan2(-eye[0], eye[2]) - middle;
-    let [aim, tilt, view] = [middle, 0, least];
+    // In half a window there is no room to give away at the sides.
+    const slim = slimness(aspect);
+    const edge = mix(degrees(6.5), degrees(1.5), Math.min(1, slim));
+    const most = degrees(67 + 14 * slim);
+    const inwards = Math.atan2(-eye[0], eye[2]);
+    let [aim, tilt, view] = [ways[0]!.yaw, degrees(-20), degrees(40)];
     // How high something appears depends on how far it is to the side, and the other way round.
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 6; i++) {
+      const across = ways.map(({ yaw, far, up }) => {
+        const ahead = far * Math.cos(yaw - aim) * Math.cos(tilt) + up * Math.sin(tilt);
+        return (far * Math.sin(yaw - aim)) / ahead;
+      });
+      const [left, right] = [Math.min(...across), Math.max(...across)];
+      const half = Math.atan((right - left) / 2) + edge;
+      const middle = aim + Math.atan((left + right) / 2);
+      // Turned to the middle of the field as far as that keeps everything in the picture.
+      const room = Math.max(0, Math.atan(Math.tan(view / 2) * aspect) - half);
+      aim = middle + 0.7 * clamp(inwards - middle, -room, room);
+      // Without room for both, the robot comes first and the containers go out of the picture.
+      const missing = Math.max(0, half - Math.atan(Math.tan(most / 2) * aspect));
+      aim += 1.2 * missing * Math.sign(ways[0]!.yaw - middle);
       const pitches = [...ways, ...trees].map(({ yaw, far, up }) =>
         Math.atan2(up, far * Math.cos(yaw - aim)),
       );
-      [tilt, view] = fitBetween(
-        Math.min(...pitches),
-        Math.max(...pitches),
-        least,
-        degrees(65),
-        covered,
-      );
-      // Turned to the middle of the field as far as that keeps everything in the picture.
-      const room = Math.atan(Math.tan(view / 2) * aspect) - (yaw1 - yaw0) / 2 - edge;
-      aim = middle + Math.sign(inwards) * clamp(Math.abs(inwards), 0, Math.max(0, room)) * 0.7;
+      const wide = clamp(2 * Math.atan(Math.tan(half) / aspect), degrees(25), most);
+      [tilt, view] = fitBetween(Math.min(...pitches), Math.max(...pitches), wide, most, covered);
     }
     const fov = this.fov.update(view, dt);
     const yaw = this.yaw.update(aim, dt);
     const pitch = this.pitch.update(tilt, dt);
-    const distance = Math.hypot(robot[0] - eye[0], robot[1] - eye[1], robot[2] - eye[2]);
-    return {
-      position: eye,
-      target: [
-        eye[0] + Math.sin(yaw) * Math.cos(pitch) * distance,
-        eye[1] + Math.sin(pitch) * distance,
-        eye[2] - Math.cos(yaw) * Math.cos(pitch) * distance,
-      ],
-      fov,
-      up: UP,
-      shift: CENTRED,
-    };
+    const front: Vec3 = [
+      Math.sin(yaw) * Math.cos(pitch),
+      Math.sin(pitch),
+      -Math.cos(yaw) * Math.cos(pitch),
+    ];
+    // The point of the line of sight that is nearest to the robot.
+    const target = add(eye, scale(front, dot(front, sub(robot, eye))));
+    return { position: eye, target: [...target], fov, up: UP, shift: CENTRED };
   }
 }
 
@@ -197,30 +202,62 @@ const nearestContainer = (x: number, z: number): number =>
   Math.min(...CONTAINER_SPOTS.map(({ position }) => Math.hypot(position[0] - x, position[2] - z)));
 
 /**
- * Behind the robot. Close to a container it rises, comes nearer and steps to the side, because the
- * distance between claw and container cannot be judged from straight behind.
+ * Puts what a camera looks at into the middle of what the match display leaves free. Where that is
+ * less than usual, as in a small window, the camera sees more, so the robot still has room.
  */
+class FreePart {
+  private readonly edges = [new Follow(0.4), new Follow(0.4)] as const;
+
+  fit(fov: number, covered: Edges, dt: number): Pick<CameraPose, 'fov' | 'shift'> {
+    const top = this.edges[0].update(covered.top, dt);
+    const bottom = this.edges[1].update(covered.bottom, dt);
+    const usual = 1 - USUAL_EDGES.top - USUAL_EDGES.bottom;
+    const wider = Math.max(1, usual / Math.max(0.3, 1 - top - bottom));
+    // Moving the picture, not the camera: it still looks at the same thing from the same side.
+    return { fov: 2 * Math.atan(Math.tan(fov / 2) * wider), shift: [0, bottom - top] };
+  }
+}
+
+/**
+ * Behind the robot. Close to a container it goes to the side and comes nearer: from there the arm
+ * lies beside the container in the picture and not over it, and the distance between claw and
+ * container can be judged.
+ */
+const BEHIND = {
+  far: { distance: 1.25, pitch: degrees(34), side: 0, fov: degrees(48) },
+  near: { distance: 0.95, pitch: degrees(40), side: degrees(60), fov: degrees(42) },
+  /** How far the camera then looks away from the robot and towards the claw. */
+  towards: 0.55,
+  /** In half a window robot and container need more room, and more of the robot's side. */
+  slim: { distance: 0.17, towards: -0.2 },
+} as const;
+
 class ChaseRig implements Rig {
+  private readonly free = new FreePart();
   private readonly heading = new Follow(0.32);
   private readonly near = new Follow(0.55);
   private readonly target = [new Follow(0.16), new Follow(0.3), new Follow(0.16)] as const;
 
-  update({ robot, heading, tool }: Subject, dt: number): CameraPose {
+  update({ team, robot, heading, tool, aspect, covered }: Subject, dt: number): CameraPose {
     const near = this.near.update(
       1 - smoothstep(0.24, 0.6, nearestContainer(tool[0], tool[2])),
       dt,
     );
+    const slim = slimness(aspect);
+    const { far, near: close, slim: more } = BEHIND;
     const yaw = this.heading.turn(heading, dt);
     const ahead = 0.27;
+    const towards = (BEHIND.towards + more.towards * slim) * near;
     const goal: Vec3 = [
-      mix(robot[0] + Math.cos(heading) * ahead, tool[0], 0.75 * near),
-      mix(robot[1] + 0.12, tool[1] + 0.05, 0.75 * near),
-      mix(robot[2] - Math.sin(heading) * ahead, tool[2], 0.75 * near),
+      mix(robot[0] + Math.cos(heading) * ahead, tool[0], towards),
+      mix(robot[1] + mix(0.07, 0.12, near), tool[1] + 0.05, towards),
+      mix(robot[2] - Math.sin(heading) * ahead, tool[2], towards),
     ];
     const target = this.target.map((follow, i) => follow.update(goal[i]!, dt)) as Point;
-    const distance = mix(1.25, 0.86, near);
-    const pitch = mix(degrees(34), degrees(55), near);
-    const from = yaw + Math.PI + mix(0, degrees(45), near);
+    const distance = mix(far.distance, close.distance + more.distance * slim, near);
+    const pitch = mix(far.pitch, close.pitch, near);
+    const side = mix(far.side, close.side, near) * inwardsOf(team);
+    const from = yaw + Math.PI + side;
     const flat = distance * Math.cos(pitch);
     return {
       position: clearWalls([
@@ -229,7 +266,49 @@ class ChaseRig implements Rig {
         target[2] - Math.sin(from) * flat,
       ]),
       target,
-      fov: mix(degrees(48), degrees(42), near),
+      ...this.free.fit(mix(far.fov, close.fov, near), covered, dt),
+      up: UP,
+    };
+  }
+}
+
+/** Distance from the hand to the middle of the nearest container of this team, seen from above. */
+export const nearestOwn = (team: Team, [x, , z]: Vec3): number =>
+  Math.min(
+    ...CONTAINER_SPOTS.filter((spot) => spot.team === team).map(({ position }) =>
+      Math.hypot(position[0] - x, position[2] - z),
+    ),
+  );
+
+/**
+ * At a container, for the small picture of the hand: from the same side as the camera behind, but
+ * so near that hand and container fill the picture.
+ */
+export class ContainerRig implements Rig {
+  private readonly heading = new Follow(0.32);
+  private readonly target = [new Follow(0.16), new Follow(0.16)] as const;
+  private readonly above = new Follow(0.4);
+
+  update({ team, heading, tool }: Subject, dt: number): CameraPose {
+    // While the hand is still high above the container, a little of both.
+    const above = this.above.update(Math.max(0, tool[1] - CONTAINER.height), dt);
+    const target: Point = [
+      this.target[0].update(tool[0], dt),
+      CONTAINER.height + 0.4 * above,
+      this.target[1].update(tool[2], dt),
+    ];
+    // From here the fingers, the cage and the rim of the container hide least of all.
+    const [distance, pitch, side] = [0.85 + 0.6 * above, degrees(38), degrees(60)];
+    const from = this.heading.turn(heading, dt) + Math.PI + side * inwardsOf(team);
+    const flat = distance * Math.cos(pitch);
+    return {
+      position: clearWalls([
+        target[0] + Math.cos(from) * flat,
+        target[1] + distance * Math.sin(pitch),
+        target[2] - Math.sin(from) * flat,
+      ]),
+      target,
+      fov: degrees(27),
       up: UP,
       shift: CENTRED,
     };
@@ -284,11 +363,12 @@ class TopRig implements Rig {
 
 /** Over the robot's shoulder at the claw, from the side, so that both directions can be judged. */
 class ClawRig implements Rig {
+  private readonly free = new FreePart();
   private readonly heading = new Follow(0.22);
   private readonly near = new Follow(0.5);
   private readonly target = [new Follow(0.1), new Follow(0.18), new Follow(0.1)] as const;
 
-  update({ heading, tool }: Subject, dt: number): CameraPose {
+  update({ team, heading, tool, covered }: Subject, dt: number): CameraPose {
     const yaw = this.heading.turn(heading, dt);
     const goal: Vec3 = [tool[0], tool[1] + 0.012, tool[2]];
     const target = this.target.map((follow, i) => follow.update(goal[i]!, dt)) as Point;
@@ -299,7 +379,7 @@ class ClawRig implements Rig {
     );
     const distance = 0.5;
     const pitch = mix(degrees(40), degrees(55), near);
-    const from = yaw + Math.PI + mix(degrees(52), degrees(46), near);
+    const from = yaw + Math.PI + mix(degrees(52), degrees(46), near) * inwardsOf(team);
     const flat = distance * Math.cos(pitch);
     return {
       position: clearWalls([
@@ -308,9 +388,8 @@ class ClawRig implements Rig {
         target[2] - Math.sin(from) * flat,
       ]),
       target,
-      fov: degrees(36),
+      ...this.free.fit(degrees(36), covered, dt),
       up: UP,
-      shift: CENTRED,
     };
   }
 }
@@ -350,13 +429,19 @@ export function distanceTo(
 }
 
 /** Puts the robot behind the menu into the middle of what the menu leaves free, and sways a little. */
-export function idlePose(seconds: number, aspect: number, { left, bottom }: Covered): CameraPose {
+export function idlePose(
+  seconds: number,
+  aspect: number,
+  { left, bottom }: Covered,
+  team: Team = 'blue',
+): CameraPose {
   const phase = (seconds / IDLE_PERIOD) * 2 * Math.PI;
   const angle = degrees(-4) + degrees(6) * Math.sin(phase);
   const view = { fov: IDLE_FOV, pitch: IDLE_PITCH, aspect };
   const distance = distanceTo(DRUM, view, { left, bottom });
   const [cos, sin] = [Math.cos(IDLE_PITCH), Math.sin(IDLE_PITCH)];
-  const target: Point = [IDLE_SPOT.x, DRUM.height / 2, IDLE_SPOT.z];
+  const { x, z } = IDLE_SPOTS[team];
+  const target: Point = [x, DRUM.height / 2, z];
   return {
     position: [
       target[0] + Math.sin(angle) * cos * distance,

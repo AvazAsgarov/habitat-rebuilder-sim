@@ -2,42 +2,56 @@
  * A bot's match, one short move after the other. Before every move it looks at the field again, so
  * it can go on from any moment, whatever the other robot has done.
  */
+import type { Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
-import type { PieceKind } from '../../spec/pieces';
 import { CONTAINER_SPOTS } from '../../spec/field';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { aimAt } from '../autopilot/carrying';
-import { backOff, bringHand, follow, type Leg } from '../autopilot/driving';
+import { backOff, bringHand, follow } from '../autopilot/driving';
 import { pressAll, setGrip } from '../autopilot/hand';
 import type { Keys, Player } from '../autopilot/player';
-import { beside, canBeTaken, inHand, looseOnOwnSide } from '../autopilot/sight';
-import { firstPose, takeOne } from '../autopilot/trips';
-import type { Vec2 } from '../../shared/math';
+import { beside, canBeTaken, inHand } from '../autopilot/sight';
+import { isAcross } from './border';
+import { errandsFor, Misses, type Errand } from './errands';
 import type { Escape } from './escape';
+import { isFallen, isSkewed } from './fallen';
 import type { Guard } from './guard';
-import { openJobs, type Job } from './jobs';
-import { freeSpots, MISSED, piecesWorthTaking } from './pieces';
-import { decide, MANY, nextKind } from './plan';
-import { canTopOut, setDownOn, takeWith, type Stack } from './stacks';
+import type { Hunter } from './hunter';
+import { openJobs } from './jobs';
+import { isDeepInNursery, looseOnes } from './pieces';
+import { optionsIn, type Option } from './plan';
+import { rivalOf } from './rival';
+import { canTopOut } from './stacks';
+import { pointAhead } from './steps';
+import type { Outlook } from './survey';
 import type { Trouble } from './trouble';
-import { wayToGoal, type Goal } from './ways';
+import { wayBack, wayToGoal, type Way } from './ways';
 
 /** How a move ended when it did not work. */
-type Failure = Trouble | 'gone' | 'late' | 'no way';
+type Failure = Trouble | 'gone' | 'late' | 'nothing left' | 'no way' | 'missed' | 'hunted';
 
-/** Seconds of detour for each place that it would rather have than the next one. */
-const ORDER_COUNTS = 1.5;
+/**
+ * Nobody knows at the start what the other robot is up to. One that comes straight over sweeps the
+ * nursery in front of it, unless this robot draws it to the containers. So it drives up to the
+ * bumper, looks, and goes on over it when somebody comes. In metres from the start, straight ahead.
+ */
+const LOOKS_FROM = 1.2;
+const DRAWS_TO = 2.1;
+/** For so many seconds after its first key it looks. */
+const LOOKS_FOR = 1.7;
+/** A bot that takes over later than this second has nothing to open. */
+const OPENING = 1;
 /** Metres that it backs off from something that keeps its hand from a container. */
 const AWAY = 0.2;
 /** With its hand this close to the containers, along z, it could still knock over a tree. */
 const AT_TREES = CONTAINER_SPOTS[0]!.position[2] + 0.2;
-/** After this many misses in a row it puts everything back and begins again. */
-const TRIES = 4;
 
 /** A piece that has moved this far is no longer where the driver thought, in metres. */
 const MOVED = 0.02;
 /** Seconds that it needs to set a load down once the hand is above the spot. */
 const SETTING_DOWN = 2;
+/** From a robot that is slower than this, in m/s, a piece falls straight down. */
+const ROLLS = 0.2;
 /** How long a move will take, it knows from the average of its last ones. */
 const LAST_MOVES = 3;
 /** Seconds that it expects before the first one. */
@@ -47,10 +61,14 @@ const LOOK_AGAIN = 0.4;
 const LONGEST_WAIT = 1.2;
 /** Seconds that pushed pieces may cost while there is hope for a clean way. */
 const DAMAGE = 12;
-/** After this many times without a way it tries short moves. */
-const PATIENCE = 2;
-/** After this many times without a way it rocks back and forth instead. */
-const HOPELESS = 6;
+/** With a robot after it, there is no time to wait. */
+const HUNTED = 30;
+/** After so many seconds without a way, a piece far off or one that it had given up will do, too. */
+const TRIES_AGAIN = 3;
+/** For so many seconds after it was blocked it looks for a wide way. */
+const BLOCKED = 20;
+/** With less time than this it does not drive back any more. */
+const TOO_LATE = 5;
 
 /** What moves took the last times, in seconds. */
 class Pace {
@@ -69,72 +87,124 @@ class Pace {
 export class Play {
   private readonly fetching = new Pace();
   private readonly delivering = new Pace();
-  /** Pieces that it could not take since the last success: it tries another one first. */
-  private readonly missed = new Set<number>();
-  /** Places in the containers that it could not reach since the last success. */
-  private readonly unreached = new Set<number>();
-  /** How often in a row it has not found a way. */
-  private noWay = 0;
+  private readonly misses = new Misses();
+  private blockedAt = -Infinity;
 
   constructor(
     private readonly player: Player,
     private readonly guard: Guard,
     private readonly escape: Escape,
+    private readonly hunter: Hunter,
+    private readonly outlook: () => Outlook,
   ) {}
 
   *match(): Keys {
-    const { player, escape, guard } = this;
+    const { player, guard, escape } = this;
+    const isOpening = player.time < OPENING && rivalOf(player);
     // A bot that takes over in the middle of a match may already have something in its hand.
     if (player.own.gripClosed) yield* player.press('grip');
     yield* pressAll(player, ['carry']);
+    if (isOpening) yield* this.open();
     for (;;) {
       const { tick } = player.state;
-      const failure = yield* this.move();
+      const failure = isAcross(player) ? 'across' : yield* this.move();
       guard.next();
-      this.noWay = failure === 'no way' ? this.noWay + 1 : failure === null ? 0 : this.noWay;
-      if (failure === 'broken') yield* escape.getRepaired();
-      else if (failure === 'pushed') yield* escape.stepAside();
-      else if (failure === 'stuck' || this.noWay > HOPELESS) {
-        this.noWay = 0;
-        yield* escape.getFree();
-      } else if (failure === 'no way' || failure === 'late') {
-        const isOut = this.noWay >= PATIENCE && (yield* escape.manoeuvre());
-        if (!isOut) yield* this.wait();
-      }
+      escape.note(failure === null || failure === 'nothing left');
+      if (failure !== null) yield* this.recover(failure);
       // Whatever goes wrong, every round of this loop has to take time.
       if (player.state.tick === tick) yield* player.hold();
     }
   }
 
+  private *open(): Keys {
+    const { player, guard, hunter } = this;
+    const [start, until] = [player.stand, player.time + LOOKS_FOR];
+    const ahead = (way: number) =>
+      follow(player, [{ to: pointAhead(start, way), backwards: false }]);
+    const comes = () => (hunter.startsToCome ? 'comes' : null);
+    const first = yield* guard.unless(ahead(LOOKS_FROM), comes);
+    const rest = player.wait(Math.max(0, until - player.time));
+    const then = first === 'comes' ? first : yield* guard.unless(rest, comes);
+    if (then === 'comes') yield* guard.unless(ahead(DRAWS_TO), () => null);
+  }
+
+  private *recover(failure: Failure): Keys {
+    const { escape } = this;
+    if (failure === 'broken') {
+      yield* escape.getRepaired();
+      // It may have broken while the hand was down. From there it would push every piece away.
+      return yield* pressAll(this.player, ['carry']);
+    }
+    if (failure === 'across') return yield* escape.goHome();
+    if (failure === 'pushed') return yield* escape.stepAside();
+    if (failure === 'stuck') return yield* escape.getFree();
+    if (failure === 'nothing left') return yield* this.goBack();
+    if (failure !== 'no way' && failure !== 'blocked') return;
+    const { chase, mayPush } = this.outlook();
+    if (chase || mayPush) return yield* escape.stepAside();
+    if (escape.failingFor > TRIES_AGAIN) this.misses.pieces.clear();
+    if (yield* escape.askForHelp(!this.hunter.isStill)) return;
+    yield* this.wait();
+  }
+
   /** Does the next thing that is worth the time. */
   private *move(): Keys<Failure | null> {
     const { player } = this;
-    const held = this.load();
-    const load = held.map(({ kind }) => kind);
-    const jobs = openJobs(player, load);
-    const plan = decide({
-      jobs,
-      load,
+    const start = player.time;
+    const load = this.load();
+    if (load.length > 0 && this.mustLetGo) return yield* this.letGo();
+    const options = this.options(load);
+    if (options.length === 0) return 'nothing left';
+    const { nextComes } = this.hunter;
+    const isLost = this.escape.failingFor > TRIES_AGAIN;
+    const errands = errandsFor(player, { options, load, misses: this.misses, nextComes, isLost });
+    if (errands.length === 0) {
+      // It comes back to the pieces that it had given up.
+      const { size } = this.misses.pieces;
+      this.misses.pieces.clear();
+      return size > 0 ? 'no way' : 'nothing left';
+    }
+    const wasBlocked = player.time - this.blockedAt < BLOCKED;
+    const outlook = { ...this.outlook(), wasBlocked };
+    const way = yield* wayToGoal(player, errands, outlook);
+    if (!way || way.trouble > this.mostTrouble) return 'no way';
+    const { option } = way.goal;
+    const isTaking = option.do === 'take' || option.do === 'tidy';
+    // Whoever is chased all of a sudden needs another plan.
+    const isNews = () => (!outlook.chase && this.hunter.isHunting ? 'hunted' : null);
+    const failure = yield* isTaking ? this.take(way, isNews) : this.setDown(way, load, isNews);
+    // Next time something else is worth a try first.
+    const isElusive = failure === 'gone' && option.do === 'tidy';
+    if (failure === 'missed' || failure === 'blocked' || isElusive) this.misses.note(way.goal);
+    if (failure === 'blocked') this.blockedAt = player.time;
+    if (failure === null && option.do === 'take') this.fetching.note(player.time - start);
+    if (failure === null && option.do === 'set down') this.delivering.note(player.time - start);
+    return failure;
+  }
+
+  /** Seconds that everything may cost that goes wrong on a way. */
+  private get mostTrouble(): number {
+    const { isHunting, isStill } = this.hunter;
+    if (isHunting) return HUNTED;
+    // It may get better when it waits, unless nobody moves. But nobody waits for ever.
+    return (isStill ? this.timeLeft / 2 : DAMAGE) * (1 + this.escape.failingFor);
+  }
+
+  private options(load: readonly PieceState[]): Option[] {
+    const { player } = this;
+    const stack = load.map(({ kind }) => kind);
+    return optionsIn({
+      jobs: load.some(isSkewed) ? [] : openJobs(player, stack),
+      load: stack,
       supply: player.state.pieces.filter(canBeTaken).map(({ kind }) => kind),
-      loose: this.loose().map(({ kind }) => kind),
+      loose: looseOnes(player).length,
+      nextComes: this.hunter.nextComes,
       capacity: player.robot.capacity,
       canTopOut: canTopOut(player.robot),
       timeLeft: this.timeLeft,
       fetching: this.fetching.average,
       delivering: this.delivering.average,
     });
-    const start = player.time;
-    if (plan.do === 'build') {
-      const { from, to } = plan.job;
-      if (load.length < to - from) return yield* this.fetch(nextKind(plan.job, load), load);
-      const same = jobs.filter((job) => job.from === from && job.to === to);
-      const failure = yield* this.deliver(same, load);
-      if (failure === null) this.delivering.note(player.time - start);
-      return failure;
-    }
-    if (plan.do === 'clean') return yield* this.fetch(plan.kind, load);
-    if (plan.do === 'put back') return yield* this.putBack(held);
-    return 'late';
   }
 
   /** What hangs in the hand, from the bottom up. */
@@ -145,127 +215,97 @@ export class Play {
       .sort((a, b) => a.position[1] - b.position[1]);
   }
 
-  private loose(): PieceState[] {
-    return looseOnOwnSide(this.player).filter(({ id }) => !this.missed.has(id));
-  }
-
   private get timeLeft(): number {
     return MATCH_SECONDS - this.player.time;
   }
 
-  /** The longer it finds no clean way, the more pieces it would push rather than wait. */
-  private get damage(): number {
-    return DAMAGE * (1 + this.noWay);
+  /** No load gets into a container any more. In the nursery it may lie anywhere: the hand opens. */
+  private get mustLetGo(): boolean {
+    return this.timeLeft < this.delivering.average && isDeepInNursery(this.player);
   }
 
-  private *fetch(kind: PieceKind, load: Stack): Keys<Failure | null> {
-    const { player, missed } = this;
-    const start = player.time;
-    yield* setGrip(player, load.length > 0);
-    const { press } = takeWith(player.robot, load, kind);
-    const pose = firstPose(press);
-    const reach = player.shape.reach(pose);
-    const hand = player.shape.hand(pose);
-    const wanted = piecesWorthTaking(player, kind, missed);
-    const loose = new Set(this.loose().map(({ id }) => id));
-    // Loose pieces come first: they cost points, and a fourth one costs many.
-    const own = loose.size < MANY ? [] : wanted.filter(({ piece }) => loose.has(piece.id));
-    const goals = (own.length > 0 ? own : wanted).map(({ piece, extra }): Goal => ({
-      spot: spotOf(piece),
-      reach,
-      extra,
-      pick: { piece, hand },
-    }));
-    const way = yield* wayToGoal(player, goals, this.damage);
-    if (!way) {
-      for (const { piece } of own) missed.add(piece.id);
-      return own.length > 0 ? 'gone' : 'no way';
-    }
-    const { piece } = way.goal.pick!;
-    const isGone = this.guard.later(() => !this.isStillThere(piece));
-    const failure = yield* this.guard.unless(this.approach(way.legs, piece, reach), () =>
-      isGone() ? 'gone' : null,
-    );
-    if (typeof failure === 'string') return failure;
-    if (failure) yield* pressAll(player, press);
-    if (inHand(player).has(piece.id)) {
-      missed.clear();
-      this.fetching.note(player.time - start);
-      return null;
-    }
-    missed.add(piece.id);
-    if (missed.size % TRIES === 0 && this.load().length > 0)
-      return yield* this.putBack(this.load());
+  private *letGo(): Keys<Failure | null> {
+    const { player } = this;
+    while (Math.hypot(player.own.velocity[0], player.own.velocity[2]) > ROLLS) yield* player.hold();
+    if (isDeepInNursery(player)) yield* setGrip(player, false);
     return null;
   }
 
-  private *approach(legs: readonly Leg[], { id }: PieceState, reach: number): Keys<boolean> {
+  private *take(way: Way<Errand>, isNews: () => 'hunted' | null): Keys<Failure | null> {
     const { player } = this;
-    if (!(yield* follow(player, legs))) return false;
-    return yield* bringHand(player, aimAt(player, spotOf(player.state.pieces[id]!)), reach);
+    const { press, spot, pick } = way.goal;
+    const { id, position } = pick!.piece;
+    const isGone = this.guard.later(() => !this.isStillThere(pick!.piece));
+    // Somebody may have touched the piece on the way.
+    const target = (): Vec2 => {
+      const now = player.state.pieces[id]!.position;
+      return [spot[0] + now[0] - position[0], spot[1] + now[2] - position[2]];
+    };
+    const job = this.bring(way, target);
+    const arrival = yield* this.guard.unless(job, () => (isGone() ? 'gone' : isNews()));
+    if (typeof arrival === 'string') return arrival;
+    const failure = arrival ? yield* this.work(press) : null;
+    if (failure) return failure;
+    return inHand(player).has(id) ? null : 'missed';
   }
 
-  private *deliver(jobs: readonly Job[], load: Stack): Keys<Failure | null> {
+  private *setDown(
+    way: Way<Errand>,
+    load: readonly PieceState[],
+    isNews: () => 'hunted' | null,
+  ): Keys<Failure | null> {
     const { player } = this;
-    const press = setDownOn(jobs[0]!.from);
-    const reach = player.shape.reach(firstPose(press));
-    const goals = jobs.map(({ spot, place }, i) => {
-      const extra = ORDER_COUNTS * i + (this.unreached.has(place) ? MISSED : 0);
-      return { place, spot, reach, extra };
-    });
-    const way = yield* wayToGoal(player, goals, this.damage);
-    if (!way) return 'no way';
-    const isLate = () => (this.timeLeft < SETTING_DOWN ? 'late' : null);
-    const arrival = yield* this.guard.unless(this.bring(way.legs, way.goal.spot, reach), isLate);
+    const isPutBack = way.goal.option.do === 'put back';
+    const isTooLate = () => (isPutBack ? this.mustLetGo : this.timeLeft < SETTING_DOWN);
+    const isLate = () => (isTooLate() ? 'late' : isNews());
+    const job = this.bring(way, () => way.goal.spot);
+    const arrival = yield* this.guard.unless(job, isLate);
     if (typeof arrival === 'string') return arrival;
-    if (this.load().length < load.length) return null;
+    if (this.load().length < load.length) return 'gone';
     if (!arrival) {
-      this.unreached.add(goals.find(({ spot }) => spot === way.goal.spot)!.place);
       yield* backOff(player, AWAY);
-      return null;
+      return 'missed';
     }
-    yield* pressAll(player, press);
-    this.unreached.clear();
+    const failure = yield* this.work(way.goal.press);
+    if (failure) return failure;
+    this.misses.places.clear();
     return null;
   }
 
-  private *bring(legs: readonly Leg[], spot: Vec2, reach: number): Keys<boolean> {
+  /** Works with the hand, unless it breaks. Everything else can wait for so long. */
+  private *work(press: Errand['press']): Keys<Failure | null> {
+    const job = pressAll(this.player, press);
+    const isBroken = (trouble: Trouble) => trouble === 'broken';
+    return (yield* this.guard.unless<void, never>(job, () => null, isBroken)) ?? null;
+  }
+
+  /** Drives until the hand is above the spot. */
+  private *bring({ legs, goal }: Way<Errand>, spot: () => Vec2): Keys<boolean> {
     const { player } = this;
+    yield* setGrip(player, this.load().length > 0);
     if (!(yield* follow(player, legs))) return false;
-    yield* setGrip(player, true);
-    return yield* bringHand(player, aimAt(player, spot), reach);
+    return yield* bringHand(player, aimAt(player, spot()), goal.reach);
   }
 
-  /** Sets the load down in the nursery, where it costs nothing and can be taken again. */
-  private *putBack(load: readonly PieceState[]): Keys<Failure | null> {
-    const { player } = this;
-    const [lowest] = load;
-    if (!lowest) return null;
-    const pose = firstPose(takeOne(lowest.kind).press);
-    const pick = { piece: lowest, hand: player.shape.hand(pose) };
-    const reach = player.shape.reach(pose);
-    const goals = freeSpots(player).map((spot): Goal => ({ spot, reach, extra: 0, pick }));
-    const way = yield* wayToGoal(player, goals, this.damage);
-    if (!way) return 'no way';
-    const job = this.bring(way.legs, way.goal.spot, reach);
-    const arrival = yield* this.guard.unless<boolean, never>(job, () => null);
-    if (typeof arrival === 'string') return arrival;
-    if (arrival) yield* pressAll(player, [pose, 'grip', 'carry']);
-    return null;
+  /** Nothing is left that it could do in time. So it drives back to its start and stays there. */
+  private *goBack(): Keys {
+    const { player, guard } = this;
+    const way = this.timeLeft > TOO_LATE ? yield* wayBack(player, this.outlook()) : null;
+    if (way) yield* guard.unless(follow(player, way), () => null);
+    else yield* this.wait();
   }
 
   /** Nothing can be done now. It waits, but away from its trees and from the other robot. */
   private *wait(): Keys {
     const { player, escape } = this;
     if (player.own.toolPoint[2] < AT_TREES) yield* backOff(player, AWAY);
-    yield* player.wait(Math.min(LONGEST_WAIT, LOOK_AGAIN * (1 + this.noWay)));
+    yield* player.wait(Math.min(LONGEST_WAIT, LOOK_AGAIN + escape.failingFor / 4));
     if (escape.isInTheWay) yield* escape.stepAside();
   }
 
   private isStillThere({ id, position }: PieceState): boolean {
     const now = this.player.state.pieces[id]!;
-    return canBeTaken(now) && beside(now, position[0], position[2]) < MOVED;
+    const canTake = canBeTaken(now) || isFallen(now);
+    return canTake && beside(now, position[0], position[2]) < MOVED;
   }
 }
-
-const spotOf = ({ position: [x, , z] }: PieceState): Vec2 => [x, z];

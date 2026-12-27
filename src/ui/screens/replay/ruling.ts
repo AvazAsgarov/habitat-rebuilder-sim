@@ -1,6 +1,7 @@
 /** The card of the referee: points, rule and one sentence why. It looks like the card in the match. */
 import type { Clip } from '../../../modes/clips';
 import { clipPoints, clipWords } from '../../logic/clip-words';
+import { SIDE_NAMES } from '../../logic/team-words';
 import { el, onChange, reducedMotion } from '../../parts/dom';
 import type { ReplayData } from '../../types';
 
@@ -8,8 +9,9 @@ export function createRuling() {
   let data: ReplayData | null = null;
   const element = el('div', { class: 'ruling', role: 'status' });
 
-  function cardFor(clip: Clip, { team, isDuel }: ReplayData): HTMLElement {
-    const { side, title, reason, lead } = clipWords(clip, team);
+  function cardFor(clip: Clip, replay: ReplayData): HTMLElement {
+    const { isDuel } = replay;
+    const { side, title, reason, lead } = clipWords(clip, replay);
     return el(
       'article',
       { class: isDuel ? `card card-${clip.team}` : 'card' },
@@ -17,7 +19,7 @@ export function createRuling() {
         'div',
         { class: clip.points < 0 ? 'card-points' : 'card-points is-gain' },
         el('strong', {}, clipPoints(clip)),
-        isDuel ? el('span', {}, side === 'you' ? 'You' : 'Bot') : null,
+        isDuel ? el('span', {}, SIDE_NAMES[side]) : null,
       ),
       el(
         'div',

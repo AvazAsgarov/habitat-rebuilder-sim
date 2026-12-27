@@ -1,7 +1,7 @@
 /** Lost points at the side of the picture: a card for the player's own, one quiet line for the bot's. */
 import type { RuleEvent } from '../../rules/types';
 import type { Team } from '../../spec/field';
-import { RULES } from '../../spec/rules';
+import { wordsFor } from '../../spec/rules';
 import { formatPoints } from '../logic/format';
 import { hitWarning } from '../logic/team-words';
 import { pageKey } from '../logic/key-names';
@@ -42,16 +42,16 @@ export const lossCard = (points: number, title: string, team: Team | null): HTML
 
 export const penaltyCard = (event: RuleEvent, isDuel: boolean): HTMLElement =>
   card(event.points, isDuel ? event.team : null, {
-    title: RULES[event.rule].title,
-    text: RULES[event.rule].reason,
+    title: wordsFor(event).title,
+    text: wordsFor(event).reason,
     warning: hitWarning(event.rule, event.count ?? 1, 'you'),
   });
 
-export const botLine = ({ team, rule, points }: RuleEvent): HTMLElement =>
+export const botLine = (event: RuleEvent): HTMLElement =>
   el(
     'p',
-    { class: `bot-line bot-line-${team}` },
+    { class: `bot-line bot-line-${event.team}` },
     el('b', {}, 'Bot'),
-    el('span', {}, RULES[rule].title),
-    el('strong', {}, formatPoints(points)),
+    el('span', {}, wordsFor(event).title),
+    el('strong', {}, formatPoints(event.points)),
   );

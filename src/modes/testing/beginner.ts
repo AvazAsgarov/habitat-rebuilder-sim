@@ -1,11 +1,11 @@
 /**
  * Somebody who drives the ramp run for the first time. It sees everything a quarter of a second late,
- * lets go of all keys to think, and turns in taps. The automatic driver knows how far a robot rolls
- * on; this one finds out.
+ * lets go of all keys to think, turns in taps, and backs off when a wall stops it. The automatic
+ * driver knows how far a robot rolls on; this one finds out.
  */
 import { LEARNER } from '../../control/autopilot';
 import type { Action, PlayerInput } from '../../control/types';
-import { headingOf, wrapAngle } from '../../shared/math';
+import { headingOf, length, wrapAngle } from '../../shared/math';
 import type { WorldState } from '../../sim/types';
 import { degrees } from '../../spec/units';
 import { courseOf, type Course } from '../ramp-run/course';
@@ -24,6 +24,10 @@ const TAP = 0.08;
 const STRAIGHT = degrees(5);
 /** From here on it holds the key down instead of tapping. */
 const FAR = degrees(60);
+/** When it has stood still for this many seconds, a wall is in the way. Then it backs off for a moment. */
+const PATIENCE = 1;
+const BACKS_OFF = 0.5;
+const STANDS = 0.05;
 
 /** Away from the nursery, and back to it. */
 const OUT = Math.PI / 2;
@@ -33,6 +37,7 @@ interface Seen {
   readonly z: number;
   readonly heading: number;
   readonly yawRate: number;
+  readonly speed: number;
 }
 
 type Keys = Generator<readonly Action[], void, void>;
@@ -66,14 +71,29 @@ export class Beginner implements DrillPilot {
 
   private *play(): Keys {
     const { start, turn } = this.course;
-    while (this.seen.z > turn.from[1]) yield ['forward', ...this.steer(OUT)];
+    yield* this.drive('forward', OUT, () => this.seen.z <= turn.from[1]);
     yield* this.wait(THINKS);
     if (this.wayHome === 'backwards') {
-      while (this.seen.z < start.from[1]) yield ['back', ...this.steer(OUT)];
+      yield* this.drive('back', OUT, () => this.seen.z >= start.from[1]);
       yield* this.wait(THINKS);
     }
     yield* this.turnTo(HOME);
-    while (this.seen.z < start.from[1]) yield ['forward', ...this.steer(HOME)];
+    yield* this.drive('forward', HOME, () => this.seen.z >= start.from[1]);
+  }
+
+  private *drive(key: 'forward' | 'back', heading: number, isThere: () => boolean): Keys {
+    let moved = this.time;
+    while (!isThere()) {
+      if (this.seen.speed > STANDS) moved = this.time;
+      if (this.time - moved < PATIENCE) {
+        yield [key, ...this.steer(heading)];
+        continue;
+      }
+      const end = this.time + BACKS_OFF;
+      while (this.time < end) yield [key === 'forward' ? 'back' : 'forward'];
+      yield* this.wait(THINKS);
+      moved = this.time;
+    }
   }
 
   /** Holds the key for the long way, and taps for the rest. */
@@ -103,8 +123,9 @@ export class Beginner implements DrillPilot {
 
   /** The robot as it was a moment ago. */
   private get seen(): Seen {
-    const { position, rotation, yawRate } = this.past[0]!.robots[0]!;
-    return { z: position[2], heading: headingOf(rotation), yawRate };
+    const { position, rotation, yawRate, velocity } = this.past[0]!.robots[0]!;
+    const speed = length(velocity);
+    return { z: position[2], heading: headingOf(rotation), yawRate, speed };
   }
 
   /** How far the robot has to turn, to the left when positive. It feels that a turn goes on. */

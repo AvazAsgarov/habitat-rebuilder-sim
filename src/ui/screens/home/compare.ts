@@ -17,15 +17,22 @@ export function createCompare({ robots, measured }: UiData, choose: (robotId: st
       el('th', { scope: 'row' }, el('strong', {}, title), text && el('p', {}, text)),
       ...cells.map(cellOf),
     );
+  // Before all numbers: they are worth nothing if a robot like this is not allowed.
+  const catches = el(
+    'tr',
+    { class: 'catch-row' },
+    el('th', { scope: 'row' }, el('strong', {}, 'The catch')),
+    ...robots.map((robot) => el('td', {}, robot.catch)),
+  );
   const intro =
     measured.length > 0
-      ? 'An automatic driver played the same matches with every robot, at full speed. Longer bars are better.'
+      ? 'An automatic driver played the same matches with every robot, at full speed. A real robot is a little slower. Longer bars are better.'
       : 'Longer bars are better.';
   const table = el(
     'table',
     {},
     el('thead', {}, el('tr', {}, el('td', {}, el('p', {}, intro)), ...heads)),
-    el('tbody', {}, ...rows.map(line)),
+    el('tbody', {}, catches, ...rows.map(line)),
   );
 
   return {
@@ -59,7 +66,7 @@ function cellOf(cell: ComparisonCell | null): HTMLElement {
       'p',
       { class: 'compare-value' },
       el('strong', {}, cell.text),
-      cell.best ? el('b', { class: 'best-mark' }, 'Best') : null,
+      cell.mark && el('b', { class: 'best-mark' }, cell.mark),
       cell.detail ? el('span', {}, cell.detail) : null,
     ),
     el('i', { class: 'compare-bar', style: `--share: ${cell.share}`, 'aria-hidden': 'true' }),

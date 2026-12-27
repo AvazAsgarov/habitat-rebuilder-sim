@@ -7,6 +7,7 @@ import {
   Quaternion,
   Vector3,
   type BufferGeometry,
+  InstancedBufferAttribute,
   type MeshStandardMaterial,
   type Texture,
 } from 'three';
@@ -56,10 +57,10 @@ export function coneProfile(): { profile: Outline; apex: number; halfAngle: numb
     return [tipRadius * Math.cos(angle), centre + tipRadius * Math.sin(angle)] as const;
   });
   const [endR, endY] = tip[0]!;
-  const side = Array.from({ length: 5 }, (_, i) => {
-    const t = i / 5;
-    return [radius + (endR - radius) * t, bottom + (endY - bottom) * t] as const;
-  });
+  // Close together at the bottom: there a robot that drives over a cone presses the foam in.
+  const side = [0, 0.02, 0.04, 0.07, 0.11, 0.17, 0.27, 0.45, 0.7].map(
+    (t) => [radius + (endR - radius) * t, bottom + (endY - bottom) * t] as const,
+  );
   return {
     profile: [[0, -height / 2], [radius - EDGE, -height / 2], ...side, ...tip],
     apex,
@@ -113,6 +114,8 @@ export class Pieces {
   readonly meshes: readonly InstancedMesh[];
   private readonly slots: readonly { mesh: InstancedMesh; index: number; turn: Quaternion }[];
   private readonly material: MeshStandardMaterial;
+  /** The last picture had a dent in it. */
+  private isDented = false;
 
   constructor(
     readonly kinds: readonly PieceKind[],
@@ -121,14 +124,15 @@ export class Pieces {
   ) {
     this.material = surfaceMaterial(
       { roughness: 0.9 },
-      { perVertex: true, relief: beads, reliefStrength: 0.85 },
+      { perVertex: true, relief: beads, reliefStrength: 0.85, dents: true },
     );
     const make = (kind: PieceKind, geometry: BufferGeometry): InstancedMesh => {
-      const mesh = new InstancedMesh(
-        geometry,
-        this.material,
-        kinds.filter((other) => other === kind).length,
-      );
+      const count = kinds.filter((other) => other === kind).length;
+      for (const name of DENT) {
+        const values = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
+        geometry.setAttribute(name, values.setUsage(DynamicDrawUsage));
+      }
+      const mesh = new InstancedMesh(geometry, this.material, count);
       mesh.instanceMatrix.setUsage(DynamicDrawUsage);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -172,13 +176,30 @@ export class Pieces {
     return this.slots[piece]!;
   }
 
-  place(poses: Float32Array): void {
+  /** `dents` as in a SceneFrame. */
+  place(poses: Float32Array, dents: Float32Array | undefined): void {
     this.slots.forEach(({ mesh, index, turn }, i) => {
       position.fromArray(poses, i * 7);
       rotation.fromArray(poses, i * 7 + 3).multiply(turn);
       mesh.setMatrixAt(index, matrix.compose(position, rotation, ONE));
     });
     for (const mesh of this.meshes) mesh.instanceMatrix.needsUpdate = true;
+    if (dents || this.isDented) this.dent(dents ?? new Float32Array(this.kinds.length * 6));
+    this.isDented = dents !== undefined;
+  }
+
+  private dent(dents: Float32Array): void {
+    this.slots.forEach(({ mesh, index, turn }, i) => {
+      // The dent is told as seen from the piece, and the picture of the piece is turned.
+      back.copy(turn).invert();
+      DENT.forEach((name, k) => {
+        const { x, y, z } = position.fromArray(dents, i * 6 + k * 3).applyQuaternion(back);
+        (mesh.geometry.getAttribute(name) as InstancedBufferAttribute).setXYZ(index, x, y, z);
+      });
+    });
+    for (const { geometry } of this.meshes) {
+      for (const name of DENT) geometry.getAttribute(name).needsUpdate = true;
+    }
   }
 
   dispose(): void {
@@ -190,9 +211,12 @@ export class Pieces {
   }
 }
 
+/** Where a robot presses, and how far into the foam, for each copy. */
+const DENT = ['dentPlace', 'dentPush'] as const;
 const UP = new Vector3(0, 1, 0);
 const ONE = new Vector3(1, 1, 1);
 const matrix = new Matrix4();
 const position = new Vector3();
 const rotation = new Quaternion();
+const back = new Quaternion();
 const color = new Color();

@@ -23,13 +23,13 @@ Jolt was the only one that passed every test after tuning, and the only one that
 | Setting | Value |
 |---|---|
 | Step | 120 per second; 240 as a quality option. Never tied to the frame rate |
-| Solver iterations | 20 velocity, 4 position; 80 velocity for everything connected with a piece in a claw |
+| Solver iterations | 20 velocity, 4 position; 80 velocity for everything connected with a piece in a claw, and 255 with a hand or an arm at something hard. [Why so many](#the-bars-of-a-lift) |
 | Penetration slop, convex radius | 0.5 mm, 1 mm (the defaults, 20 mm and 50 mm, are for metre-sized objects) |
 | Motor | straight torque curve: torque limit = stall / free speed x speed error, capped at stall |
 | Wheels | one motor for each side, with a chain to each of its two wheels. So they always turn alike, and the wheel with the better grip gets what the other one cannot use. [A hard hit](#what-a-hard-hit-breaks) can take a chain off |
 | Rotor of a drive motor | 0.000005 kg.m2 in the motor. Behind the gears it counts 358 times as much, so the robot starts and stops as if it was 1.8 kg heavier. The maker does not publish it: this is an estimate from the size and weight of the motor, and 0.000003 to 0.000007 are possible. Without it a wheel is so light that it jumps between standing and spinning 60 times a second when it slips. That shook pieces out of the claw |
 | Claw | position motors. All fingers are steered to their shared middle like a geared pair, and each one presses with its own limited force |
-| Lift | the two bars and the hand are three joints. The second bar and the hand follow the first one with a stiff motor each, which stands in for the closed frame of a real four-bar |
+| Lift | the two bars and the hand are three joints. Only the lower bar has a motor. A spring without a motor keeps the upper bar beside it, and another one keeps the hand level. They stand in for the closed frame of a real four-bar. [Why no motor](#the-bars-of-a-lift) |
 | Lift going down | the program presses with 0.3 N.m at most, plus the weight of the lift. Upwards it has its full strength |
 | Rollers | motors without an end position. The program limits each one to 0.1 N.m, which is 8 N at its edge |
 
@@ -45,33 +45,111 @@ A foam block weighs 2 g, the parts that hold it 40 g and more. Three things made
 
 A fourth cause was real and not the engine's: one stiff finger cannot hold two blocks that stand 3 mm out of line. Tree Lifter now has a finger of its own for each block. Its full load survived 20 of 20 trips with fast turns, before that 12 of 20.
 
+### The bars of a lift
+
+A robot at a wall must not get back more energy than it brought. We keep a book: what the robot has in speed and height, less the work of its motors. The motors of the wheels and of the lift may add something. Everything else can only take.
+
+Until version 0.5 the book did not add up for the two robots with a lift. The upper bar and the hand had a motor each that made them follow. At a wall these motors worked: they lifted the robot, turned it on its back or made it swing without end. A real bar has no motor.
+
+Now both hang on springs. A spring gives back what somebody put in, and part of it is lost. This is what a robot got back in version 0.5 while it held `W` for 4.5 seconds after the crash, in J, on average and at most of 10 tries:
+
+| | At a wall | At a container |
+|---|---|---|
+| Tree Lifter | 0.71, 6.82 | 0.09, 0.77 |
+| Roller Tube | 0.54, 4.66 | 0.22, 1.57 |
+| Class Bot Plus, which has no bars | 0.004, 0.026 | not measured |
+
+Now no robot gets back more than 0.01 J there, and at the bumper 0.09 J at most. That is from 4 tries for each place and each height of the hand.
+
+A 6 kg robot with 6.8 J is as fast as 1.5 m/s. [A test](../../src/sim/energy.test.ts) keeps the book for every robot, at a wall, at the bumper and at a container.
+
+**A light hand has to stop a heavy robot.** When a low hand meets the bumper, the whole robot pushes on it. The engine solves that push in rounds. With 80 rounds it stops too early, and the push comes a few steps late: it is still there when the robot already goes back. That made Tree Lifter leave the bumper at 1.5 m/s, three times as fast as in version 0.5. Two things cure it:
+
+- Everything connected with a hand at something hard is solved in 255 rounds. The engine allows no more.
+- The hand of a lift gets 0.001 kg.m2 on top, against tipping. **This is a help for the solver and nothing that a real hand has.** You cannot see it: the hand tips only together with the frame, and that has about sixty times as much.
+
+We let every robot drive at the bumper at full power 244 times, at 61 heights of its hand. Straight or up to 7 degrees askew, none came back faster than 0.35 m/s. At 15 degrees four of 183 did, with 0.5 to 0.7 m/s. That is still half of the speed that they brought. For a straight Tree Lifter we also let the engine solve 1,500 rounds, which takes far too long for a game. That gave 0.2 m/s. [The same test](../../src/sim/energy.test.ts) tries every height.
+
+What does it cost? We let two robots push a heap of 36 pieces against a wall, 2,102 steps long. With 80 rounds the middle step took 2.0 ms for two Tree Lifters and 1.5 ms for two Roller Tubes. Now it takes 3.1 and 3.2 ms. The longest step went from 4.0 to 4.3 ms and from 3.7 to 4.4 ms. There are 8.3 ms for each step. To leave out what else the computer does, each run was played four times, and for every step the shortest time counts. We did that twice for each robot, and these are the slower numbers of the two.
+
+**The rotor of the lift motor is missing.** Inside the motor something turns too, and behind the gears it counts 23,000 times as much. If it is like the rotor of a drive motor, that is about 0.12 kg.m2 on the lower bar. The drive wheels have their rotor in the simulator, the lift does not. When the lift starts, that hardly matters: it would take about 0.02 s longer. A blow from below matters more. A real hand then holds against it as if it were 1.6 kg heavier. These are estimates, nobody has measured them.
+
+**A hand that bends also swings.** The hand of Roller Tube is still within 1 mm after 0.89 s on its way down, before it was 0.69 s. Tree Lifter needs as long as before.
+
+**How far does a crash throw a robot back?** All at full speed into a wall, with the key held down. Each number stands for 12 tries, straight and slanted: how fast the robot goes back, how far, and how far it tips.
+
+| | Before | Now |
+|---|---|---|
+| Tree Lifter, hand low | 0.5 to 0.7 m/s, 8 to 12 cm, 16 degrees | 0.1 to 0.2 m/s, 1 to 2 cm, 4 degrees |
+| Tree Lifter, hand high | 0.5 to 0.6 m/s, 9 to 12 cm, 22 degrees | 0.1 to 0.2 m/s, 1 to 2 cm, 4 degrees |
+| Tree Lifter, hand at `carry` | up to 0.7 m/s and 21 cm, some on their backs | less than 0.1 m/s, less than 1 cm, 1 degree |
+| Roller Tube, hand low | 0.5 m/s, 5 to 6 cm, 12 degrees | 0.1 to 0.2 m/s, 1 to 2 cm, 5 degrees |
+| Roller Tube, hand high | 0.4 m/s, 5 to 7 cm, 14 degrees | 0.1 m/s, 1 to 2 cm, 4 degrees |
+| Roller Tube, hand at `carry` | 0.6 to 0.7 m/s, 15 to 25 cm, some on their backs | less than 0.1 m/s, less than 1 cm, 6 degrees |
+| Class Bot Plus, hand low | 0.3 to 0.4 m/s, 3 to 5 cm, 8 degrees | 0.1 m/s, 2 to 3 cm, 6 degrees |
+| Class Bot Plus, hand high | up to 0.6 m/s and 27 cm, some on their backs | up to 0.2 m/s and 6 cm, 13 degrees |
+
+**How far does a lift bend?** We use 200 N.m for a whole radian, so 100 N at the lowest point of the hand turn it by 6 degrees. That is an estimate for thin aluminium and plastic brackets. How soon the bars stop swinging is an estimate as well: a bar that bends at 1 radian a second is held back as much as one that is bent by 0.05 radians. Nobody has measured either of them.
+
 ## Differences from reality, on purpose
 
 | What | Why | Effect |
 |---|---|---|
-| A foam piece counts as 0.25 kg where a robot stands on it or presses it against the floor, as 0.013 kg where a robot pushes it sideways, and as 2 kg where a robot pushes a loose piece against a wall or the side of the bumper | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece at the claw keeps its real mass, and so does everything between two robots. A piece under a robot still presses on the floor with its own weight only |
+| A foam piece at a robot counts as heavier than it is: 0.25 kg where the robot stands on it, 0.013 kg where the robot pushes it sideways, and 2 kg where it pushes the piece against a wall, the side of the bumper or another robot. [How we count](#how-heavy-is-a-piece-at-a-robot) | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece in the claw keeps its real mass. On the floor a piece presses with its own weight only |
 | When several parts of one robot touch a piece, it counts alike for all of them | With two numbers for one piece the forces no longer fit together, and the robot pushes itself. A cone stuck between two bars of the frame drove robots off at up to 5 m/s, and the claw of Tree Lifter once jumped up at 4 m/s | None that a player can see. We put 720 robots down in the middle of standing pieces, and none got faster than 1 m/s |
-| Standing cones brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | At a fifth of full power one cone in front of the frame takes 2 to 3 % of the speed, three cones take 7 to 8 %. At half power three cones take 9 to 12 %. Blocks take nothing. Twelve cones in one block stop every robot at a fifth of the power, and two of the three at half power. At full power all three push them away. Real cones would hardly be felt |
+| Standing cones sometimes brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | In the middle of 12 tries one cone takes 0.1 to 0.2 % of the speed and five cones take 0.5 to 2.7 %. Twelve cones in one block take 2 % at full power, in the middle of 96 tries, and 4 to 5 % on average. Real ones would take about 1 %. When a cone falls under the frame it can carry a part of the robot, and the wheels lose grip. In the worst try five cones took 55 % at full power, and twelve took 44 %. Before, twelve cones stopped every robot at a fifth of the power and took half of its speed at full power |
 | The frame is open between its bars, as on the real robot. Above the bars everything is one box | The parts up there have many small gaps, and a shape for each would cost too much computing time | A cone can stand between two bars, but only as deep as the bars are thick |
 | Only the frame and the wheels dent foam | A claw presses with little force and would leave a mark of a few tenths of a millimetre | See [Foam gives way](#foam-gives-way) |
-| An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate) |
+| An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate). The hub has a second motor that makes it follow the tread. It is always one step late and brakes a little: robots reach 1.43 m/s instead of the 1.49 m/s of the free motor. Without it they cross the bumper as often, but Roller Tube needs 3.7 s instead of less than 3.5 s to turn off it, and a low hand that rocks on the bumper gets 0.46 J back instead of 0.2 J at most. So we kept it |
 | Each wheel has a guard of almost the same size that belongs to the frame. Only walls, containers and other robots touch it | Wheels weigh a fiftieth of the robot. A wall that stops only the wheel cannot stop the robot within one step | Before, a tail that swung against a wall went up to 25 mm into it, and a wheel could hook onto the wall of a container. Now it is 3 mm at most |
 | A turning robot and what it holds are shifted along their curved path | The engine moves everything straight ahead for one step | Without it a held cone creeps out of the claw after a few turns |
 | Lying pieces roll with a resistance of 20 rad/s2 | The engine has no rolling resistance | A fallen cone stops instead of rolling around for the whole match |
 | Walls, mat and containers are thicker on the side nobody sees | A fast piece could jump through a thin wall within one step | None that a player can see |
+| No part of a robot moves faster than 5 m/s, and only wheels and rollers turn faster than 40 rad/s | A last net, for the moments in which the engine gets a push wrong | None in normal play: robots drive at up to 1.66 m/s. In rough matches some part of a robot goes over 2.6 m/s for a moment in 46 of 200 |
 | Pieces are never faster than 8 m/s | Foam this light cannot fall faster through air | None in normal play |
 | Each wheel has 1 mm of springy travel | Stands in for soft tyres and the foam mat | Without it the robot turns at less than half the right speed |
 | Chains, gears, motors and servos are simple boxes and discs | Their real shapes would cost too much computing time | Nothing passes through them any more. A box can stop a piece up to 1 cm before it reaches the drawn part, and a loose wire can still touch one |
 | Chains and bearings below the frame pass through the bumper | They hang 3 cm above the mat, and the bumper is 5 cm high. When they could touch it, Class Bot Plus got stuck in 10 of 24 tries at half speed or slower, always when it drove along the bumper or nearly so | On a slanted way over the bumper the picture shows a chain up to 15 mm inside it. **A real robot like this needs a guard for its chains, or it can hang on the bumper** |
-| Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 28 of 288 tries. Now it is 40 of 624 |
+| Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 28 of 288 tries. Now it is 129 of 1,776, and 109 in version 0.5.0 |
 | Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
 | The mat gives way by 1 mm under a wheel, and not at all under a piece | Too costly to simulate | A cone under a robot stands a little too high, by less than a millimetre |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
 | A contact that would push a piece through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360 |
-| After a push of more than 1,500 N between a robot and a wall, a container, a post or the bumper, the next step starts afresh | The engine starts every step from the pushes of the step before. A tube wedged between two containers kept pushes that nothing caused any more. They grew to 18,000 N and threw Roller Tube out of the field. One fresh step deletes them | None in a match: in 240 measured matches it never happened. A crash at full speed gives 1,200 N at most, and another robot that presses for 3 seconds does not give more. In 1,300 tries to jam Roller Tube for 8 seconds, with the hand moving, there were at most 10 fresh steps, and it never got faster than 2.2 m/s |
 | The mat can only push up | The same fault once pushed the claw of a fallen robot 16 cm down into the mat, and the robot flew up at 128 m/s | None that a player can see |
 | A piece that gets out of the field is put back at the nearest free place. A fallen cone stays fallen | Nobody can fetch it during a match | Rare. The simulator counts how often it happens |
 | No fuse, no weak battery, no drag in chain and axles | Their values are not known for this kit | A real robot is a little slower, and long pushing can blow its fuse |
+
+## How heavy is a piece at a robot?
+
+The engine solves all pushes of a step in rounds. It gets lost when a robot of 6 kg stands on a cone of 4 g: the cone sinks into the mat. So a piece at a robot counts as heavier. Six rules keep that honest:
+
+1. **One mass for everything.** The piece counts the same against the robot, the floor and other pieces. Until version 0.5 only the push of the robot counted that way. Then the robot felt the friction of the foam many times too strong, and twelve standing cones stopped it.
+2. **On the floor only its own weight.** The heavy piece is pulled down with its real 2 to 4 g, so its friction stays as small as it is.
+3. **Heavy only with something behind it.** A piece counts 2 kg when it cannot give way: between the robot and a wall, or between two robots. When it only slides along the wall, it counts as anywhere else. In between, the share of the push that the wall takes decides. Without this rule, one cone at the wall took half the speed of a robot at full power.
+4. **A row counts as one.** When a piece leans on another one and that one on a wall, each of them has to carry the whole push. The same goes for a stack under a robot and for a row between two robots. There all pieces count the same. Other pieces that only touch it count a tenth.
+5. **Light again in small steps.** A piece gets lighter by half at most in one step. The engine starts each step from the pushes of the last one. A cone that went from 2 kg back to 4 g at once kept the big pushes and threw a robot away at 48 m/s.
+6. **Heavier at once only at the first touch.** A claw that lands on a block needs the bigger number in the same step, or it sinks in. So in that one contact the piece counts more. A piece that the robot touches already waits for the next step. Before that, a robot flew off in 2 of 400 matches with rough driving. We looked into one of them: a block between claw, frame, bumper and mat counted 2 g on one side and 0.25 kg on the other. The engine lost its way, and the robot flew off at more than 500 m/s. At a first touch with several parts at once, the fault can still happen.
+
+[Tests](../../src/sim/mass.test.ts) check all of them.
+
+### When the engine goes wrong
+
+The engine sometimes gets a push wrong. We count that in clumsy matches: two robots drive for 90 seconds without care, press on pieces, and drive into each other. The first two columns are the same 200 matches:
+
+| | Version 0.5.0, 200 matches | Now, the same 200 | Now, 400 others |
+|---|---|---|---|
+| A robot gets faster than 3 m/s and flies off | in 2, once at 520 m/s | in none | in none |
+| A robot jumps more than 5 cm, or tips by more than 17 degrees, within one step | in 2, the same two | in 1 | in 3 |
+| A robot stands more than 10 cm above the mat for a while. We have not looked into why | in 4 | in 3 | in 6 |
+| A robot lies upside down | in 1 | in none | in none |
+| A part of a robot reaches 5 m/s, or 40 rad/s if it is no wheel | in 20, for 1,021 steps together | in 2, for one step each | in 3, for one step each |
+| A part of a robot gets faster than 2.6 m/s | in 110 | in 46 | in 94 |
+
+5 m/s and 40 rad/s are the net. Version 0.5.0 had none.
+
+The net and the other changes do most of the work here. Without rule 6, but with the net, the same matches have one jump too, and no part of a robot reaches the net. So these matches do not show that rule 6 helps. One moment does: in the match in which a robot flew off, we went on from one step before with rule 6 and without it. Without it the robot is gone, with it nothing happens.
+
+All four jumps came with a Roller Tube on the field, when two robots touched. Within one step a robot moved by 4 to 13 cm and leaned by 19 to 49 degrees, and then it fell back on its wheels. We looked closely at one of them. The robot had no foam near it. It stood at a container with its tube down, and the other robot drove into it. The step can be repeated: without the engine's correction of positions the robot moves 1 mm instead of 126 mm. Without the net it moves just as far.
 
 ## Foam gives way
 
@@ -120,6 +198,8 @@ In brackets is the range in which the true number lies with 95 % certainty. So a
 
 The display says how to get free. It knows two reasons: the bumper, and a fallen cone under the frame. When neither fits, but `W` or `S` is down for three seconds and pieces stop the robot, it says "Something holds the robot" and names the key for the other way. It stays silent while the robot leans on a container, a wall or the other robot, because there a driver may hold the key on purpose.
 
+One more reason has a sentence of its own: the hand is still down in a container. Its wall then holds Tree Lifter and Roller Tube, as a real one would. After two seconds with `S` down the display says "The hand is still in the container" and names the key that lifts it. The slanted wall pushes the light arm of Class Bot Plus up, so that robot gets out by itself.
+
 We counted this with a careless modelled player, one minute in each of 12 nurseries: Class Bot Plus at normal pace, Roller Tube at calm pace, Tree Lifter at both. In 107 stops of three seconds, 89 already had one of the two older hints. The new one came in 14 more, and following it freed the robot in 12. The last 4 stay without a hint: in 3 of them a corner of the robot touched the outer wall, and in 1 the player only held a turn key.
 
 ## Measured in the finished simulator
@@ -136,7 +216,7 @@ We counted this with a careless modelled player, one minute in each of 12 nurser
 | Second tree next to a finished one, aimed up to 10 mm off | Roller Tube: 14 of 14 stand, and nothing touches a wall |
 | Tilt of the hand while the arm or lift moves | below 0.5 degrees |
 | Computing time per simulated second, two robots that push 48 pieces around, on a computer of GitHub | 178 ms with Class Bot Plus, 222 ms with Tree Lifter, 278 ms with Roller Tube. The chain, the open frame and the foam that gives way are 15 to 22 % of the time before them |
-| Saving the memory of the referee, on a busy computer | 6 KB as text, 0.2 ms to save and 0.2 ms to restore. Once a second that is about 1 MB in a match |
+| Saving the memory of the referee, on a busy computer | 7 to 8 KB as text, 0.3 ms to save and 0.2 ms to restore. Once a second that is about 1.4 MB in a match |
 
 What each robot does in the same test:
 
@@ -179,17 +259,17 @@ This is the one help that also works at full pace. It is for safety and does not
 | Tree Lifter | 15 | 1 |
 | Roller Tube | 3 | 1 |
 
-**It stops pushing when something throws it back.** The two robots with a lift can bounce at a wall while the key is down. The wheels push the hand against the wall, the bars of the lift bend like a spring, and the spring throws the robot back. So the program counts: thrown back twice in the same place, the motors get 25 % of their power. After the third time they get none. Letting go of the key gives all of it back, and so does another place. It never acts on the bumper or right in front of it, because there a robot needs all its power. A real drive hub does something like it: it turns down the current of a motor that cannot turn.
+**It stops pushing when something throws it back.** A robot can bounce at a wall while the key is down. The wheels push the hand against the wall, the bars of a lift bend like a spring, and the spring pushes the robot back. A real team would not let its robot hammer at a wall. So the program counts: thrown back twice in the same place, the motors get 25 % of their power. After the third time they get none. Letting go of the key gives all of it back, and so does another place. It never acts on the bumper or right in front of it, because there a robot needs all its power. A real drive hub does something like it: it turns down the current of a motor that cannot turn.
 
-Part of the bouncing is a fault of the simulator. Its bars give back more energy than the wall puts into them ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). At a wall the program hides that, but the bars still have to be repaired.
-
-| Robots that still swing 4 seconds after `W` goes down | Before | Now |
+| Robots that still swing 4 seconds after `W` goes down | Without the program | With it |
 |---|---|---|
-| Tree Lifter at a wall, in a corner, at a container | 111, 16 and 96 | 0, 3 and 7 |
-| Roller Tube | 19, 8 and 21 | 0, 1 and 1 |
-| Class Bot Plus | 28, 0 and 1 | 21, 0 and 0 |
+| Tree Lifter at a wall, in a corner, at a container | 2, 0 and 2 | 2, 0 and 1 |
+| Roller Tube | 1, 0 and 2 | 1, 0 and 2 |
+| Class Bot Plus | 5, 1 and 1 | 4, 1 and 1 |
 
-Each number counts 168 tries with 168 different starts: all paces and 7 hand positions. A swing counts from 3 mm on. Those of Class Bot Plus are about 1 cm wide, and too slow to count as a throw. After 3 seconds 1,466 of all 1,512 robots stood still, and that includes the way to the wall. Before it were 1,193. All of them drove away when the other key went down.
+So today the program has hardly anything left to do. Since [the bars have no motors and a light hand really stops the robot](#the-bars-of-a-lift), the robots come to rest by themselves. We keep it for the rare case.
+
+Each number counts 168 tries with 168 different starts: all paces and 7 hand positions. A swing counts from 3 mm on. After 3 seconds 1,491 of the 1,512 robots with the program stood still, and that includes the way to the wall.
 
 The program does not make the bumper harder. With and without it the robots got over the bumper equally often. That is also why Roller Tube can still bounce there with its tube down.
 
@@ -212,6 +292,8 @@ Which part of the robot does it? Falls in 16 tries at full pace with a run-up, i
 | Only the chain | 0 | 6 | 16 |
 | Only the turning energy | 0 | 3 | 10 |
 | Neither | 0 | 3 | 1 |
+
+The counts in these three tables are from version 0.5. The bars of the two lifts still had motors then, and those did a part of the lifting. Now [a crash at full speed](#the-bars-of-a-lift) tips Tree Lifter by 4 degrees at most, Roller Tube by 6 and Class Bot Plus by 13. That was in 12 tries for each position of the hand, with the program. We did not count again without it.
 
 **For a real team:** a robot with linked wheels and a hand high in front can climb a wall and fall. Carry low, brake before the wall, or program the anti-tip.
 
@@ -259,7 +341,7 @@ Real robots from this kit break: a servo strips its gears, a chain jumps off. Wi
 | Where the hit lands | "That was hard." | Something breaks | What breaks |
 |---|---|---|---|
 | Drive base | 0.75 m/s | 1.0 m/s | the chain nearest to the blow. Its wheel no longer pulls |
-| Hand, arm or lift | 0.5 m/s | 0.8 m/s | the servo of the hand. The hand no longer holds |
+| Hand, arm or lift | 0.5 m/s | 1.4 m/s | the servo of the hand. The hand no longer holds |
 
 **Which chain?** Every wheel has a chain of its own to the motor of its side. A push points away from the place where it landed. When it does not go through the middle of the robot, it also turns the robot. From the direction and the turn we know the corner that was hit, and the chain of the wheel there jumps off.
 
@@ -281,20 +363,33 @@ The help of Easy steers against the pull, but only near the lines of the field: 
 
 | | Drive base | Hand |
 |---|---|---|
-| Whole matches of the automatic drivers, alone on the field | up to 0.44 | up to 0.28 |
-| Over the bumper with a full load, straight or slanted, calm or full, both directions | up to 0.53 | 0 |
-| Backwards into the wall at calm speed | 0.86 to 0.90 | 0 |
-| Backwards into the wall at full speed | 1.36 to 1.42 | 0 |
-| Into the wall with the hand down, calm | up to 0.31 | 0.62 to 0.77 |
-| Into the wall with the hand down, full speed | up to 0.51 | 0.85 to 1.19 |
-| Into the wall with the hand up, full speed | Class Bot Plus 1.19, the others up to 0.44 | Class Bot Plus 0.13, the others 0.51 to 0.62 |
-| Back to back into another robot, both at full speed | 1.30 to 1.46 | 0 |
+| Four whole matches of the automatic drivers, alone on the field | up to 0.42 | up to 0.08 |
+| Over the bumper with a full load, straight or slanted, calm or full, both directions | up to 0.51 | 0 |
+| The same, but so slanted that the robot hits the side wall | up to 0.89 | up to 0.58 |
+| Backwards into the wall at calm speed | 0.85 to 0.90 | 0 |
+| Backwards into the wall at full speed | 1.35 to 1.42 | 0 |
+| Ahead into the wall, calm | up to 0.92 | the next table |
+| Ahead into the wall, full speed | up to 1.47 for Class Bot Plus, 1.18 for Tree Lifter, 0.56 for Roller Tube | the next table |
+| Back to back into another robot, both at full speed | 1.28 to 1.50 | 0 |
 
-So the hardest crossing of the bumper stays more than a quarter below the first warning. Tree Lifter and Roller Tube carry their hand in front of the wheels, and the lift gives way like a spring.
+At a wall the position of the hand decides. This is what it feels, in 24 tries for each position, driven with the keys:
+
+| Hand | Class Bot Plus | Tree Lifter | Roller Tube |
+|---|---|---|---|
+| Pulled in (`carry`), calm | 0.11 | 0.44 to 0.51 | 0.51 to 0.65 |
+| Low (`pickup-block`, `place-1`), calm | 0.60 to 0.65 | 1.02 to 1.17 | 1.02 to 1.11 |
+| High (`place-2`, `pickup-cone`, `place-cone`), calm | 0.62 to 0.76 | 1.10 to 1.38 | 1.02 to 1.26 |
+| Pulled in, full speed | 0.12 to 0.15 | 0.69 to 0.81 | 0.96 to 1.10 |
+| Low, full speed | 0.89 to 1.54, **broken in 24 of 48** | 1.64 to 1.81, **always broken** | 1.57 to 1.65, **always broken** |
+| High, full speed | 0.90 to 1.07, never broken | 1.74 to 2.22, **always broken** | 1.57 to 1.89, **always broken** |
+
+At calm speed nothing broke in 504 tries. The hardest of these hits was 1.38, so a Tree Lifter with a high hand comes very close to the limit. At full speed the lifts lose their hand as soon as it is out. So pull it in with the key for `carry` before you come near a wall.
+
+So the hardest crossing of the bumper stays more than a quarter below the first warning, as long as the robot does not hit the wall beside it. Tree Lifter and Roller Tube carry their hand in front of the wheels, and the bars of the lift bend a little.
 
 **Where the limits come from.** They are estimates. Nobody has published at which blow these parts fail.
 
-- **The servo.** It holds 1.1 N.m, about 120 N at the edge of its small gear. During 0.025 s that stops a robot of 6 kg by 0.5 m/s. Below this the motor can hold on, above it the teeth take the blow. REV says that a shock load can damage the gears of [this servo](https://docs.revrobotics.com/rev-crossover-products/servo/srs), and sells [new ones](https://docs.revrobotics.com/rev-crossover-products/servo/srs/srs-v1-gear-replacement).
+- **The servo.** It holds 1.1 N.m, about 120 N at the edge of its small gear. During 0.025 s that stops a robot of 6 kg by 0.5 m/s. Below this the motor can hold on, above it the teeth take the blow. So the teeth break in a crash at full speed. In a calm one they hold. We chose 1.4 m/s because of that rule, not because somebody measured it. In version 0.5 the limit was 0.8 m/s. Then we took the motors out of [the bars of the lift](#the-bars-of-a-lift). The bars alone are stiffer, and the hand feels the same crash harder. REV says that a shock load can damage the gears of [this servo](https://docs.revrobotics.com/rev-crossover-products/servo/srs), and sells [new ones](https://docs.revrobotics.com/rev-crossover-products/servo/srs/srs-v1-gear-replacement).
 - **The chain.** It does not tear. A chain of this size holds [about 3500 N](https://catalog.tsubaki.ca/viewitems/rs25-through-rs240-chains/rs25-roller-chains), and the wheels slide long before, at about 95 N. But a hard stop can move a motor or an axle in its slot. Then the chain is loose, and [a loose chain jumps over the teeth or falls off](https://game-manual-0.readthedocs.io/en/stable/docs/power-transmission/chain.html). The limit lies between a calm hit at a wall, which a robot should survive, and one at full speed.
 
 **What is simpler than in reality**
@@ -325,5 +420,30 @@ So the hardest crossing of the bumper stays more than a quarter below the first 
 Plain [three.js](https://threejs.org) with its WebGL renderer. At 1920 x 1080 on the integrated GPU a test scene took 7-9 ms per frame, 14-15 ms with ambient shadows and bloom, and 21 ms with the newer WebGPU renderer. Extra effects are therefore a quality setting.
 
 The marks and the ghost of a drill cost the same GPU 0 to 2 ms per frame, at 1920 x 1080 and balanced quality: 6.4 to 9.7 ms with them. The claw camera of the ramp run pays most. The processor needs less than 1 ms more. In the real app, a whole race against the ghost at automatic quality ran at 60 pictures per second, and the slowest single picture took 33 ms.
+
+**Two halves.** Both pictures are drawn into the same window, one after the other. The shadows are drawn only once for both. The small picture of the hand is a third one, and it is drawn only while a hand is at its container.
+
+Measured on 26 December 2026 in a visible Chrome window on the same laptop, plugged in and without the battery saver. In the real page, with physics and display, two robots drove for 6.5 seconds in each run:
+
+| Players | Window | Quality | Drawn pixels | Pictures per second | Slowest picture |
+|---|---|---|---|---|---|
+| Two | 1920 x 1080 | automatic | 1920 x 1080 | 60 | 17.1 ms |
+| Two | 1366 x 768 | automatic | 1366 x 768 | 60 | 17.1 ms |
+| Two | 1920 x 1080 | high | 2688 x 1512 | 60 | 17.1 ms |
+| Two | 1920 x 1080 | fast | 1366 x 768 | 60 | 17.0 ms |
+| One | 1920 x 1080 | automatic | 1920 x 1080 | 60 | 17.2 ms |
+
+An earlier run of the first row had one picture of 18.3 ms.
+
+A test scene without physics and display, in the same window, shows what the GPU needs at automatic quality, and that the quality never stepped down. The numbers are the middle of all pictures of a run:
+
+| Picture | GPU |
+|---|---|
+| One player, before there were halves | 6.2 to 6.3 ms |
+| One player, now | 5.6 to 7.0 ms |
+| Two halves, 1920 x 1080 | 5.8 to 8.7 ms |
+| Two halves, 1366 x 768 | 5.4 to 5.5 ms |
+
+A small picture that is open costs about 1.5 ms more, measured without a window.
 
 GitHub Pages cannot send the headers that multi-threaded WebAssembly needs, so nothing here depends on threads.

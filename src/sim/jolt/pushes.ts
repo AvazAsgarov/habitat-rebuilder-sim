@@ -5,7 +5,7 @@
  * next to this file fails when another version changes it.
  */
 import type Jolt from 'jolt-physics/wasm';
-import { fromAxisAngle, length, rotate, scale, type Vec3 } from '../../shared/math';
+import { add, fromAxisAngle, length, rotate, scale, type Vec3 } from '../../shared/math';
 import type { SimBody } from './body';
 import type { Engine } from './engine';
 
@@ -17,6 +17,8 @@ export interface Push {
   readonly direction: Vec3;
   /** Force times the length of the step, in N.s. */
   readonly impulse: number;
+  /** The middle of the push on the first body, as seen from that body's centre of mass. */
+  readonly at: Vec3;
 }
 
 /** How many numbers the engine writes for each part of a contact. */
@@ -91,11 +93,16 @@ export class PushReader {
         const normal: Vec3 = [real[at]!, real[at + 1]!, real[at + 2]!];
         at += SURFACE.normal + SURFACE.friction;
         let impulse = 0;
+        let sum: Vec3 = [0, 0, 0];
         for (let point = 0; point < points; point++) {
-          impulse += real[at + POINT.places]!;
+          const push = real[at + POINT.places]!;
+          impulse += push;
+          sum = add(sum, scale([real[at]!, real[at + 1]!, real[at + 2]!], push));
           at += POINT.places + POINT.impulse;
         }
-        pushes.push({ first, second, direction: asItWas(second, normal, dt), impulse });
+        const middle = impulse > 0 ? scale(sum, 1 / impulse) : sum;
+        const direction = asItWas(second, normal, dt);
+        pushes.push({ first, second, direction, impulse, at: middle });
       }
     }
     return pushes;

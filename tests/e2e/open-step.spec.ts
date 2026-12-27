@@ -41,7 +41,7 @@ for (const [width, height] of [
       const say = await playFor(page, 'clean-match');
       await expect(line(page)).toHaveText('Build a tree. Get no penalty until 0:00.');
       await say({ status: { scores: { blue: side('blue', trees(1)).score } } });
-      await expect(line(page)).toHaveText('Now no penalty and nothing loose until 0:00.');
+      await expect(line(page)).toHaveText('Now no penalty, nothing loose or held at 0:00.');
       const loose = trees(1, { 'P-LOOSE': 1 });
       await say({ status: { scores: { blue: side('blue', loose).score } } });
       await expect(line(page)).toHaveText('A piece lies loose on your side. Put it away.');
@@ -114,14 +114,19 @@ test('a cone in the hand is not a first block', async ({ page }) => {
   const say = await playFor(page, 'first-block');
   const robot: SessionStatus['robot'] = {
     team: 'blue',
-    ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: true },
+    ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: true, isHandOpening: false },
     ...{
       carrying: 1,
       cones: 1,
       rescueIn: null,
       isStuckOnBumper: false,
+      isHandAtBumper: false,
+      isHandInContainer: false,
       wayOffCone: null,
       wayFree: null,
+      isRescueAsked: false,
+      isRescueFree: false,
+      isKeepingFree: false,
     },
     loose: 0,
   };

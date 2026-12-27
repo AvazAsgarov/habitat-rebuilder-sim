@@ -18,6 +18,8 @@ const PATHS = {
   star: 'm8 2 1.8 3.9 4.2.5-3.1 2.9.8 4.2L8 11.4l-3.7 2.1.8-4.2L2 6.4l4.2-.5z',
   enter: 'M13 3.5V9H4m3.5-3.5L4 9l3.5 3.5',
   ring: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
+  tick: 'M3 8.5 6.5 12 13 4.5',
+  swap: 'M3 5.5h10M10 2.5l3 3-3 3M13 10.5H3m3-3-3 3 3 3',
 } as const;
 export type IconName = keyof typeof PATHS;
 

@@ -214,12 +214,12 @@ describe('at the end of the clock', () => {
 const carried = (
   shown: Scene,
   id: number,
-  { aside = 0, before = 0, robotId = OPTIONS.robotId, short = 0, height = 0.25 } = {},
+  { aside = 0, before = 0, robotId = OPTIONS.robotId, short = 0, height = 0.25, moving = {} } = {},
 ): Scene => {
   const [reach] = toolPointIn(getRobot(robotId), 'place-1');
   const [x, z] = [X + BEST + aside, Z + before];
   return shown
-    .robot('blue', ...toPlan(x, z + reach))
+    .robot('blue', ...toPlan(x, z + reach), { moving })
     .put(id, shown.piece(id).kind, [x, height, z + short])
     .grip('blue', id, 0);
 };
@@ -235,9 +235,9 @@ const above = (up: number): { height: number } => ({
 
 describe('the way down', () => {
   const said = (judge: PrecisionJudge) => [judge.status.task, judge.status.keys];
-  const opened = (shown: Scene, id: number) =>
+  const opened = (shown: Scene, id: number, moving = {}) =>
     shown
-      .robot('blue', 26, 60, { toolPoint: shown.piece(id).position })
+      .robot('blue', 26, 60, { toolPoint: shown.piece(id).position, moving })
       .touch('robot:blue:mechanism', `piece:${id}`);
 
   test('first the key that takes the hand down, then the key that opens it', () => {
@@ -246,6 +246,16 @@ describe('the way down', () => {
     expect(said(hold(0.2))).toEqual([DOWN, ['pose:place-1']]);
     expect(said(hold(0.015))).toEqual([DOWN, ['pose:place-1']]);
     expect(said(hold(0.005))).toEqual([OPEN, ['grip']]);
+  });
+
+  test('the hand opens only when it does not sink any more, so that nothing falls out', () => {
+    const [arm, wrist] = [{ arm: -0.2 }, { wrist: 0.2 }];
+    for (const moving of [arm, wrist]) {
+      const sinking = judged([carried(start(), 3, { ...above(0.005), moving }), 0.1]);
+      expect(sinking.status.keys).toEqual(['pose:place-1']);
+      sinking.update(carried(start(), 3, above(0.005)).state(0.2));
+      expect(sinking.status.keys).toEqual(['grip']);
+    }
   });
 
   test('the second block and the cone have a ready position of their own', () => {
@@ -270,6 +280,13 @@ describe('the way down', () => {
     expect(judge.status.keys).toEqual(['arm-down']);
     judge.update(opened(withBlock(), 3).state(1.1));
     expect(judge.status.keys).toEqual(['arm-up']);
+  });
+
+  test('the hand stays until its fingers stand still', () => {
+    const opening = judged([opened(withBlock(), 3, { 'jaw-left': 0.1 }), 1]);
+    expect(said(opening)).toEqual(['Wait. The hand opens.', []]);
+    opening.update(opened(withBlock(), 3).state(1.2));
+    expect(said(opening)).toEqual(['Take the hand away:', ['pose:carry']]);
   });
 
   test('the open hand has to leave before the next piece, also when the block rests', () => {

@@ -1,6 +1,6 @@
 /** Shows a match again: it asks the worker for one picture of the past after the other. */
 import { REPLAY_KEYS, SPEED_KEYS, SPOT_KEYS, type ReplaySpeed } from '../control';
-import { lastMistake, type Clip } from '../modes/clips';
+import { biggest, lastMistake, type Clip } from '../modes/clips';
 import type { ModeDefinition } from '../modes/types';
 import { CAMERAS } from '../progress';
 import type { CameraMode } from '../progress/types';
@@ -26,9 +26,22 @@ interface Question {
   readonly spotOf: Clip | null;
 }
 
+/** Who wants to see the replay, and of which match. */
+export interface Audience {
+  readonly mode: ModeDefinition;
+  /** The first player's. */
+  readonly team: Team;
+  /** Whose last mistake it begins with. Null between two friends if neither of them asked for it. */
+  readonly mistakeOf: Team | null;
+  /** From where the scenes of each team are seen when the camera is not at their spot. */
+  readonly cameraOf: (team: Team) => CameraMode;
+}
+
 export class ReplayRoom implements ReplayActions {
   private playback: Playback | null = null;
   private clips: readonly Clip[] = [];
+  /** Only the scenes of this team are in the list. */
+  private team: Team | null = null;
   private speed: ReplaySpeed = 1;
   /** The time of the picture that was asked for last. */
   private asked: number | null = null;
@@ -37,7 +50,9 @@ export class ReplayRoom implements ReplayActions {
   /** The camera has to know where this scene ends before it can choose its place. */
   private opening: Clip | null = null;
   private camera: ReplayCamera = 'spot';
-  private matchCamera: CameraMode = 'driver';
+  private cameraOf: Audience['cameraOf'] = () => 'driver';
+  /** The first player's. */
+  private player: Team = 'blue';
   private readonly held = new Set<string>();
   private lastMs = NaN;
 
@@ -47,28 +62,32 @@ export class ReplayRoom implements ReplayActions {
     private readonly send: (message: ToWorker) => void,
   ) {}
 
-  /** Begins with the last thing that this team did wrong, else with what counted most. */
+  /** Begins with the last thing that somebody did wrong, else with what counted most. */
   open(
     { clips, moments, start, end }: Review,
-    team: Team,
-    { drill, opponent, seconds }: ModeDefinition,
-    camera: CameraMode,
+    { mode, team, mistakeOf, cameraOf }: Audience,
   ): void {
+    const { drill, opponent, seconds } = mode;
     // Points decide nothing in a drill. A penalty still matters.
     this.clips = drill ? clips.filter(({ kind }) => kind === 'penalty') : clips;
+    this.team = null;
     this.playback = new Playback({ start, end });
     this.playback.speed = this.speed;
     this.asked = null;
     this.waiting = null;
     this.opening = null;
-    this.matchCamera = camera;
+    this.cameraOf = cameraOf;
+    this.player = team;
     this.lastMs = NaN;
     const isDrill = drill !== undefined;
     const isDuel = opponent !== undefined && !isDrill;
-    this.ui.openReplay({ clips: this.clips, moments, start, end, team, seconds, isDuel, isDrill });
-    const first = lastMistake(this.clips, team) ?? this.clips[0];
+    this.ui.openReplay({
+      ...{ clips: this.clips, moments, start, end, team, seconds },
+      ...{ isDuel, isFriends: isDuel && opponent === 'friend', isDrill },
+    });
+    const first = lastMistake(this.clips, mistakeOf) ?? biggest(this.clips);
     if (first) return this.show(first);
-    this.lookFrom(camera);
+    this.lookFrom(this.matchCamera);
     this.playback.seek(end - LAST_SECONDS);
     this.playback.toggle();
   }
@@ -83,6 +102,16 @@ export class ReplayRoom implements ReplayActions {
     this.playback?.show(clip);
     if (hasSpot(clip)) this.opening = clip;
     else this.lookFrom(this.matchCamera);
+  }
+
+  /** Each of two friends can look at their own scenes. The picture goes on if it shows one of them. */
+  only(team: Team | null): void {
+    this.team = team;
+    const { clip, list } = this;
+    const next = lastMistake(list, team) ?? biggest(list);
+    if (clip && list.includes(clip)) return;
+    if (next) this.show(next);
+    else if (!clip) this.lookFrom(this.matchCamera);
   }
 
   /** The spot first, then the cameras of the match, round and round. */
@@ -119,7 +148,7 @@ export class ReplayRoom implements ReplayActions {
     if (code === REPLAY_KEYS.earlier) this.step(-1);
     else if (code === REPLAY_KEYS.later) this.step(1);
     else if (isRepeat) return Object.values<string>(REPLAY_KEYS).includes(code);
-    else if (code === REPLAY_KEYS.play) this.toggle();
+    else if (code === REPLAY_KEYS.play || code === REPLAY_KEYS.playRight) this.toggle();
     else if (code === REPLAY_KEYS.again) this.again();
     else if (code === REPLAY_KEYS.previous) this.walk(-1);
     else if (code === REPLAY_KEYS.next) this.walk(1);
@@ -151,7 +180,7 @@ export class ReplayRoom implements ReplayActions {
     const { time, isPlaying, speed } = playback;
     if (!this.waiting && opening) this.ask({ time: opening.time, spotOf: opening });
     else if (!this.waiting && time !== this.asked) this.ask({ time, spotOf: null });
-    this.ui.drawReplay({ time, clip: this.clip, isPlaying, speed, camera });
+    this.ui.drawReplay({ time, clip: this.clip, isPlaying, speed, camera, only: this.team });
   }
 
   receive({ scene, status }: Seen): void {
@@ -178,10 +207,19 @@ export class ReplayRoom implements ReplayActions {
     this.send({ type: 'look', time: question.time });
   }
 
+  /** Whose scene it is. Without one it is whoever was chosen, or else the first player. */
+  private get watched(): Team {
+    return this.clip?.team ?? this.team ?? this.player;
+  }
+
+  private get matchCamera(): CameraMode {
+    return this.cameraOf(this.watched);
+  }
+
   private lookFrom(camera: ReplayCamera): void {
     this.letGo();
     this.camera = camera;
-    this.view.lookFrom(camera);
+    this.view.lookFrom(camera, this.watched);
   }
 
   private hold(code: string, isDown: boolean): void {
@@ -210,11 +248,16 @@ export class ReplayRoom implements ReplayActions {
     return clip ?? made.sort((one, other) => other.time - one.time)[0] ?? null;
   }
 
+  private get list(): readonly Clip[] {
+    return this.clips.filter(({ team }) => this.team === null || team === this.team);
+  }
+
   /** The next scene of the list. After the last one comes the first. */
   private walk(direction: 1 | -1): void {
-    const { clips, clip } = this;
-    const at = clip ? clips.indexOf(clip) : direction > 0 ? -1 : clips.length;
-    const next = clips[(at + direction + clips.length) % clips.length];
+    const { list, clip } = this;
+    const outside = direction > 0 ? -1 : list.length;
+    const at = clip && list.includes(clip) ? list.indexOf(clip) : outside;
+    const next = list[(at + direction + list.length) % list.length];
     if (next) this.show(next);
   }
 }

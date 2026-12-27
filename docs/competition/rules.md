@@ -1,7 +1,7 @@
 # Habitat Rebuilder 2027: rules reference
 
 Our own summary of the official rules, written so that every rule has an ID the simulator, its penalty log and its tests can point to.
-The official page always wins: <https://geniusolympiad.org/disciplines.html#item-1-6>. Read on 2026-12-24.
+The official page always wins: <https://geniusolympiad.org/disciplines.html#item-1-6>. Read on 2026-12-24, and again on 2026-12-26.
 
 ## The game in one paragraph
 
@@ -39,18 +39,22 @@ One finished tree is therefore 10 + 30 + 50 + 50 = **140** by the table in the o
 | P-WALL | A block or cone touches the container wall | -20 per contact | when the round ends |
 | P-TREE | A piece touches the other tree in the same container | -20 per contact | when the round ends |
 | P-LOOSE | A piece is left loose on the field | -50 per piece | when the round ends |
+| P-HELD | The robot still holds a piece, outside the nursery. Our reading: the official text of 2027 does not say it ([reading 13](rule-interpretations.md)) | -50 per piece | when the round ends |
 | P-CROSS | The robot crosses into the opponent's field | -50 each time | during play |
 | P-TOUCH | The team touches the robot outside the Starting Plot | -50 each time | during play |
 | P-CARRY | The robot carries more than 3 pieces | -300 each time | during play |
-| P-FIELD | More than 3 loose pieces on the team's own field | -300 each time | during play |
+| P-FIELD | More than 3 loose pieces on the team's own field | -300 each time | during play; when the round ends, too, if it was not charged yet |
 | P-HIT | The robot interferes with the opponent's robot through lack of control | -100 each time | during play |
 
 Interfering on purpose means disqualification.
 
 ## Details that change how you play
 
-- The 3-inch tape line may be touched. Going past it is a crossing. Two lines lie side by side: yours, then the opponent's. We count the opponent's line as crossed, which is our strict reading ([reading 24](rule-interpretations.md)).
+- Two tapes of 3 inches lie side by side between the teams: yours, then the opponent's. A robot may touch both. It has crossed when it is over the mat behind them ([reading 24](rule-interpretations.md)).
 - Both robots may drive anywhere inside the nursery.
+- Half of the bumper belongs to each team, although no tape shows it. You cross when a wheel stands on the other half ([reading 40](rule-interpretations.md)).
+- Put every piece into a container before the clock ends, or drive all the way back into the nursery: what your robot still holds may cost as much as a loose piece ([reading 13](rule-interpretations.md)).
+- Every ram costs 100, also two within one second ([reading 38](rule-interpretations.md)).
 - Pieces may be carried in any mix: 3 blocks, or 2 blocks and a cone, and so on.
 - Building order is free: one tree at a time, all first blocks first, or a mix.
 - Throwing pieces into a container is allowed, but the touch penalties still apply.
@@ -80,9 +84,39 @@ Interfering on purpose means disqualification.
 | Teamwork | 5 |
 | Overall presentation | 5 |
 
+## Before and at the finals
+
+What the page asks for besides the game, in our own words. Read on 2026-12-26. Rules like these can change every year, so read the page again before you apply. It names no last day for the application in the part about robotics.
+
+### Before you build
+
+- **Team.** One to three students. Nobody can be in two teams. Each of you is 13 to 18 years old and has not started at a university when the finals begin.
+- **One robot for each team.** Two teams cannot share one.
+- **Several teams of one school.** Their robots must be clearly different: in design, in construction, in what they can do or in how the problem is solved. Another colour or another program is not enough. Each team shows the difference in its application and in its video.
+- **Kits.** The page names REV, TETRIX, VEX and goBilda. Self-built robots with motors of a similar power are allowed too, up to 12 V. Write to the organisers before you build with any other kit, with its name and the data of its motors. One answer on the page names only REV, TETRIX and VEX as free, so ask about goBilda as well.
+
+### The application
+
+- One application for each robot.
+- **A video** of up to 3 minutes, in English, on YouTube. Everybody who has the link must be able to watch it. It presents the team and says what each of you did, and it shows the robot at work on the task.
+- The robot does not have to be finished on that day. But you need one that can be filmed: an early version that shows your plan for the game.
+
+### At the finals
+
+- The **project number** stands on two sides of the robot.
+- One half of the day is for the games, the other one for the judges. Be at your desk 30 minutes before each half begins. Then the doors close, and a team that comes later is out of the competition.
+- You play 4 or 5 games, about one every 20 to 30 minutes. There is no fixed time to set up the robot in between.
+- **A game that you miss counts zero.** Nobody repeats it. Stay at your desk when you do not play.
+- Each judge listens for up to 5 minutes. Then you answer questions for 3 or 4 minutes. Only the students who present are in the room. Posters are not allowed.
+- Plan to bring your own batteries, with some to spare. Each one has 12 V at most.
+- **The engineering book** shows how you got there: why you chose this design, drawings, experiments, photos of each stage, the plan of the program and its code, how the parts are connected, and a list of all parts.
+
+The page does not say whether teams change sides between two games.
+
 ## Official documents
 
 - [Field plan with measurements](https://geniuscountries.s3.us-east-2.amazonaws.com/Robotics_FieldMeasures.pdf)
 - [Layout poster](https://geniuscountries.s3.us-east-2.amazonaws.com/Robotics_Layout.pdf)
 - [Tree building poster](https://geniuscountries.s3.us-east-2.amazonaws.com/Robotics_Game.pdf)
 - [Rules and penalties poster](https://geniuscountries.s3.us-east-2.amazonaws.com/Robotics_Rules.pdf)
+- [Finalist Guide](https://geniuscountries.s3.us-east-2.amazonaws.com/GENIUS_FINALIST_Guide.pdf), for all disciplines. For robotics it says two things that the page does not: the sockets have 110 V only, so check your chargers, and there are two practice fields, which you use in turns of 15 minutes. It can change every year, so read it again before you travel.

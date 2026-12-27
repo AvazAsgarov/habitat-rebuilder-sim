@@ -1,0 +1,19 @@
+/**
+ * A clock that stands still and moves only when the test says so. A slow machine would otherwise
+ * let more time pass between two presses than any player does. `page.clock.install()` comes first,
+ * before the page opens.
+ */
+import type { Page } from '@playwright/test';
+
+/** From now on the time of the page stands still. The match in the worker waits for it. */
+export async function holdClock(page: Page): Promise<void> {
+  // The clock can only stop at a moment that is still to come. How far away that has to be depends
+  // on how long the machine needs to ask for it.
+  for (let ahead = 1000; ; ahead *= 4) {
+    try {
+      return await page.clock.pauseAt((await page.evaluate(() => Date.now())) + ahead);
+    } catch (error) {
+      if (!String(error).includes('to the past') || ahead > 60_000) throw error;
+    }
+  }
+}

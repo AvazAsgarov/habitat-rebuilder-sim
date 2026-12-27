@@ -1,10 +1,19 @@
 import { expect, test } from 'vitest';
-import { carriedLook, coneHint, holdHint, isFinalStretch, looseLook } from './warnings';
+import {
+  carriedLook,
+  coneHint,
+  containerHint,
+  handHint,
+  holdHint,
+  isFinalStretch,
+  looseLook,
+} from './warnings';
 
 test('a counter warns at the limit, before the rule is broken', () => {
-  const states = (counts: number[], lookOf: typeof carriedLook) =>
+  const states = (counts: number[], lookOf: (count: number) => { state: string }) =>
     counts.map((count) => lookOf(count).state);
-  expect(states([0, 1, 2, 3, 4], carriedLook)).toEqual(['calm', 'calm', 'calm', 'full', 'over']);
+  const carried = (count: number) => carriedLook(count, false);
+  expect(states([0, 1, 2, 3, 4], carried)).toEqual(['calm', 'calm', 'calm', 'full', 'over']);
   const early = (count: number) => looseLook(count, false);
   expect(states([0, 2, 3, 4, 9], early)).toEqual(['calm', 'calm', 'full', 'over', 'over']);
   expect(early(2).text).toBe('2 of 3');
@@ -14,6 +23,12 @@ test('in the last seconds loose pieces show what they are about to cost', () => 
   expect(looseLook(0, true)).toEqual({ state: 'calm', text: '0 of 3' });
   expect(looseLook(1, true)).toEqual({ state: 'full', text: '\u221250' });
   expect(looseLook(4, true)).toEqual({ state: 'over', text: '\u2212200' });
+});
+
+test('so do the pieces in the hand, which cost as much when it still holds them at 0:00', () => {
+  expect(carriedLook(0, true)).toEqual(carriedLook(0, false));
+  expect(carriedLook(2, true)).toEqual({ state: 'full', text: '\u2212100' });
+  expect(carriedLook(2, false)).toEqual({ state: 'calm', text: '2 of 3' });
 });
 
 test('the last 30 seconds begin when the clock shows 0:30', () => {
@@ -29,6 +44,17 @@ test('the hint for a robot on a cone says the way off first, then the rescue and
   expect(coneHint('back', true)).toBe(
     'On a cone? Drive back. Still stuck? Start again with Backspace.',
   );
+});
+
+test('the hint for a low hand at the bumper names the key that lifts it on this level', () => {
+  expect(handHint('easy')).toBe('The hand is too low for the bumper. Lift it with 3.');
+  expect(handHint('medium')).toBe(handHint('easy'));
+  expect(handHint('hard')).toBe('The hand is too low for the bumper. Lift it with E.');
+});
+
+test('the hint for a hand that is still in a container names the same key', () => {
+  expect(containerHint('easy')).toBe('The hand is still in the container. Lift it with 3.');
+  expect(containerHint('hard')).toBe('The hand is still in the container. Lift it with E.');
 });
 
 test('the hint for a robot that something holds names the key', () => {

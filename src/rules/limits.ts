@@ -12,8 +12,13 @@ export const STACK_GAP = 0.003;
  * The pads reach 21 mm to each side of that middle, so a piece they touch from outside is farther.
  */
 export const BETWEEN_FINGERS = 0.02;
-/** Too many carried or loose pieces cost points once they last this long, in seconds. */
+/** Too many carried pieces cost points once they last this long, in seconds. */
 export const LASTS_SECONDS = 0.25;
+/**
+ * Too many loose pieces have to lie there for this long, in seconds. A referee has to look over a whole
+ * side and count: nobody sees a cone that is a finger's width over the line for half a second.
+ */
+export const LOOSE_LASTS_SECONDS = 1;
 /** The drivetrain has crossed when it is further over the line than this. */
 export const CROSS_TOLERANCE = 0.001;
 export const HIT_SPEED = 0.15;
@@ -27,6 +32,13 @@ export const HIT_EQUAL_SHARE = 0.8;
 /** An encounter of two robots is over after this many seconds without a touch. */
 export const HIT_PAUSE = 1;
 /**
+ * Two robots with this much more room between them than at their last touch are clearly apart, in
+ * metres. If they run into each other again, that is a new hit. One crash alone does not bring them
+ * so far: in 384 measured ones they bounced at most 9 mm before they touched again, and rolled at most
+ * 4 cm apart when the driver let go of the keys.
+ */
+export const HIT_ROOM = 0.05;
+/**
  * Whoever did not start it may push itself free. After this many seconds without a touch it was free
  * to leave, and answers for itself again.
  */
@@ -35,6 +47,11 @@ export const FREE_TO_LEAVE = 0.5;
 export const CLAW_CLOSES = 0.5;
 /** One robot has pushed the other once it has moved it this far, in metres, in one encounter. */
 export const PUSH_DISTANCE = 0.05;
+/**
+ * A robot whose wheels do nothing is pushed along when it is faster than this, in m/s. The swing of its
+ * own arm moves it at most half as fast, 0.026 m/s with all robots.
+ */
+export const PUSHED_SPEED = 0.05;
 /** Who moves a robot is judged over about this time, in seconds. */
 export const LATELY = 1;
 /**

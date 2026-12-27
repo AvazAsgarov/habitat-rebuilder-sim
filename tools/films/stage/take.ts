@@ -1,5 +1,6 @@
 /** What a take of a film is. */
 import type { CameraMode } from '../../../src/progress/types';
+import type { Team } from '../../../src/spec/field';
 import type { RuleId } from '../../../src/spec/rules';
 import type { Shot } from './camera';
 import type { Cue, Seen } from './cues';
@@ -23,11 +24,12 @@ export interface Take {
    */
   readonly speed?: (t: number, mark: Seen) => number;
   /**
-   * `mark` is the moment of the cue; `seen` is the robot now. Or the cameras of the simulator, each
-   * with the second in which the player changes to it. Without one it holds its own camera.
+   * `mark` is the moment of the cue; `seen` is the robot now. When two friends play, each half asks
+   * for its own camera with the robot of its `team`. Or the cameras of the simulator, each with the
+   * second in which the player changes to it. Without one it holds its own camera.
    */
   readonly camera:
-    | ((t: number, seen: Seen, mark: Seen) => Shot)
+    | ((t: number, seen: Seen, mark: Seen, team: Team) => Shot)
     | readonly (readonly [from: number, mode: CameraMode])[];
   /**
    * Opens the replay at the first picture and shows the scene in which this rule counted. It runs

@@ -87,3 +87,21 @@ test('without its link each wheel of a side turns on its own, until it is linked
   expect(Math.abs(speeds[59]![other!]!)).toBeLessThan(speed / 50);
   for (const wheel of [driven!, other!]) expect(speeds[119]![wheel]).toBeCloseTo(speed, 0);
 });
+
+test.each(ROBOTS)(
+  '$name: whatever goes wrong in the engine, nothing throws it away',
+  async (robot) => {
+    const world = await PhysicsWorld.create({
+      pieces: [],
+      robots: [{ team: 'blue', robotId: robot.id, pose: { x: 0, z: 0.8, heading: 0 } }],
+    });
+    const engine = world['engine'];
+    const { frame, bodies } = world['robots'][0]!.body;
+    const [x] = frame.position;
+    frame.native.SetLinearVelocity(new engine.jolt.Vec3(500, 0, 0));
+    world.step({ blue: IDLE });
+    for (const { velocity } of bodies) expect(Math.hypot(...velocity)).toBeLessThan(5.01);
+    expect(Math.abs(frame.position[0] - x)).toBeLessThan(0.05);
+    world.dispose();
+  },
+);

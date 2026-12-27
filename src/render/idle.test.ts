@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { IdleScene, IDLE_ROOM, IDLE_SPOT } from './idle';
+import { IdleScene, IDLE_ROOM, IDLE_SPOTS } from './idle';
 import { LOOP_SECONDS } from './showcase';
 import { robotCorners } from './testing';
 import { ROBOTS } from '../robots/index';
 import type { Quat, Vec3 } from '../shared/math';
 import { apply } from '../shared/transform';
 import type { SceneFrame } from '../sim/types';
-import { FIELD_SIZE } from '../spec/field';
+import { FIELD_SIZE, TEAMS } from '../spec/field';
 import { BLOCK_COUNT, CONE_COUNT, pieceHeight, pieceRadius } from '../spec/pieces';
 
 const robots = ROBOTS.map((robot) => [robot.id, robot] as const);
@@ -87,20 +87,26 @@ describe('scene behind the menu', () => {
     expect(Math.abs(lowest(carrying) - tool[1])).toBeLessThan(0.045);
   });
 
-  it('leaves the floor around the robot empty', () => {
-    for (const { kind, position } of new IdleScene(ROBOTS[0]!.id).setup.pieces) {
-      const distance = Math.hypot(position[0] - IDLE_SPOT.x, position[2] - IDLE_SPOT.z);
+  it.each(TEAMS)('leaves the floor around a %s robot empty', (team) => {
+    const spot = IDLE_SPOTS[team];
+    for (const { kind, position } of new IdleScene(ROBOTS[0]!.id, team).setup.pieces) {
+      const distance = Math.hypot(position[0] - spot.x, position[2] - spot.z);
       expect(distance).toBeGreaterThan(IDLE_ROOM + pieceRadius(kind));
     }
   });
 
-  it.each(robots)('keeps %s above the floor and inside that room', (id, robot) => {
-    const scene = new IdleScene(id);
-    for (let t = 0; t < LOOP_SECONDS; t += 0.1) {
-      for (const [x, y, z] of robotCorners(robot, scene.frame(t).robots[0]!)) {
-        expect(Math.hypot(x - IDLE_SPOT.x, z - IDLE_SPOT.z)).toBeLessThan(IDLE_ROOM);
-        expect(y).toBeGreaterThan(-0.001);
+  it.each(TEAMS.flatMap((team) => robots.map(([id, robot]) => [team, id, robot] as const)))(
+    'keeps %s %s above the floor and inside that room, with its wheels on its own side',
+    (team, id, robot) => {
+      const scene = new IdleScene(id, team);
+      const spot = IDLE_SPOTS[team];
+      expect(Math.sign(spot.x)).toBe(team === 'blue' ? -1 : 1);
+      for (let t = 0; t < LOOP_SECONDS; t += 0.1) {
+        for (const [x, y, z] of robotCorners(robot, scene.frame(t).robots[0]!)) {
+          expect(Math.hypot(x - spot.x, z - spot.z)).toBeLessThan(IDLE_ROOM);
+          expect(y).toBeGreaterThan(-0.001);
+        }
       }
-    }
-  });
+    },
+  );
 });

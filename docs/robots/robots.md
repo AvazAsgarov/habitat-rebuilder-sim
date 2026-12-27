@@ -23,14 +23,14 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **585** (570 to 600) | **1076** (690 to 1120) | **994** (930 to 1120) |
-| Trees, exact driver | 4 | 7.8 | 7.1 |
-| Points, learner | **421** (420 to 430) | **562** (-180 to 700) | **671** (420 to 700) |
-| Trees, learner | 3 | 4.4 | 4.8 |
-| Seconds for one tree | 39 | 21 | 23 |
+| Points, exact driver | **587** (570 to 600) | **1035** (740 to 1120) | **963** (840 to 980) |
+| Trees, exact driver | 4 | 7.4 | 6.9 |
+| Points, learner | **423** (420 to 430) | **633** (320 to 700) | **672** (530 to 700) |
+| Trees, learner | 3 | 4.6 | 4.8 |
+| Seconds for one tree | 39 | 23 | 24 |
 | Trips for one tree | 3 | 1 | 1 |
 | Claw and arm keys for one tree | 18 | 16 | 10 |
-| How far the hand may miss a piece | 18 mm | 18 mm | 17 mm |
+| How far the hand may miss a piece | 24 mm | 19 mm | 16 mm |
 | Matches with each driver | 16 | 16 | 16 |
 
 <!-- measured:end -->
@@ -45,26 +45,30 @@ Nobody types these numbers in. `npm run measure` lets an automatic driver play w
 
 ### The bot
 
-In a match against the bot it builds by the same recipes, with the same keys. Here every level played alone on the field.
+In a match against the bot it builds by the same recipes, with the same keys. Here every level played alone on the field, 6 matches with each robot.
 
 <!-- measured-bot:start -->
 
 | Bot | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, Rookie | **125** (0 to 150) | **280** (280 to 280) | **252** (110 to 280) |
-| Trees, Rookie | 0.8 | 2 | 1.8 |
-| Points, Regular | **410** (320 to 430) | **693** (600 to 740) | **695** (650 to 710) |
-| Trees, Regular | 2.8 | 4.8 | 5 |
-| Points, Champion | **583** (560 to 600) | **1055** (880 to 1120) | **908** (740 to 990) |
-| Trees, Champion | 4 | 7.5 | 6.3 |
+| Points, Rookie | **175** (150 to 180) | **257** (140 to 280) | **280** (280 to 280) |
+| Trees, Rookie | 1 | 1.8 | 2 |
+| Points, Regular | **420** (420 to 420) | **675** (550 to 700) | **653** (560 to 700) |
+| Trees, Regular | 3 | 4.8 | 4.7 |
+| Points, Champion | **565** (560 to 570) | **963** (740 to 1120) | **863** (840 to 980) |
+| Trees, Champion | 4 | 6.8 | 6.2 |
 
 <!-- measured-bot:end -->
 
-`npm run measure:bot` writes this table. The levels differ only in what you can see. The robot, the physics and the points are the same for all of them, and for you.
+`npm run measure:bot` writes this table. The robot, its keys, the physics and the points are the same for all of them, and for you. The levels differ in the [robot speed](../design/physics-notes.md#how-the-robot-follows-the-keys) that they choose, as you can too, and in how well they aim and how long they think. The result names both speeds.
 
-- **Rookie** drives slowly, thinks before every key and sometimes comes down beside a piece.
-- **Regular** drives fast, thinks for a moment and rarely misses.
-- **Champion** drives as fast as the robot can, aims exactly and never waits.
+- **Rookie** drives at Calm, thinks before every key and sometimes comes down beside a piece. Its hand is not exact enough for two trees side by side, so every tree gets a container of its own.
+- **Regular** drives at Normal, thinks for a moment and rarely misses.
+- **Champion** drives at Full, aims exactly and never waits.
+
+**How it decides.** Again and again it lists what it could do next: take a piece, set down what it holds, or carry a loose piece off its side. For each of these it reckons the points, the seconds, and what could go wrong on the way: pieces in the way, a wall beside the hand, another robot. Then it does the best one. It knows only what you can see too. It never hits on purpose, and it pushes back only when the other robot started it.
+
+When another robot was in its way at one place, it tries another place first. When it finds no way at all, it asks for a rescue after some seconds, but not near the end, when a rescue costs more than it brings. With nothing left to do it drives back to its start. [How the bot is made](../design/simulator-design.md#the-bot) has the details, and what we measured about its rules.
 
 ### What we expected before measuring
 
@@ -79,7 +83,7 @@ A prediction is worth more when it is written down before the test. These are ou
 ### What came out
 
 - **Class Bot Plus: as expected.** It needs the most trips and the most time for a tree, and it gets the fewest points. But it is steady: with both drivers its matches differ the least.
-- **Tree Lifter: as expected.** It needs a single trip for a tree, and the exact driver gets the most points with it. Exact driving matters: no other robot loses so many points in the hands of the learner. Still, its hand may miss a piece by no less than the hand of Class Bot Plus.
+- **Tree Lifter: as expected.** It needs a single trip for a tree, and the exact driver gets the most points with it. Exact driving matters: no other robot loses so many points in the hands of the learner, and its hand forgives a smaller miss than the hand of Class Bot Plus.
 - **Roller Tube: half right.** We expected the fastest tree, but Tree Lifter is faster. Roller Tube needs the fewest keys. Its weak side is the aim: of the three hands, the loaded tube forgives the smallest miss.
 
 One lost tree changes a match a lot. Trust the order of the robots more than the exact points. A test compares these sentences with the table, so they stay true after the next measurement.
@@ -118,6 +122,17 @@ What moves the hand is different, but the program treats it the same on every ro
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/gears.jpg"><img src="../media/gears.webp" alt="Roller Tube turns in the light, then the camera goes near until the teeth of its gears fill the picture" width="100%"></picture>
 
 The motor turns a gear with 45 teeth, and that one turns a gear with 125 teeth. So the arm turns almost three times slower than the motor, and almost three times stronger.
+
+## What a team has to program
+
+The robots here help their driver from the first minute, the same way on all three. A real robot does this only when the team has written it:
+
+- **One key moves the hand to the right height.** Each joint has to know its angle and stop there.
+- **It drives straight and keeps its speed,** also when a chain drags or the load gets heavier.
+- **It turns square to the bumper** before it climbs.
+- **It catches itself before it falls over.**
+
+[How our program does it](../design/physics-notes.md#how-the-robot-follows-the-keys). The page of each robot in the menu has the same list. A real robot is also [a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do).
 
 ## Class Bot Plus
 
@@ -191,14 +206,14 @@ The lift carries a tall claw. It does not carry pieces one by one: it stacks the
 | Cone | `2` `Space` `3` | Down, grip, up |
 | Block | `6` `Space` `1` `Space` `3` | Sets the cone on the block, slides down, takes both |
 | Second block | `5` `Space` `1` `Space` `3` | Sets both on the second block, slides down, takes the whole tree |
-| Container | `4` `Space` `3` | Sets the tree down |
+| Container | `Shift` over the bumper, then `4` `Space` `3` | Sets the tree down |
 
 **Natural limits**
 
 - **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube, and never sets the stack down there. That is closer to plain collecting. Still, ask about both.
 - **Two exact stops in the nursery.** The base of a cone is 7 mm smaller than a block all around. Come down further beside the middle than that, and the cone hangs over the edge.
 - **A tall load.** A whole tree is 20 cm tall and weighs 8 grams. Drive it like a tray full of glasses, above all in turns.
-- **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. In the simulator the cone fell off in about 1 of 12 crossings at full pace (8 of 96, slanted by up to 25 degrees), and in none of 72 at calm pace.
+- **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. At Normal and Full it falls out often: hold `Shift` until the back wheels are over. That takes a good second longer each time. [How often](#over-the-bumper-with-a-load).
 - **Only one placement.** Every placement in a container can cost 20 points for each touch. This robot does one for a whole tree instead of three.
 
 ## Roller Tube
@@ -242,13 +257,27 @@ Only with the setting "Breakdowns". It is the same for all three: a hit on the d
 | At full speed | Class Bot Plus | Tree Lifter | Roller Tube |
 |---|---|---|---|
 | Backwards into a wall | a chain | a chain | a chain |
-| Ahead into a wall, hand up | a chain | a warning | a warning |
-| Ahead into a wall, hand down | the servo | the servo | the servo |
+| Ahead into a wall, hand pulled in (`carry`) | a chain | a warning | a warning |
+| Ahead into a wall, hand low | the servo in half of the tries, else a warning | the servo | the servo |
+| Ahead into a wall, hand high | a warning | the servo | the servo |
 | Without one chain | it drives on and pulls to that side: ahead when a rear chain is off, backwards when a front chain is off | the same | the same |
 | Without both chains of a side | it only turns to that side | the same | the same |
 | With a broken hand | the piece falls out | the pieces fall out | the load stays inside, and nothing gets out or in |
 
-At calm speed all of these hits are a warning at most, and one missing chain is not felt at all. So raise the hand before you drive fast, and slow down before a wall.
+At calm speed these hits are a warning at most. Tree Lifter with a high hand comes close to more. One missing chain is not felt at all at calm speed. So pull the hand in before you drive fast, and slow down before a wall.
+
+## Over the bumper with a load
+
+Every robot took the load of one trip over the bumper 24 times, straight or slanted by up to 14 degrees. So many times it lost a piece:
+
+| Robot speed | Class Bot Plus | Tree Lifter | Roller Tube |
+|---|---|---|---|
+| Normal | 0 | 16 | 0 |
+| Full | 0 | 9 | 0 |
+| Calm | 0 | 0 | 0 |
+| Any, with `Shift` held | 0 | 0 | 0 |
+
+Only Tree Lifter carries a cone that nothing holds from above. An idea for its builders: a guide around the cone, so that it cannot tip. Then this robot, too, might cross at full speed. We have not built or tried it.
 
 ## Shared limits
 

@@ -1,6 +1,5 @@
 /** The time line: a tape measure for the whole recording, with a flag for every scene. */
 import type { Clip } from '../../../modes/clips';
-import type { Team } from '../../../spec/field';
 import { clipWords } from '../../logic/clip-words';
 import { clockAt, flagHeight, marksOf, shareOf } from '../../logic/time-line';
 import { el, onChange, svg } from '../../parts/dom';
@@ -22,13 +21,13 @@ export function createTimeLine(replay: () => ReplayActions) {
   });
 
   /** For the mouse only: with the keyboard the list leads to every scene. */
-  function flagFor(clip: Clip, player: Team): HTMLElement {
+  function flagFor(clip: Clip, data: ReplayData): HTMLElement {
     const flag = el('button', {
       type: 'button',
       tabindex: -1,
       class: `reel-flag reel-flag-${clip.team}`,
-      style: `left: ${percent(shareOf(clip.time, data!))}; height: ${flagHeight(clip.points)}rem`,
-      title: clipWords(clip, player).title,
+      style: `left: ${percent(shareOf(clip.time, data))}; height: ${flagHeight(clip.points)}rem`,
+      title: clipWords(clip, data).title,
     });
     flag.addEventListener('mousedown', (event) => event.preventDefault());
     flag.addEventListener('click', () => replay().show(clip));
@@ -49,7 +48,7 @@ export function createTimeLine(replay: () => ReplayActions) {
           label ? el('b', { style: `left: ${percent(at)}` }, label) : [],
         ),
       );
-      flags = new Map(next.clips.map((clip) => [clip, flagFor(clip, next.team)]));
+      flags = new Map(next.clips.map((clip) => [clip, flagFor(clip, next)]));
       flagLine.replaceChildren(...flags.values());
       slider.min = String(next.start);
       slider.max = String(next.end);

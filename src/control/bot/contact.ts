@@ -37,6 +37,11 @@ export class Contact {
     return isInnocent && this.apart < STILL_HELD;
   }
 
+  /** The other robot leans on this one, whoever started it. */
+  get isTouched(): boolean {
+    return this.apart < GAP;
+  }
+
   /** Seconds since the last touch. */
   private get apart(): number {
     return this.player.time - (this.encounter.touchedAt ?? -Infinity);

@@ -15,6 +15,7 @@ import manifest from '../../package.json' with { type: 'json' };
 import type { Pace } from '../control/types';
 import { EDITION } from '../replay/edition';
 import type { Track } from '../replay/track';
+import { TEAMS } from '../spec/field';
 import { isOneOf, LEVELS, PACES, STARS } from './choices';
 import { isRecord, onOtherTab, read, remove, write } from './storage';
 import type { Better, SavedDrill, SavedResult, Stars } from './types';
@@ -163,6 +164,7 @@ function repaired(stored: unknown): unknown {
 const isTrackOf = (run: Record<string, unknown>, track: unknown): boolean =>
   isRecord(track) &&
   track.robotId === run.robotId &&
+  (track.team === undefined || isOneOf(TEAMS, track.team)) &&
   track.edition === run.edition &&
   Number.isFinite(track.seconds) &&
   typeof track.samples === 'string';

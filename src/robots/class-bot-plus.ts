@@ -73,6 +73,8 @@ export const classBotPlus: RobotDefinition = {
   id: 'class-bot-plus',
   name: 'Class Bot Plus',
   summary: 'One arm, and a claw that stays level.',
+  catch: 'It carries one piece at a time, so every tree takes three trips.',
+  stacksInNursery: false,
   motors: 3,
   servos: 2,
   capacity: 1,
@@ -200,7 +202,7 @@ export const classBotPlus: RobotDefinition = {
       'place-2': 'Place the second block',
       'place-cone': 'Place the cone',
     },
-    grip: { text: 'Grip or let go', brief: 'Grip / let go' },
+    grip: { text: 'Grip or let go', brief: 'Grip' },
     hand: [
       { joints: ['arm'], text: 'Arm up, arm down', brief: 'Arm up / down' },
       {

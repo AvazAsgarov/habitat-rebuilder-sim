@@ -1,6 +1,6 @@
+import type { KeyMap } from '../control';
 import type { Action } from '../control/types';
-
-type KeyMap = Readonly<Record<string, Action>>;
+import type { Hands } from './protocol';
 
 /**
  * Remembers which actions are held. Two keys can stand for the same action (W and the up arrow), so
@@ -34,6 +34,11 @@ export class HeldKeys {
   clear(): void {
     this.down.clear();
     this.pressed.clear();
+  }
+
+  /** What is held now, and what was pressed since the last call. */
+  takeHands(): Hands {
+    return { held: this.held(), pressed: this.takePressed() };
   }
 
   held(): Action[] {

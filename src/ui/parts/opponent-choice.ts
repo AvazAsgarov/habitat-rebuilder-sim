@@ -4,7 +4,7 @@ import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { SKILL_NAMES } from '../logic/names';
 import { choice, type Choice } from './choice';
-import { el } from './dom';
+import { createStepper, type Stepper } from './stepper';
 
 export { SKILL_NAMES };
 
@@ -21,18 +21,11 @@ export const skillChoice = (screen: string, change: Change): Choice<BotSkill> =>
     onChoose: (botSkill) => change({ botSkill }),
   });
 
-export function botRobotChoice(robots: readonly RobotDefinition[], change: Change) {
-  const robot = el(
-    'select',
-    {},
-    el('option', { value: 'same' }, 'Same as mine'),
-    ...robots.map(({ id, name }) => el('option', { value: id }, name)),
-  );
-  robot.addEventListener('change', () => change({ botRobot: robot.value }));
-  return {
-    element: el('label', { class: 'pick' }, el('span', {}, 'Robot of the bot'), robot),
-    set(botRobot: Settings['botRobot']): void {
-      robot.value = botRobot;
-    },
-  };
-}
+export const botRobotChoice = (robots: readonly RobotDefinition[], change: Change): Stepper =>
+  createStepper({
+    title: 'Its robot',
+    thing: 'robot of the bot',
+    names: [{ id: 'same', name: 'Same as mine' }, ...robots],
+    onChoose: (botRobot) => change({ botRobot }),
+    inTabOrder: true,
+  });

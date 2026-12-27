@@ -8,7 +8,10 @@ import { Recorder } from './index';
 
 /** Pieces that are where the test puts them at each step. */
 class MovingWorld extends FakeWorld {
-  constructor(private readonly place: (tick: number) => readonly [Vec3, Quat]) {
+  constructor(
+    private readonly place: (tick: number) => readonly [Vec3, Quat],
+    private readonly dents: (tick: number) => Float32Array | undefined,
+  ) {
     super(
       {
         pieces: [{ kind: 'block', position: [0, 0, 0], rotation: IDENTITY }],
@@ -22,6 +25,9 @@ class MovingWorld extends FakeWorld {
     const frame = super.frame(into);
     const [position, rotation] = this.place(this.steps.length);
     frame.pieces.set([...position, ...rotation]);
+    const dents = this.dents(this.steps.length);
+    if (dents) frame.dents = dents;
+    else delete frame.dents;
     return frame;
   }
 }
@@ -29,8 +35,9 @@ class MovingWorld extends FakeWorld {
 function recording(
   place: (tick: number) => readonly [Vec3, Quat] = (tick) => [[tick / 1000, 0, 0], IDENTITY],
   keepSeconds = 300,
+  dents: (tick: number) => Float32Array | undefined = () => undefined,
 ) {
-  const world = new MovingWorld(place);
+  const world = new MovingWorld(place, dents);
   const recorder = new Recorder<number>(world, keepSeconds);
   const record = (decides = false): void => {
     const tick = world.steps.length;
@@ -65,6 +72,24 @@ test('every sample is found by the time of its step, however that is rounded', (
   const { recorder, run } = recording();
   run(8);
   for (let tick = 0; tick <= 960; tick += 2) expect(recorder.lookAt(tick / 120)!.note).toBe(tick);
+});
+
+test('the dents in the foam come back too, also between two samples', () => {
+  // The piece is pressed in from the 13th to the 24th step.
+  const { recorder, run } = recording(undefined, 300, (tick) =>
+    tick > 12 && tick <= 24
+      ? new Float32Array([0.03, 0, 0, -0.001 * (tick - 12), 0, 0])
+      : undefined,
+  );
+  run(1);
+  const depth = (tick: number) => recorder.lookAt(tick / 120)!.scene.dents?.[3];
+  for (const tick of [0, 12, 26, 120]) expect(depth(tick), `step ${tick}`).toBeUndefined();
+  expect(depth(14)).toBeCloseTo(-0.002, 6);
+  expect(depth(23)).toBeCloseTo(-0.011, 6);
+  expect(depth(25)).toBeCloseTo(-0.006, 6);
+  recorder.cut(20 / 120);
+  run(0.1);
+  expect(depth(20)).toBeCloseTo(-0.008, 6);
 });
 
 test('beyond its ends it stands still', () => {

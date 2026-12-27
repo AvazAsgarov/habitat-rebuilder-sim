@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import type { Vec3 } from '../../shared/math';
+import type { Quat, Vec3 } from '../../shared/math';
 import type { RobotDefinition } from '../../robots/types';
 import type { Breakable } from '../../sim/types';
 import type { Team } from '../../spec/field';
@@ -19,16 +19,20 @@ export const draws = (
 ): Draw => Object.assign(() => draw(), { painted, ...(key && { key }) });
 
 /**
- * Where a gear sits that turns while a part swings, such as the one on a motor. Its shape lies in
- * the xy plane around its centre.
+ * Where a gear sits that turns while a part moves, such as the one on a motor. Its shape lies in the
+ * xy plane around its centre.
  */
 export interface Gearing {
   /** The part it is mounted in, and the place there. */
   readonly on: string;
   readonly at: Vec3;
-  /** The part that swings. */
+  /** How it stands there. Without it: with its axis along z. */
+  readonly seat?: Quat;
+  /** The part that moves. */
   readonly by: string;
-  /** Turn in radians while that part is at angle 0, and turns for each of its own. */
+  /** The way along which that part slides, as seen from `on`. Without it the part swings around z. */
+  readonly slide?: Vec3;
+  /** Turn in radians while that part is at 0, and turns for each of its own, or for each metre. */
   readonly turn: number;
   readonly ratio: number;
 }

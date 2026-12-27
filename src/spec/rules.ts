@@ -4,9 +4,11 @@ export const MATCH_SECONDS = 180;
 export const MAX_CARRIED = 3;
 export const MAX_LOOSE = 3;
 export const TREES_PER_CONTAINER = 2;
+/** Two blocks and a cone. */
+export const PIECES_PER_TREE = 3;
 
 export type ScoreRuleId = 'S-BLOCK1' | 'S-BLOCK2' | 'S-CONE' | 'S-TREE';
-export type EndPenaltyId = 'P-WALL' | 'P-TREE' | 'P-LOOSE';
+export type EndPenaltyId = 'P-WALL' | 'P-TREE' | 'P-LOOSE' | 'P-HELD';
 export type PlayPenaltyId = 'P-CROSS' | 'P-TOUCH' | 'P-CARRY' | 'P-FIELD' | 'P-HIT';
 export type PenaltyId = EndPenaltyId | PlayPenaltyId;
 export type RuleId = ScoreRuleId | PenaltyId;
@@ -46,7 +48,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Trees touching',
     -20,
     'A piece touches the other tree in the same container.',
-    'Put the first tree a third of the way in, so the second one has room.',
+    'Put the first tree near one end, about 3 cm from the wall. Then the second one has room.',
   ),
   'P-LOOSE': rule(
     'P-LOOSE',
@@ -55,12 +57,19 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'A piece was left loose on your side.',
     'Stop collecting early enough to clean up your side before the end.',
   ),
+  'P-HELD': rule(
+    'P-HELD',
+    'Still held at the end',
+    -50,
+    'Your robot still held a piece at the end, outside the nursery.',
+    'Set it down in a container in time, or drive all the way back into the nursery.',
+  ),
   'P-CROSS': rule(
     'P-CROSS',
     'Crossing the border',
     -50,
-    "Your robot drove past your own tape, onto the opponent's side.",
-    'You may touch your own tape. Turn before the border, not on it.',
+    "Your robot drove over both tapes, onto the opponent's side.",
+    'You may touch both tapes, but not the mat behind them. Turn before the tapes.',
   ),
   'P-TOUCH': rule(
     'P-TOUCH',
@@ -74,7 +83,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Too many pieces',
     -300,
     'Your robot carried more than 3 pieces.',
-    'Three is the limit: count before you leave the nursery.',
+    'Three is the limit: count before you take the next one.',
   ),
   'P-FIELD': rule(
     'P-FIELD',
@@ -91,6 +100,37 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Slow down in the nursery and leave the other robot a way out.',
   ),
 };
+
+/** The bumper has no tape. A crossing there needs other words. */
+const CROSSED_ON_BUMPER = rule(
+  'P-CROSS',
+  'Wrong half of the bumper',
+  RULES['P-CROSS'].points,
+  "Your robot drove onto the opponent's half of the bumper.",
+  'Each team has one half of it. Drive to your own half before you go over.',
+);
+/** Beside the nursery there are no border tapes either, only the green one round the nursery. */
+const CROSSED_IN_LANE = rule(
+  'P-CROSS',
+  'Wrong side of the nursery',
+  RULES['P-CROSS'].points,
+  "Your robot drove out of the nursery onto the opponent's side.",
+  'You may touch the green tape there, but not the mat behind it. Leave on your own side.',
+);
+
+/** Where a crossing happened, if no border tapes lie there. */
+export interface CrossedAt {
+  readonly onBumper?: true;
+  readonly inLane?: true;
+}
+
+/** The words for one penalty. */
+export const wordsFor = ({
+  rule,
+  onBumper,
+  inLane,
+}: { readonly rule: RuleId } & CrossedAt): RuleInfo =>
+  onBumper ? CROSSED_ON_BUMPER : inLane ? CROSSED_IN_LANE : RULES[rule];
 
 /** The poster values a finished tree at 90, the rule text at 140 (reading 1). */
 export type TreeValue = 140 | 90;

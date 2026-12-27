@@ -67,11 +67,20 @@
   background: #e3ecf8;
 }
 
+.compare-page .catch-row > * {
+  vertical-align: top;
+}
+
+.catch-row td {
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
 .compare-value {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.1rem 0.5rem;
+  gap: 0.1rem 0.4rem;
 }
 
 .compare-value strong {
@@ -87,7 +96,7 @@
 .best-mark {
   padding: 0.05rem 0.55rem 0.1rem 0.5rem;
   background: var(--lid);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   clip-path: var(--torn);
 }

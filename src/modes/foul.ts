@@ -2,7 +2,7 @@
 import type { RuleEvent } from '../rules/types';
 import { isChain } from '../sim/robot/chains';
 import type { RobotState } from '../sim/types';
-import { RULES } from '../spec/rules';
+import { wordsFor } from '../spec/rules';
 
 /** Only with breakdowns: a crash is what a drill should teach against. */
 export function breakOf({ damage }: RobotState): string | null {
@@ -21,5 +21,5 @@ export function foulOf(robot: RobotState, events: readonly RuleEvent[]): string 
   const broke = breakOf(robot);
   if (broke) return broke;
   const penalty = events.find(({ team }) => team === robot.team);
-  return penalty ? `${RULES[penalty.rule].title}: this run does not count.` : null;
+  return penalty ? `${wordsFor(penalty).title}: this run does not count.` : null;
 }

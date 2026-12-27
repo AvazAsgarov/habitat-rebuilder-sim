@@ -47,7 +47,9 @@ export function tabs(
     onOpen(index);
   };
   const list = el('div', { role: 'tablist', class: 'tabs' }, ...buttons);
-  buttons.forEach((button, index) => button.addEventListener('click', () => open(index)));
+  // The open page stays as it is.
+  const choose = (index: number): void => void (panels[index]!.hidden && open(index));
+  buttons.forEach((button, index) => button.addEventListener('click', () => choose(index)));
   list.addEventListener('keydown', (event) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (step === 0) return;
@@ -55,8 +57,9 @@ export function tabs(
     const offered = buttons.filter((button) => !button.hidden);
     const at = offered.indexOf(document.activeElement as HTMLButtonElement);
     const next = offered[(at + step + offered.length) % offered.length]!;
-    open(buttons.indexOf(next));
     next.focus();
+    // A page may take the focus for itself.
+    choose(buttons.indexOf(next));
   });
   open(0);
   return {

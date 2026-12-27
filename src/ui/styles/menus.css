@@ -81,6 +81,20 @@
   cursor: default;
 }
 
+.too-narrow {
+  color: var(--red-text);
+  font-weight: 600;
+}
+
+.pause .too-narrow {
+  margin-bottom: 0.6rem;
+}
+
+.main-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .unsaved {
   display: grid;
   grid-template-columns: auto 1fr 1fr;

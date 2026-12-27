@@ -56,12 +56,12 @@ Twelve steps, four in a row on the map. Each row has its own theme: what every r
 
 | Step | Where | Done with | Why it stands here |
 |---|---|---|---|
-| Place a block | Solo match | 1 block that stands at the end, in any mode, or at any moment of a match for this step | A quick success. A match ends by itself and always has a result, and a first star in a drill needs practice |
-| Get over the bumper | Ramp run | 1 star | Every piece has to come across |
-| Place without a touch | Precision | 1 star | Before the first tree, because a touch costs 20 points |
-| Finish a tree | Solo match | The same with 1 tree | The first three steps in one |
+| Get over the bumper | Free practice | A piece in the hand comes across, in any mode | Every piece has to come across. The first step has no clock |
+| Place a block | Free practice | 1 block that stands in a container for a moment, in any mode | A quick success |
+| Finish a tree | Solo match | 1 tree, in any mode | The first three steps in one |
+| Two trees in one container | Precision | 1 star, or 5 trees in a match without a penalty | A touch costs 20 points, and there are only four containers |
 | Play without a penalty | Solo match | A whole match with a tree and no penalty, also none for what lies loose at the end | One of the worst penalties costs more than two trees |
-| Collect before a rival | Nursery rush, against Rookie | 1 star, that is any win | The first meeting is short |
+| Collect before a rival | Nursery rush, against Rookie | 1 star, that is any win, or a win against a bot in a full match | The first meeting is short |
 | Beat Rookie | Full match | More points in a whole match | The same bot for three minutes |
 | Two stars in every drill | The drill where one is missing | 2 stars | The next bot makes few mistakes |
 | Three trees in one match | Solo match | 3 trees in the time of a match, counted the same way | Now the plan of the trips counts |
@@ -69,7 +69,8 @@ Twelve steps, four in a row on the map. Each row has its own theme: what every r
 | Three stars in every drill | The drill where one is missing | 3 stars | Champion is fast and exact |
 | Beat Champion | Full match | More points in a whole match | The hardest opponent comes last |
 
-- What is harder also counts for what is easier: a win against Champion is a win against Rookie.
+- Version 0.6 changed the first four steps. Before, the path could ask a student who had built four trees to carry a piece over the bumper.
+- What is harder also counts for what is easier: a win against Champion is a win against Rookie. Every tree in a match proves a block and the way over the bumper.
 - Any robot counts, at any speed and with any help. The path asks what the driver can do, not the robot.
 - A star never goes away, also when a new version starts the best runs afresh.
 - After the last step the home screen offers the drill whose record has stood longest with the chosen robot.

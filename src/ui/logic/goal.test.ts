@@ -25,6 +25,22 @@ const during = (robot: Partial<Robot>, own = side('blue', {})) =>
   }) as const;
 const skill = (id: string) => SKILLS.find((one) => one.id === id)!;
 
+describe('the first piece over the bumper', () => {
+  const line = (robot: Partial<Robot>) => goalLine(skill('bumper'), during(robot), 'easy');
+
+  test('is taken in the nursery and carried straight across, and a cone is as good as a block', () => {
+    expect(line({})).toEqual({
+      text: 'Drive to a flat block and take it:',
+      keys: ['1', 'Space', '3'],
+    });
+    for (const cones of [0, 1]) {
+      expect(line({ carrying: 1, cones }).text).toBe('Drive straight over the yellow bumper.');
+    }
+    const across = { carrying: 1, toolPoint: [0, 0.2, HOME] } as const;
+    expect(line(across).text).toBe('Take a piece from the other side of the bumper.');
+  });
+});
+
 describe('the first block', () => {
   const line = (robot: Partial<Robot>, level: 'easy' | 'hard' = 'easy') =>
     goalLine(skill('first-block'), during(robot), level);
@@ -51,14 +67,13 @@ describe('the first block', () => {
     });
     // The block stands on the floor of the container, and the hand is still there.
     const [x, , z] = CONTAINER_SPOTS[1]!.position;
-    expect(line({ toolPoint: [x, 0.01, z], gripClosed: true })).toEqual({
-      text: 'Let go and lift the hand:',
-      keys: ['Space', '3'],
+    const down = { toolPoint: [x, 0.01, z], gripClosed: false } as const;
+    expect(line({ ...down, gripClosed: true })).toEqual({ text: 'Let go:', keys: ['Space'] });
+    expect(line({ ...down, isHandOpening: true })).toEqual({
+      text: 'Wait. The hand opens.',
+      keys: [],
     });
-    expect(line({ toolPoint: [x, 0.01, z], gripClosed: false })).toEqual({
-      text: 'Lift the hand:',
-      keys: ['3'],
-    });
+    expect(line(down)).toEqual({ text: 'Lift the hand:', keys: ['3'] });
     expect(line({ toolPoint: [x, 0.2, z] }).text).toMatch(/^Drive to a flat block/);
     // Lost on the way.
     expect(line({ toolPoint: [0, 0.2, HOME] }).text).toMatch(/^Drive to a flat block/);
@@ -105,7 +120,7 @@ describe('a match without a penalty', () => {
 
   test('is a tree, and then the rest of the three minutes', () => {
     expect(clean().text).toBe('Build a tree. Get no penalty until 0:00.');
-    expect(clean(trees(1)).text).toBe('Now no penalty and nothing loose until 0:00.');
+    expect(clean(trees(1)).text).toBe('Now no penalty, nothing loose or held at 0:00.');
     expect(clean(trees(3)).text).toBe(clean(trees(1)).text);
   });
 
@@ -129,7 +144,7 @@ describe('a match without a penalty', () => {
   });
 
   test('every line of it can be read at a glance', () => {
-    for (const rule of ['P-WALL', 'P-TREE', 'P-LOOSE']) {
+    for (const rule of ['P-WALL', 'P-TREE', 'P-LOOSE', 'P-HELD']) {
       expect(clean(trees(1, { [rule]: 1 })).text.length).toBeLessThan(50);
     }
     expect(clean(trees(1)).text.length).toBeLessThan(50);
@@ -173,7 +188,7 @@ describe('after going back', () => {
         const { score } = side('blue', trees(count));
         return {
           count,
-          isDone: isReached(one, score, rewinds),
+          isDone: isReached(one, { ...score, hasCrossed: count > 0 }, rewinds),
           text: line(one.id, rewinds, count).text,
         };
       });

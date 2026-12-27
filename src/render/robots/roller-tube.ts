@@ -11,9 +11,9 @@ import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, ORANGE, STEEL } from '../shade/
 import { circle, Sculpt } from '../shade/sculpt';
 import { drawChains, drawWheels } from './chassis';
 import { boxesOf, boxOf, type Box } from './colliders';
-import { bolt, EXTRUSION, extrusion, inSeat, servo, servoGear } from './kit';
+import { bolt, EXTRUSION, extrusion, drawServoGear, inSeat, servo, servoGearShade } from './kit';
 import { drawHinge, drawLift, HINGE_FRONT, liftGears } from './lift';
-import { ACROSS, drawArm, drawRoller, HOOP, RACK, RAIL, SERVO } from './roller-arm';
+import { ACROSS, drawArm, drawRoller, HOOP, RACK, RAIL, SERVO, servoGearing } from './roller-arm';
 import { DRIVE, DRIVE_BOLTS, drawRollerDrive, rollerChains, rollerGears } from './roller-drive';
 import { allFittings, breakable, type RobotBuilder } from './types';
 
@@ -190,7 +190,7 @@ function armServo(s: Sculpt, out: 1 | -1): void {
     'y',
     12,
   );
-  s.within([SERVO.gearX, RACK.y, out * SERVO.z], FLAT, () => servoGear(s, SERVO.teeth, 0.004));
+  servoGearShade(s, [SERVO.gearX, RACK.y, out * SERVO.z], 'y');
 }
 
 /** The servo that gives way in a hard crash: the one that a camera behind the robot sees best. */
@@ -264,8 +264,18 @@ export const buildRollerTube: RobotBuilder = (robot, team) => {
       ),
     },
     wheels: drawWheels(robot, team),
-    gears: { ...lift.gears, ...drive.gears },
-    gearing: { ...lift.gearing, ...drive.gearing },
+    gears: {
+      ...lift.gears,
+      ...drive.gears,
+      'servo-front': drawServoGear,
+      'servo-back': drawServoGear,
+    },
+    gearing: {
+      ...lift.gearing,
+      ...drive.gearing,
+      'servo-front': servoGearing(robot, 'arm-front'),
+      'servo-back': servoGearing(robot, 'arm-back'),
+    },
     ...allFittings([
       ...drawChains(robot),
       rollerChains(robot.gripper.toolPoint),

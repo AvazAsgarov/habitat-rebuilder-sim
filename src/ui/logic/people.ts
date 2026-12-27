@@ -1,0 +1,54 @@
+/** Who the two in front of the keyboard are, and what each of them has chosen. */
+import { TEAM_AT, type Side } from '../../control';
+import type { AssistLevel, Pace } from '../../control/types';
+import { chooseFor, friendOn, paceOf } from '../../progress';
+import type { Settings } from '../../progress/types';
+import type { RobotDefinition } from '../../robots/types';
+import { JOB_NAMES } from './calls';
+import type { Owner, Person } from './key-zones';
+
+export interface OwnChoice {
+  readonly robotId: string;
+  readonly level: AssistLevel;
+  readonly pace: Pace;
+}
+
+/** A crew plays what one player plays, so it shares their robot and their help. */
+export const choiceOf = (settings: Settings, side: Side): OwnChoice => {
+  const { robotId, level, pace } = settings.crew ? settings : friendOn(settings, side);
+  return { robotId, level, pace: paceOf({ level, pace }) };
+};
+
+export const choose = (
+  settings: Settings,
+  side: Side,
+  part: Partial<OwnChoice>,
+): Partial<Settings> => (settings.crew ? part : chooseFor(settings, side, part));
+
+/** Two friends change places, and everything they have chosen goes along. */
+export const swapSides = (settings: Settings): Partial<Settings> => ({
+  first: friendOn(settings, 'right'),
+  friend: friendOn(settings, 'left'),
+});
+
+export const swapJobs = ({ driver }: Settings): Partial<Settings> => ({
+  driver: driver === 'left' ? 'right' : 'left',
+});
+
+export const OWNER_NAMES: Record<Owner, string> = { blue: 'Blue', red: 'Red', ...JOB_NAMES };
+
+const ownerOf = ({ crew, driver }: Settings, side: Side): Owner =>
+  crew ? (driver === side ? 'driver' : 'operator') : TEAM_AT[side];
+
+/** For the drawing of the keyboard. A crew shares the robot and its help. */
+export function peopleOf(
+  settings: Settings,
+  robots: readonly RobotDefinition[],
+): Record<Side, Person & { readonly robot: RobotDefinition }> {
+  const person = (side: Side) => {
+    const { robotId, level } = choiceOf(settings, side);
+    const robot = robots.find(({ id }) => id === robotId) ?? robots[0]!;
+    return { owner: ownerOf(settings, side), robot, level };
+  };
+  return { left: person('left'), right: person('right') };
+}

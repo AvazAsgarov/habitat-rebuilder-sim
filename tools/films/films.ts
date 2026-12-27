@@ -28,25 +28,26 @@ export interface Loop {
 }
 export const LOOPS: Readonly<Record<string, Loop>> = {
   trailer: {
-    ...{ width: 800, quality: 40, most: 7.5, site: true },
+    ...{ width: 800, quality: 40, most: 7.2, site: true },
     loop: { from: 'cone', to: 'tree' },
     still: { shot: 'tree', plus: 1.1 },
   },
   'first-tree': {
     // Wider than the other loops: people read the keys.
-    ...{ width: 960, quality: 40, most: 5.4, site: true },
+    ...{ width: 960, quality: 40, most: 5.2, site: true },
     loop: [10.2, 7.5],
     still: -1.5,
   },
-  build: { width: 960, quality: 45, most: 3, still: 7 },
+  build: { width: 960, quality: 45, most: 2.8, still: 7 },
   duel: { width: 800, quality: 45, most: 2.3, still: 3.2 },
+  friends: { width: 960, quality: 45, most: 2.7, still: 3.1 },
   penalty: { width: 800, quality: 45, most: 2.2, still: 1.6 },
   cameras: { width: 800, quality: 40, most: 3.9, still: 0.8 },
   gears: { width: 800, quality: 40, most: 4.2, loop: [0.7, 5], still: 3.6 },
-  'ramp-run': { width: 960, quality: 55, most: 2.4, still: 4.2 },
-  precision: { width: 960, quality: 45, most: 2.4, still: 1.35 },
+  'ramp-run': { width: 960, quality: 55, most: 1.8, still: 4.2 },
+  precision: { width: 960, quality: 45, most: 2.2, still: 1.35 },
   // From strip to strip: where it begins again, the strip covers nearly the whole picture.
-  replay: { width: 960, quality: 80, most: 4, loop: [0.21, 5.58], still: 4 },
+  replay: { width: 960, quality: 80, most: 2.7, loop: [0.21, 5.58], still: 4 },
 };
 
 /** The page that HyperFrames turns into a film. */

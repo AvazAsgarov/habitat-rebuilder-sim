@@ -1,25 +1,35 @@
-/** What a screen reader says during a match against a bot. The cards speak for themselves. */
+/** What a screen reader says during a match with two robots. The cards speak for themselves. */
 import type { Moment, Scores } from '../../modes/types';
-import { otherTeam, type Team } from '../../spec/field';
+import { otherTeam } from '../../spec/field';
 import { formatChange, formatPoints } from './format';
-import { leadTitle, lossTitle } from './team-words';
+import { leadTitle, lossTitle, midSentence, SIDE_NAMES, sideOf, type Sides } from './team-words';
 
 const hasCard = ({ kind, rule }: Moment): boolean =>
   kind === 'loss' && rule !== null && lossTitle(rule) !== null;
 
 /** Null for moments that would only talk over the match. */
-export function spokenWords(moment: Moment, scores: Scores, player: Team): string | null {
-  const own = formatPoints(scores[player]?.total ?? 0);
-  const bot = formatPoints(scores[otherTeam(player)]?.total ?? 0);
+export function spokenWords(moment: Moment, scores: Scores, sides: Sides): string | null {
+  const { team, isFriends } = sides;
+  const totalOf = (one: typeof team): string => formatPoints(scores[one]?.total ?? 0);
+  const other = otherTeam(team);
+  const both =
+    `${SIDE_NAMES[sideOf(team, sides)]} ${totalOf(team)}, ` +
+    `${isFriends ? SIDE_NAMES[other] : 'bot'} ${totalOf(other)}.`;
+  const side = sideOf(moment.team, sides);
   switch (moment.kind) {
     case 'lead':
-      return `${leadTitle(moment.team === player ? 'you' : 'bot')}. You ${own}, bot ${bot}.`;
+      return `${leadTitle(side)}. ${both}`;
     case 'last-seconds':
-      return `30 seconds left. You ${own}, bot ${bot}.`;
+      return `30 seconds left. ${both}`;
     case 'gain':
-    case 'loss':
-      if (moment.team !== player || hasCard(moment)) return null;
-      return `${formatChange(moment.points)}. You have ${own}.`;
+    case 'loss': {
+      if (side === 'bot' || hasCard(moment)) return null;
+      const change = formatChange(moment.points);
+      const total = totalOf(moment.team);
+      return side === 'you'
+        ? `${change}. You have ${total}.`
+        : `${midSentence(side)} ${change}, now ${total}.`;
+    }
     case 'penalty':
       return null;
   }
