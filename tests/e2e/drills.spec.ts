@@ -3,7 +3,7 @@ import type { DrillResult, MatchResult, SessionStatus } from '../../src/modes/ty
 import { ROBOTS } from '../../src/robots';
 import { event, matchResult, robotStatus } from '../../src/ui/logic/testing';
 import { makeUp, type Say } from './made-up';
-import { overlaps } from './overlaps';
+import { expectNoOverlaps } from './overlaps';
 import {
   chooseMode,
   clock,
@@ -151,8 +151,7 @@ for (const [width, height, modeId] of [
     await expect(page.locator('.speed-line')).toBeVisible({ timeout: 30_000 });
     for (const camera of ['Driver', 'Behind', 'Above', 'Claw']) {
       await expect(display(page).locator('.tools')).toContainText(`Camera: ${camera}`);
-      await say({ events: [event('P-CROSS')] });
-      await expect.poll(() => overlaps(page, '.card'), camera).toEqual([]);
+      await expectNoOverlaps(page, '.card', camera, () => say({ events: [event('P-CROSS')] }));
       await page.keyboard.press('KeyC');
     }
   });
