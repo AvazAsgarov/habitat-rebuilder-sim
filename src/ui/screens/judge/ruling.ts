@@ -39,7 +39,7 @@ export function createJudgeRuling(judge: () => JudgeActions) {
         ),
       ),
       el('p', {}, text),
-      el('p', { class: 'judge-tip' }, linkFor({ rule })),
+      el('p', {}, linkFor({ rule })),
     );
     // There is no scene of something that nobody has decided.
     again.hidden = !violation || violation.isOpen === true;

@@ -61,7 +61,7 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
   const nameOf = (robotId: string): string => robotName(data, robotId);
 
   const count = el('p', { class: 'day-count' });
-  const rounds = el('div', { class: 'day-rounds' });
+  const rounds = el('div', {});
 
   // Before the first match: who plays
   const robot = createStepper({

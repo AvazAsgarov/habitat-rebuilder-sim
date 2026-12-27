@@ -56,7 +56,7 @@ export function createEndPicture(judge: () => JudgeActions) {
   return {
     element: el(
       'div',
-      { class: 'judge-page judge-end' },
+      { class: 'judge-page' },
       title,
       el('p', {}, 'Time is up. What is wrong on this side? Mark it, or nothing.'),
       el('p', { class: 'judge-look' }, keycap(pageKey('camera')), 'Look into the containers'),

@@ -49,7 +49,7 @@ export function createCounter(
   const element = el(
     'p',
     { class: 'counter' },
-    el('span', { class: 'counter-name' }, name),
+    el('span', {}, name),
     el('span', { class: 'places', 'aria-hidden': 'true' }, ...places),
     number,
   );

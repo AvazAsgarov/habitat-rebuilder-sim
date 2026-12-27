@@ -27,7 +27,7 @@ export function createPenaltyList() {
     el(
       'li',
       {},
-      el('span', { class: 'log-time' }, formatMoment(event.time, seconds)),
+      el('span', {}, formatMoment(event.time, seconds)),
       el('span', {}, nameOf ? el('b', {}, `${nameOf(event.team)}: `) : null, wordsFor(event).title),
       el('strong', {}, formatPoints(event.points)),
     );
