@@ -10,7 +10,7 @@ import type { RobotCommand, SceneFrame, World, WorldSetup, WorldState } from '..
 import { otherTeam, TEAMS, type Team } from '../spec/field';
 import { takeSeats, type BotFactory, type Player, type PlayerMemory, type Seats } from './drivers';
 import { clipsOf, type Review } from './clips';
-import { starsFor, type DrillJudge, type DrillOutcome } from './drill';
+import { starsFor, type Driven, type DrillJudge, type DrillOutcome } from './drill';
 import { landedBy } from './landing';
 import { getMode } from './list';
 import { allowsRewind, optionsFor } from './people';
@@ -297,13 +297,14 @@ export class Session {
   }
 
   /** With the fastest speed of each player: that is the one the result counts for. */
-  private optionsPlayed(): SessionOptions & { readonly pace: Pace } {
+  private optionsPlayed(): SessionOptions & Pick<Driven, 'pace' | 'paces'> {
     const { options } = this;
     const { opponent } = options;
-    const pace = this.playerOf().fastest;
-    if (!opponent || isBot(opponent)) return { ...options, pace };
+    const { fastest, changes } = this.playerOf();
+    const played = { ...options, pace: fastest, ...changes };
+    if (!opponent || isBot(opponent)) return played;
     const friend = this.playerOf(otherTeam(options.team));
-    return { ...options, pace, opponent: { ...opponent, pace: friend.fastest } };
+    return { ...played, opponent: { ...opponent, pace: friend.fastest } };
   }
 
   private get canRewind(): boolean {
@@ -338,7 +339,7 @@ export class Session {
     if (!drill || !outcome) return undefined;
     const { mostStars = 3, ...rest } = outcome;
     const { value } = rest;
-    const stars = starsFor(drill, { ...this.options, pace: this.playerOf().fastest }, value);
+    const stars = starsFor(drill, this.optionsPlayed(), value);
     return {
       ...rest,
       stars: stars < mostStars ? stars : mostStars,
@@ -417,6 +418,7 @@ export class Session {
     return {
       phase,
       pace: this.playerOf().fastest,
+      ...this.playerOf().changes,
       countdown: phase === 'countdown' ? this.waits - this.steps / this.world.rate : 0,
       elapsed: this.elapsed,
       remaining: seconds === null ? null : seconds - this.elapsed,

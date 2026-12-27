@@ -37,11 +37,12 @@ export class BotDriver implements Bot {
 
   constructor({ team, robotId, level, pace, seed, plan, careless }: DriverOptions) {
     const robot = getRobot(robotId);
-    const { aim, pause, care } = level;
+    const { aim, pause, care, overBumper } = level;
     const seconds = MATCH_SECONDS;
     const places = careless && carelessPlaces(team, careless);
     this.player = new Player(robot, team, {
       ...{ seed, aim, pause, care, seconds, pace },
+      ...(overBumper && { overBumper }),
       ...(places && { places }),
     });
     this.mistakes = careless ? new Mistakes(this.player, careless) : null;

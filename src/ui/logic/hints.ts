@@ -65,7 +65,7 @@ export function treeHint(
 ): Hint {
   const isBefore = toolPoint[2] > BUMPER.centerZ - IS_OVER;
   return isBefore && needsSlowKey(robot, carrying, pace)
-    ? drive(`Hold ${inWords(keys.of('slow'))} over the bumper, or the tree falls out.`)
+    ? drive(`Hold ${inWords(keys.of('slow'))} over the bumper, or the tree can fall out.`)
     : NO_HINT;
 }
 

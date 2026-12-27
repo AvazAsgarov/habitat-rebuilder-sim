@@ -33,6 +33,8 @@ export interface Shape {
   readonly axle: number;
   /** Frame and wheels. */
   readonly body: Box;
+  /** From the axle forward to the middle of the wheels in front and at the back. */
+  readonly wheels: Pick<Box, 'front' | 'back'>;
   /** From the axle forward to where the hand comes down in this ready position. */
   reach(pose: PoseName): number;
   hand(pose: PoseName): Hand;
@@ -79,9 +81,11 @@ export function shapeOf(robot: RobotDefinition): Shape {
       ),
     };
   };
+  const wheels = robot.wheels.map(({ at }) => at[0] - axle);
   return {
     axle,
     body,
+    wheels: { front: Math.max(...wheels), back: Math.min(...wheels) },
     hand: kept(hand),
     reach: kept((pose) => toolPointIn(robot, pose)[0] - axle),
   };

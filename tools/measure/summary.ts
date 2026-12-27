@@ -1,7 +1,11 @@
 /** Turns the answers of all jobs into the numbers of the two files with measurements. */
+import type { OverBumper } from '../../src/control/autopilot';
 import type { Pace } from '../../src/control/types';
+import { getMode } from '../../src/modes';
+import { targetsFrom, type DrillRuns } from '../../src/modes/star-targets';
+import { getCourse } from '../../src/modes/testing/courses';
+import type { Better } from '../../src/progress/types';
 import type { MatchAverage, RobotMeasurement } from '../../src/robots/measured';
-import type { DrillRuns } from '../../src/modes/star-targets';
 import type { Answer, DrillJob, MatchJob, MatchNumbers } from './jobs';
 
 const average = (values: readonly number[]): number =>
@@ -51,23 +55,42 @@ export function measurementOf(answers: readonly Answer[], robotId: string): Robo
   };
 }
 
+/** All ways over the bumper, the safest one first. */
+export const WAYS: readonly OverBumper[] = ['slowly', 'briefly', 'fast'];
+
+/** The stars are compared this exactly, in the unit of the drill. */
+const EXACT = 0.01;
+
+/**
+ * The stars ask for the best way that keeps the load. If not, whoever ignores the slow key would get
+ * them for nothing. A way counts when nobody has failed on it, not even the learner. When somebody
+ * failed on all of them, it is the safest one.
+ */
+function bestWay([safest, ...others]: readonly DrillRuns[], better: Better): DrillRuns {
+  const three = (way: DrillRuns): number =>
+    (better === 'higher' ? 1 : -1) * targetsFrom(way, better, EXACT)[2];
+  return others
+    .filter(({ expert, learner }) => expert.length > 0 && ![...expert, ...learner].includes(null))
+    .reduce((best, way) => (three(way) > three(best) ? way : best), safest!);
+}
+
+/** The runs of one robot at one speed that the stars come from. */
 export function runsOf(
   answers: readonly Answer[],
   drill: string,
   robotId: string,
   pace: Pace,
 ): DrillRuns {
-  const of = (player: DrillJob['player']): (number | null)[] =>
-    answers
-      .flatMap((answer) => ('value' in answer ? [answer] : []))
-      .filter(
-        ({ job }) =>
-          job.drill === drill &&
-          job.robotId === robotId &&
-          job.pace === pace &&
-          job.player === player,
-      )
-      .sort((a, b) => a.job.seed - b.job.seed)
-      .map(({ value }) => (value === null ? null : rounded(value, 2)));
-  return { expert: of('expert'), learner: of('learner') };
+  const own = answers
+    .flatMap((answer) => ('value' in answer ? [answer] : []))
+    .filter(({ job }) => job.drill === drill && job.robotId === robotId && job.pace === pace)
+    .sort((a, b) => a.job.seed - b.job.seed);
+  const ways = WAYS.map((way) => {
+    const of = (player: DrillJob['player']): (number | null)[] =>
+      own
+        .filter(({ job }) => job.player === player && (job.skill.overBumper ?? WAYS[0]) === way)
+        .map(({ value }) => (value === null ? null : rounded(value, 2)));
+    return { expert: of('expert'), learner: of('learner') };
+  });
+  return bestWay(ways, getMode(getCourse(drill).modeId).drill!.measure.better);
 }

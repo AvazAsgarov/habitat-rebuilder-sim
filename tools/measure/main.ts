@@ -18,7 +18,8 @@
  * .github/workflows.
  */
 import { parseArgs } from 'node:util';
-import { EXPERT, LEARNER } from '../../src/control/autopilot';
+import { EXPERT, LEARNER, type Skill } from '../../src/control/autopilot';
+import { needsSlowKey } from '../../src/control/slow-bumper';
 import type { Pace } from '../../src/control/types';
 import drillData from '../../src/modes/measured-drills.json';
 import type { Measured } from '../../src/modes/star-targets';
@@ -31,7 +32,7 @@ import { fillDocuments, writeJson } from './files';
 import { pickups } from './miss';
 import { answersFor, areKept, expectAll, PART_OPTIONS } from './parts';
 import { withoutRepeats } from './repeats';
-import { matchesOf, measurementOf, runsOf } from './summary';
+import { matchesOf, measurementOf, runsOf, WAYS } from './summary';
 import { markdownTable } from './table';
 
 const MATCHES_FILE = 'src/robots/measured.json';
@@ -59,6 +60,13 @@ const matchJobs = (robotIds: readonly string[], seeds: number): Job[] => [
   ...runs(robotIds, seeds).map((run): Job => ({ type: 'match', ...run })),
 ];
 
+/** Where the robot asks for the slow key over the bumper, both drivers try all ways to use it. */
+function waysOf(skill: Skill, robotId: string, pace: Pace): Skill[] {
+  const robot = getRobot(robotId);
+  if (!needsSlowKey(robot, robot.capacity, pace)) return [skill];
+  return WAYS.map((overBumper) => ({ ...skill, overBumper }));
+}
+
 const drillJobs = (
   drills: readonly MeasuredCourse[],
   robotIds: readonly string[],
@@ -68,13 +76,16 @@ const drillJobs = (
   drills.flatMap(({ id: drill, runs: most = seeds }) =>
     paces.flatMap((pace) =>
       withoutRepeats(
-        runs(robotIds, Math.min(seeds, most)).map((run) => ({
-          type: 'drill',
-          drill,
-          pace,
-          team: run.seed % 4 < 2 ? 'blue' : 'red',
-          ...run,
-        })),
+        runs(robotIds, Math.min(seeds, most)).flatMap((run) =>
+          waysOf(run.skill, run.robotId, pace).map((skill) => ({
+            type: 'drill',
+            drill,
+            pace,
+            team: run.seed % 4 < 2 ? 'blue' : 'red',
+            ...run,
+            skill,
+          })),
+        ),
       ),
     ),
   );
