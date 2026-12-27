@@ -408,6 +408,22 @@ At high quality two players had 60 pictures per second in all four runs, too. Th
 - With the processor slowed down six times, the longest wait for the answer to a click was 0.3 s while the hall was being built, and the same with an empty hall.
 - Whoever presses Start in the moment in which the menu appears waits for the hall, too: 1.2 s until the first picture, and 0.7 s with an empty hall. This is one start each.
 
+**The first visit.** Somebody opens the page for the first time, on an old computer with a slow line. We measured this on 27 December 2026 at 1366 x 768 in Chrome, which was new for every visit. The processor was slowed down four times, and everything together came with 10 million bits per second. Before that day the page asked for the file of the 3D view only when the menu was there, and for the physics only after Start.
+
+| | Before | Now |
+|---|---|---|
+| The menu can be used | 1.0 to 1.6 s | 1.1 to 1.6 s |
+| The answer to a click on Start at once | 0.05 to 0.07 s | 0.05 to 0.06 s |
+| The field is there | 4.2 to 5.0 s | 4.0 to 4.4 s |
+| From Start to the match, five seconds later | 1.2 to 1.5 s | 0.4 to 0.6 s |
+| The same with 2 million bits per second | 4.0 to 4.3 s | 0.8 to 1.0 s |
+| The same with 10 million bits and the full processor | 1.0 to 1.1 s | 0.1 to 0.2 s |
+
+- There were six visits for the menu, three for the rows below it and two for each of the last two rows.
+- The menu needs 250 kB. The 3D view has 234 kB, the code of the match 220 kB and the physics engine 754 kB. That is 1.5 MB until the first match runs, zipped as it is sent.
+- Whoever presses Start in the first moment waits 3.5 to 3.8 seconds for the match. Before, it was 3.5 to 4.1. Building the field takes that long on such a computer.
+- Five seconds later the page answers the click on Start after 0.1 to 0.2 seconds. Before, it was 0.05 to 0.07: now the match is there so quickly that the page builds it first.
+
 **Memory.** A full hall needs about 6 MB more: 37 MB instead of 31 MB, counted after the browser had cleaned up. The hall is built once and stays the same through all matches.
 
 **Two halves.** Both pictures are drawn into the same window, one after the other. The shadows are drawn only once for both. The small picture of the hand is a third one, and it is drawn only while a hand is at its container.
