@@ -5,7 +5,14 @@
  * Usage: npm run films [-- <film>...]   LANES=2 says how many browsers.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runnerImport } from 'vite';
 import { sourceOf } from './source.ts';
@@ -27,6 +34,8 @@ const stamp = JSON.stringify({
 const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
 const about = (take) => JSON.parse(read(join(TAKES, `${fileOf(take)}.json`)) ?? '{}');
 const isDone = (take) => JSON.stringify(about(take).made) === stamp;
+/** The parts of a take go when the take is whole, so nobody films one of them again. */
+const isFilmed = (name) => isDone(name) || isDone(name.split('@')[0]);
 /** `first-tree@2/3` lies in first-tree.2of3.mp4. */
 const fileOf = (take) => `${take.replace(/@(\d+)\/(\d+)/, '.$1of$2')}.mp4`;
 
@@ -120,7 +129,7 @@ for (const take of wanted) {
 const queue = [...groups.values()].sort((a, b) => a.turn - b.turn || b.work - a.work);
 say(`films ${wanted.length} takes, ${workOf(wanted)} exposures, with ${LANES} browsers`);
 
-/** Puts the parts of a take together, once all of them are there. */
+/** Puts the parts of a take together, once all of them are there, and makes room again. */
 function assemble() {
   for (const { take, names } of parted) {
     if (isDone(take) || !names.every(isDone)) continue;
@@ -132,6 +141,8 @@ function assemble() {
     const notes = names.flatMap((name) => about(name).notes);
     const whole = JSON.stringify({ made: JSON.parse(stamp), notes });
     writeFileSync(join(TAKES, `${fileOf(take)}.json`), whole);
+    for (const name of names)
+      for (const end of ['', '.json']) rmSync(join(TAKES, fileOf(name) + end), { force: true });
   }
 }
 
@@ -166,7 +177,7 @@ async function work(lane) {
   await finish();
   for (let job = queue.shift(); job; job = queue.shift()) {
     for (let attempt = 1; attempt <= 2; attempt++) {
-      const missing = job.takes.filter((take) => !isDone(take));
+      const missing = job.takes.filter((take) => !isFilmed(take));
       if (missing.length > 0) await shoot(missing, lane);
     }
     await finish();

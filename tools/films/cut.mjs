@@ -29,6 +29,8 @@ const env = {
   ...process.env,
   ...{ HYPERFRAMES_NO_TELEMETRY: '1', DO_NOT_TRACK: '1' },
   ...{ HYPERFRAMES_SKIP_SKILLS: '1', HYPERFRAMES_NO_UPDATE_CHECK: '1' },
+  // Otherwise it keeps every single picture, which are gigabytes, for a next time that never comes.
+  HYPERFRAMES_EXTRACT_CACHE_DIR: 'off',
 };
 
 function hyperframes(cwd, ...order) {
