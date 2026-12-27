@@ -1,5 +1,7 @@
 /** Penalties during play: P-CROSS, P-TOUCH, P-CARRY, P-FIELD, P-HIT. */
 import { describe, expect, test } from 'vitest';
+import { getRobot } from '../robots';
+import { turnsAbout } from '../robots/placing';
 import type { Vec3 } from '../shared/math';
 import { PLAN } from '../spec/field';
 import { inches } from '../spec/units';
@@ -802,19 +804,88 @@ describe('P-HIT', () => {
       });
     });
 
-    test('through a piece between the two is the same', () => {
-      const through = (first: number, second: number) =>
-        meeting(0.1, -0.1, false, { red: 0 })
-          .block(1)
-          .onMat(68, 110)
-          .block(2)
-          .onMat(72, 110)
-          .touch('robot:blue:drivetrain', `piece:${first}`)
-          .touch(`piece:${second}`, 'robot:red:drivetrain');
-      expect(teams([0.4, through(1, 1)])).toEqual([]);
-      expect(teams([0.6, through(1, 1)])).toEqual(['blue']);
-      // A push through two pieces in a row is not seen. This is a known limit.
-      expect(teams([2, through(1, 2)])).toEqual([]);
+    describe('through pieces', () => {
+      /** Blue moves red at 0.1 m/s through so many blocks in a row. */
+      const through = (seconds: number, blocks = 1, hasGap = false) => {
+        const built = meeting(0.1, -0.1, false, { red: 0 });
+        for (let id = 1; id <= blocks; id++) {
+          built.block(id).onMat(62 + 4 * id, 110);
+          if (id > 1 && !hasGap) built.touch(`piece:${id - 1}`, `piece:${id}`);
+        }
+        built.touch('robot:blue:drivetrain', 'piece:1');
+        return [seconds, built.touch(`piece:${blocks}`, 'robot:red:drivetrain')] as const;
+      };
+      /** Blue has backed off by `room` metres. */
+      const off = (room: number) => {
+        const backwards = { velocity: [-0.5, 0, 0], drive: { forward: -1 } } as const;
+        const x = 60 - room / inches(1);
+        return [0.3, meeting(0, 0).robot('blue', x, 110, { heading: 0, ...backwards })] as const;
+      };
+
+      test('is the same, also when several lie in a row', () => {
+        for (const blocks of [1, 2, 4]) {
+          expect(teams(through(0.4, blocks))).toEqual([]);
+          expect(teams(through(0.6, blocks))).toEqual(['blue']);
+        }
+      });
+
+      test('is no push while the pieces do not touch each other', () => {
+        expect(teams(through(2, 2, true))).toEqual([]);
+      });
+
+      test('costs again after backing off, however soon', () => {
+        const [clear, near] = [HIT_ROOM + 0.001, HIT_ROOM - 0.001];
+        expect(teams(through(0.6), off(clear), through(0.6))).toEqual(['blue', 'blue']);
+        expect(teams(through(0.6), off(near), through(0.6))).toEqual(['blue']);
+        // Coming back is not yet a push.
+        expect(teams(through(0.6), off(clear), through(0.4))).toEqual(['blue']);
+        expect(teams(push(0.6), off(clear), push(0.6))).toEqual(['blue', 'blue']);
+      });
+
+      test('driving off with the other one caught in the arm is no second push', () => {
+        const pull = [1, meeting(-0.1, 0.1, true, { red: 0 })] as const;
+        expect(teams(push(0.6), off(0.1), pull)).toEqual(['blue']);
+      });
+
+      test('turning on the spot is no backing off, though the middle of the robot swings back', () => {
+        const axle = turnsAbout(getRobot('class-bot-plus')) / inches(1);
+        /** Blue has its axle in the same place, and looks away from red or at it. */
+        const facing = (heading: 0 | 180, touching: boolean) => {
+          const x = 60 + (heading === 0 ? -axle : axle);
+          const drive = { forward: heading === 0 ? 0.1 : -0.1 };
+          return meeting(0.1, -0.1, touching, { red: 0 }).robot('blue', x, 110, {
+            ...{ heading, velocity: [0.1, 0, 0], drive },
+          });
+        };
+        const turned = [
+          [0.6, facing(180, true)],
+          [0.3, facing(0, false)],
+          [0.6, facing(0, true)],
+        ] as const;
+        expect(teams(...turned)).toEqual(['blue']);
+      });
+
+      test('a robot that is rammed and rolls ahead is still in the same push', () => {
+        const x = 80 + 0.1 / inches(1);
+        const ahead = meeting(0.1, 0).robot('red', x, 110, { heading: 180 });
+        expect(teams(push(0.6), [0.3, ahead], push(0.6))).toEqual(['blue']);
+      });
+
+      test('short shoves add up, also when it backs off in between', () => {
+        expect(teams(through(0.3), off(0.1), through(0.3))).toEqual(['blue']);
+      });
+
+      test('a crash after it counts, and shoving on after the crash does not', () => {
+        const crash = [
+          [0.1, meeting(0.5, 0, false, { red: 0 })],
+          [0.1, meeting(0, 0, true, { red: 0 })],
+        ] as const;
+        const events = play(referee(), through(0.6), off(0.1), ...crash, push(2));
+        expect(events.map(({ team, byPush }) => [team, byPush])).toEqual([
+          ['blue', true],
+          ['blue', undefined],
+        ]);
+      });
     });
 
     test('a piece that is thrown or pushed against the other robot is not a crash', () => {
