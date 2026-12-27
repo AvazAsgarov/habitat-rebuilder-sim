@@ -36,7 +36,6 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 ### Before version 1.0
 
 - The matches of the other teams in a tournament are a trial: two for each pair of teams, by a bot that has changed since. The finished bot has to play them again, six for each pair, and the matches to judge as well.
-- A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing, and the pushed robot does not pay either. And when a robot shoves the other one through a piece, backs off and does it again within a second, that counts once.
 - On a notebook that other programs keep busy, the strategy lab stuttered for the first ten seconds of a comparison.
 - On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
 
