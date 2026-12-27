@@ -77,6 +77,7 @@ Whoever follows one key through the code has seen the middle of it. `src/main.ts
 | situation | One of the starts of a drill about deciding |
 | friend, crew | A friend drives the other robot. A crew is two people who share one robot |
 | bot, pilot, autopilot | A bot plays whole matches. A pilot plays one drill, for measuring and tests. Both steer with the autopilot in `src/control` |
+| skill | Of a bot its level, of the autopilot how exactly it aims. In `src/progress/path.ts` a step of the learning path |
 | room | In `src/app` a part of `Game`, see above. In the Precision drill it is the air around a piece |
 
 ### Loading and starting
