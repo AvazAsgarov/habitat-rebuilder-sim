@@ -498,7 +498,7 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 
 ## For everybody
 
-**Larger text.** All sizes of the pages come from one font size, that of the page. It grows with the window, with the font size of the browser and with the setting "Text size". Large is 1.4 times and very large 2 times the normal size, as far as the window has room: every page keeps at least the room that it has in a window of 640 x 360 with normal text, and each page is tested there. So very large text is twice as large at 1920 x 1080, and 1.7 times at 1366 x 641. Two halves of a picture need more room, so in a match of two friends it grows less.
+**Larger text.** All sizes of the pages come from one font size, that of the page. It grows with the window, with the font size of the browser and with the setting "Text size". Large is 1.4 times and very large 2 times the normal size, as far as the window has room: every page keeps at least the room that it has in a window of 640 x 360 with normal text, and each page is tested there. So very large text is twice as large at 1920 x 1080, and 1.7 times at 1366 x 641. Two halves of a picture need more room, so in a match of two friends it grows less. The signs over the field are part of the picture, but they are never smaller than the text of the page.
 
 With larger text the same window has less room. That is why the style sheets ask for room in the size of the text, with container queries in `rem`. A media query would not notice the setting.
 
@@ -520,7 +520,7 @@ A match against another robot should feel like the day of the match. So the hall
 
 **People are models.** They look like the small figures in a model of a house: true sizes, simple shapes, no faces. They stand, look round every few seconds and shift their weight. For a finished tree some of them lift their arms, at the end of a match most of them do. In a pause and in a replay that stands still they stand still, too. They never move when the computer is set to less motion.
 
-**The scoreboard** shows the time and both scores from the same message as the display. In a replay it shows those of the moment that is replayed. It stands at the back barrier, at the height of the eyes. A board that hangs high looks grand, but a camera that follows a robot hardly ever sees it. Hold the camera low, and the board is in the picture. In the usual picture of the drivers it stays behind the match display.
+**The scoreboard** shows the time and both scores from the same message as the display. In a replay it shows those of the moment that is replayed. It stands at the back barrier, at the height of the eyes. A board that hangs high looks grand, but a camera that follows a robot hardly ever sees it. Hold the camera low, and the board is in the picture. In the usual picture of the drivers it stays behind the match display. When two friends share a low window, a small piece of it looks out between the boards of the display.
 
 **No names.** The banners have a small plant and nothing else. There is no school, no company and no logo in the hall, and no real person.
 

@@ -19,7 +19,7 @@ import { spokenWords } from '../logic/spoken';
 import { SIDE_NAMES } from '../logic/team-words';
 import { createCountdown } from '../parts/countdown';
 import { createCounters } from '../parts/counters';
-import { el, liveText } from '../parts/dom';
+import { el, liveText, remInPixels } from '../parts/dom';
 import { createDuelBoard } from '../parts/duel-board';
 import { createHintLine } from '../parts/hint-line';
 import { friendKeyList, keycaps } from '../parts/keycaps';
@@ -68,7 +68,7 @@ export function createMatchForTwo(
   const measure = (): void => {
     const { width, height } = element.getBoundingClientRect();
     if (width === 0) return;
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rem = remInPixels();
     const board = boardPlace.getBoundingClientRect().bottom;
     for (const half of both) {
       const keys = half.keysTop();

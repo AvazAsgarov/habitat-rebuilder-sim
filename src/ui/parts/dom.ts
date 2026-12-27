@@ -64,6 +64,10 @@ export function keepTabIn(page: HTMLElement): void {
   });
 }
 
+/** It grows with the window and with the text size that the player has chosen. */
+export const remInPixels = (): number =>
+  parseFloat(getComputedStyle(document.documentElement).fontSize);
+
 /** The up and down arrows walk through a column of buttons, as in a game menu. */
 export function walkWithArrows(column: HTMLElement): void {
   column.addEventListener('keydown', (event) => {

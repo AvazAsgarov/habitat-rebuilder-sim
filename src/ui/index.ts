@@ -4,6 +4,7 @@ import type { NextMatch } from '../modes/tournament';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import { fitsTwo } from './logic/halves';
 import { isOver } from './logic/phase';
+import { remInPixels } from './parts/dom';
 import { listenToRuleLinks, type RulePlace } from './parts/rule-link';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
@@ -152,6 +153,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       // The question that was just answered moves with everything else.
       activeElement?.scrollIntoView({ block: 'nearest' });
     },
+    rem: remInPixels,
     updateSettings(settings) {
       // The key for the sound works before the first match, too.
       if (mode) match.setSettings(settings);

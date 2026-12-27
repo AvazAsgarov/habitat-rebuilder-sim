@@ -66,6 +66,13 @@ test('a change here does not turn back what another tab has chosen', () => {
   expect(loadSettings()).toMatchObject({ robotId: third, level: 'hard', pieceLook: 'white' });
 });
 
+test('larger text also reaches the signs over the field', () => {
+  ui.rem!.mockReturnValue(28);
+  actions.changeSettings({ ...loadSettings(), textSize: 'largest' });
+  expect(ui.setTextSize).toHaveBeenLastCalledWith('largest');
+  expect(view.resize).toHaveBeenLastCalledWith(1280, 720, 28);
+});
+
 test('a result of another tab appears here and counts as the best', () => {
   saveResult(result(450));
   window.dispatchEvent(Object.assign(new Event('storage'), { key: 'habitat-rebuilder:results' }));

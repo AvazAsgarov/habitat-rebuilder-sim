@@ -87,6 +87,7 @@ export class Game implements UiActions, KeyActions {
     this.stage = new Stage(canvas, sound, {
       settings: () => this.settings,
       options: () => this.match.viewOptions(this.screen === 'home'),
+      rem: () => this.ui.rem(),
       isLoading: () => this.screen === 'loading',
       arrived: () => this.screen === 'home' && this.showField(),
       opened: () => this.stopsAtOnce && this.stopAgain(),
@@ -333,7 +334,10 @@ export class Game implements UiActions, KeyActions {
     saveSettings(settings, before);
     this.stage.refresh();
     this.sound.setVolume(settings.volume);
-    this.ui.setTextSize(settings.textSize);
+    if (settings.textSize !== before.textSize) {
+      this.ui.setTextSize(settings.textSize);
+      this.stage.resize();
+    }
     this.lastVolume = settings.volume || this.lastVolume;
     if (settings.robotId !== before.robotId || settings.side !== before.side) {
       this.backdrop.showSoon();

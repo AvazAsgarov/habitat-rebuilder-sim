@@ -21,6 +21,8 @@ export interface Coming {
 interface Page {
   readonly settings: () => Settings;
   readonly options: () => ViewOptions;
+  /** One rem of the page, in CSS pixels. */
+  readonly rem: () => number;
   /** The player waits for something to open. */
   readonly isLoading: () => boolean;
   /** The view is there. */
@@ -76,7 +78,7 @@ export class Stage {
   }
 
   resize(): void {
-    this.loaded?.resize(window.innerWidth, window.innerHeight);
+    this.loaded?.resize(window.innerWidth, window.innerHeight, this.page.rem());
   }
 
   /** The player has chosen something, or another page begins. */
