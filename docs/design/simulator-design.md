@@ -498,7 +498,7 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 
 ## For everybody
 
-**Larger text.** All sizes of the pages come from one font size, that of the page. It grows with the window, with the font size of the browser and with the setting "Text size". Large is 1.4 times and very large 2 times the normal size, as far as the window has room: every page keeps at least the room that it has in a window of 640 x 360 with normal text, and each page is tested there. So very large text is twice as large at 1920 x 1080, and 1.7 times at 1366 x 641. Two halves of a picture need more room, so in a match of two friends it grows less.
+**Larger text.** All sizes of the pages come from one font size, that of the page. It grows with the window, with the font size of the browser and with the setting "Text size". Large is 1.4 times and very large 2 times the normal size, as far as the window has room: every page keeps at least the room that it has in a window of 640 x 360 with normal text, and each page is tested there. So very large text is twice as large at 1920 x 1080, and 1.7 times at 1366 x 641. Two halves of a picture need more room, so in a match of two friends it grows less. The signs over the field are part of the picture, but they are never smaller than the text of the page.
 
 With larger text the same window has less room. That is why the style sheets ask for room in the size of the text, with container queries in `rem`. A media query would not notice the setting.
 

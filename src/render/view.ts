@@ -95,6 +95,7 @@ export class View implements GameView {
   private frameMs = 1000 / 60;
   private width = 1;
   private height = 1;
+  private rem = 16;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -283,9 +284,10 @@ export class View implements GameView {
     if (before.pieceLook !== options.pieceLook) this.match?.pieces.setLook(options.pieceLook);
   }
 
-  resize(width: number, height: number): void {
+  resize(width: number, height: number, rem: number): void {
     this.width = Math.max(1, Math.floor(width));
     this.height = Math.max(1, Math.floor(height));
+    this.rem = rem;
     this.governor.settle();
     this.applySize();
   }
@@ -483,13 +485,13 @@ export class View implements GameView {
   }
 
   private applySize(): void {
-    const { width, height, renderer } = this;
+    const { width, height, rem, renderer } = this;
     const ratio = pixelRatio(this.governor.level, width, height, globalThis.devicePixelRatio || 1);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     this.drill.resize(width * ratio, height * ratio);
-    this.seats.resize(width, height, ratio);
-    this.replay.resize(width, height, ratio);
+    this.seats.resize(width, height, ratio, rem);
+    this.replay.resize(width, height, ratio, rem);
   }
 
   private readonly restore = (): void => void this.arena.paint();

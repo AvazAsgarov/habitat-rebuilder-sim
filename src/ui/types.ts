@@ -280,6 +280,8 @@ export interface GameUi {
   /** Shows or hides the list of penalties. */
   toggleLog(): void;
   setTextSize(size: TextSize): void;
+  /** 1 rem of the page in CSS pixels. It follows the window and the text size. */
+  rem(): number;
   /** Settings changed by a key during a match or a pause, such as the camera with C. */
   updateSettings(settings: Settings): void;
   /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */

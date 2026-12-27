@@ -19,6 +19,7 @@ export class Seats {
   private width = 1;
   private height = 1;
   private ratio = 1;
+  private rem = 16;
 
   constructor(
     private options: ViewOptions,
@@ -56,9 +57,9 @@ export class Seats {
     this.eyes.forEach((eye, i) => eye.setView(this.viewOf(i)));
   }
 
-  /** The window in CSS pixels, and how many real ones each of them has. */
-  resize(width: number, height: number, ratio: number): void {
-    [this.width, this.height, this.ratio] = [width, height, ratio];
+  /** The window in CSS pixels, how many real ones each of them has, and how many are 1 rem. */
+  resize(width: number, height: number, ratio: number, rem: number): void {
+    [this.width, this.height, this.ratio, this.rem] = [width, height, ratio, rem];
     this.arrange();
   }
 
@@ -142,8 +143,10 @@ export class Seats {
   }
 
   private arrange(): void {
-    const { width, height, ratio } = this;
-    this.split.parts(width).forEach((part, i) => this.eyes[i]!.resize(part.width, height, ratio));
+    const { width, height, ratio, rem } = this;
+    this.split
+      .parts(width)
+      .forEach((part, i) => this.eyes[i]!.resize(part.width, height, ratio, rem));
   }
 
   /** The eye is made when somebody sits here for the first time. */

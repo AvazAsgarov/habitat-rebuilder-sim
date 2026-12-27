@@ -21,7 +21,7 @@ function screenFrom(around: number, up: number, far: number, width = 1280, heigh
   );
   camera.lookAt(...MIDDLE);
   camera.updateMatrixWorld();
-  return new Screen(camera, width, height, false);
+  return new Screen(camera, width, height);
 }
 
 /** A rule of so many millimetres that begins 38 mm from the middle of the load. */

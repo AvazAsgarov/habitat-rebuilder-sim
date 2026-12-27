@@ -4,7 +4,7 @@
  */
 import type { Edges } from '../../render/types';
 import { edgesBehind, edgesFromAbove, type DisplaySize } from '../logic/display-edges';
-import { onChange } from './dom';
+import { onChange, remInPixels } from './dom';
 
 /**
  * In the size of the text: the banner below the scoreboard, the hint above the keys, and the
@@ -45,7 +45,7 @@ export function placeNews(parts: DisplayParts, report: (edges: Edges) => void) {
   const measure = (): void => {
     const { width, height } = display.getBoundingClientRect();
     if (width === 0) return;
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rem = remInPixels();
     // Not every mode has counters.
     const narrowest = left.getBoundingClientRect().left + NEWS.width * rem;
     const size: DisplaySize = {

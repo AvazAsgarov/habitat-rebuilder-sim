@@ -100,6 +100,14 @@ describe('what is at stake', () => {
     }
   });
 
+  it('is as large as the text of the page when somebody needs that large', () => {
+    const [usual] = drawn([{ at: at(0), points: 30 }]);
+    effects.resize(28);
+    const [large] = drawn([{ at: at(0), points: 30 }]);
+    expect(usual!.height).toBeLessThan(28);
+    expect(large!.height).toBeGreaterThan(28);
+  });
+
   it('is gone when nothing is at stake any more', () => {
     drawn([{ at: at(0), points: -50 }]);
     expect(drawn([])).toEqual([]);
@@ -130,6 +138,19 @@ describe('effects', () => {
         expect(text!.x - text!.halfWidth).toBeGreaterThanOrEqual(0);
         expect(text!.x + text!.halfWidth).toBeLessThanOrEqual(WIDTH);
         expect(text!.y - text!.halfHeight).toBeGreaterThanOrEqual(BOARD - 6);
+      }
+    }
+  });
+
+  it('with very large text the boards are higher, and every text is still free of them', () => {
+    // In this window 1 rem has 28 pixels then, and the boards end at 4.5 rem.
+    effects.resize(28);
+    for (const index of blues) {
+      effects.reset('blue');
+      show({ points: 140, rule: 'S-TREE', at: container(index) });
+      for (let t = 0; t < 0.9; t += STEP) {
+        const [text] = draw(STEP, top);
+        expect(text!.y - text!.halfHeight).toBeGreaterThanOrEqual(4.5 * 28);
       }
     }
   });

@@ -355,7 +355,7 @@ const film = {
     long = take.seconds as number;
     showTime = typeof take.from === 'number' ? take.from : 0;
     view.showIdle((shown = robotNow()));
-    view.resize(width, height);
+    view.resize(width, height, ui.rem());
     menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
@@ -384,7 +384,7 @@ const film = {
     Object.assign(settings, { robotId: game.robot, botSkill, friend, camera: 'driver' });
     view.setOptions(options(ring));
     view.load(play.setup, game.foe?.isFriend ? ['blue', 'red'] : ['blue']);
-    view.resize(width, height);
+    view.resize(width, height, ui.rem());
     if (display) ui.showMatch(play.mode, settings);
     this.beginRace();
     do step(false);

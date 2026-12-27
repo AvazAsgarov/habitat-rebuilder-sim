@@ -229,7 +229,7 @@ export class Game implements UiActions {
   }
 
   private resize(): void {
-    this.loaded?.resize(window.innerWidth, window.innerHeight);
+    this.loaded?.resize(window.innerWidth, window.innerHeight, this.ui.rem());
   }
 
   start(modeId: string, stepId?: string, crew = false, seed?: number): void {
@@ -474,7 +474,10 @@ export class Game implements UiActions {
     saveSettings(settings, before);
     this.loaded?.setOptions(this.viewOptions());
     this.sound.setVolume(settings.volume);
-    this.ui.setTextSize(settings.textSize);
+    if (settings.textSize !== before.textSize) {
+      this.ui.setTextSize(settings.textSize);
+      this.resize();
+    }
     this.lastVolume = settings.volume || this.lastVolume;
     if (settings.robotId !== before.robotId || settings.side !== before.side) this.showRobot();
     if (settings.modeId !== before.modeId && this.screen === 'home') this.playAhead();
