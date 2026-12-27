@@ -31,8 +31,8 @@ const CLOSE = 0.006;
 const ARM_RUNS_ON = 0.004;
 /** Seconds after which going down does not help any more. */
 const PATIENCE = 1;
-/** Seconds it keeps in hand when it plans another trip. The learner needs them to think. */
-const SPARE = 3;
+/** So often it stops to think on the way back to the next piece. The exact driver never does. */
+const THOUGHTS = 6;
 /** After so many misses a person gives up on a piece. */
 const TRIES = 3;
 /**
@@ -81,7 +81,8 @@ class Follower extends KeyDriver {
       } else if ('put' in job) {
         yield* this.put(job);
         // The first trip can begin right beside the piece. All others go there and back.
-        needs = Math.max(player.time - start, 2 * (player.time - taken)) + SPARE;
+        const thereAndBack = 2 * (player.time - taken);
+        needs = Math.max(player.time - start, thereAndBack) + THOUGHTS * player.options.pause;
       } else if ('backTo' in job) yield* this.backTo(job.backTo);
       else yield* putDown(player);
     }
