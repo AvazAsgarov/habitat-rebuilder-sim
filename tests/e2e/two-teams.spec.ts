@@ -260,8 +260,13 @@ test('who does not get over the bumper or hangs on pieces reads what helps', asy
   await expect(held).toBeHidden();
   const hand = page.getByText('The hand is too low for the bumper. Lift it with 3.');
   await expect(hand).toBeInViewport({ ratio: 1 });
-  await say({ status: { robot: { ...stuck, isStuckOnBumper: false } } });
+  // On its back it has one way out only.
+  await say({ status: { robot: { ...stuck, hasFallen: true, isRescueFree: true } } });
   await expect(hand).toBeHidden();
+  const fallen = page.getByText('Your robot has fallen over. Press T to lift it up (free here).');
+  await expect(fallen).toBeInViewport({ ratio: 1 });
+  await say({ status: { robot: { ...stuck, isStuckOnBumper: false } } });
+  await expect(fallen).toBeHidden();
 });
 
 test('from above, the hint stands beside the field, and goes back with the next camera', async ({
