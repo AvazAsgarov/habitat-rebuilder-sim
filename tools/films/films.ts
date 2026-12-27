@@ -10,44 +10,43 @@ const EDIT = join(import.meta.dirname, 'edit');
 const SHOTS: Readonly<Record<string, readonly Shot[]>> = { trailer };
 export const CUTS: readonly string[] = ['trailer', 'first-tree', 'build'];
 
-/** The loop of a film in the README, which leads to the whole film or shows a take as it is. */
-export interface Loop {
+/** What our pages show of a film, or of a take as it is. */
+export interface Shown {
   readonly width: number;
+  /**
+   * The second of the still picture. A negative one counts from the end, and with a shot it counts
+   * from the beginning of that shot.
+   */
+  readonly still: number | { readonly shot: string; readonly plus: number };
+  /** A loop that moves. People who asked their computer for less motion see the still picture. */
+  readonly loop?: Loop;
+  /** The whole film goes onto the site too. */
+  readonly site?: true;
+}
+interface Loop {
   readonly quality: number;
   /** The most that it may weigh, in MB. A test adds up what each page of ours loads. */
   readonly most: number;
-  /** Where it begins and how long it is, in seconds, or from which shot to which. */
-  readonly loop?: readonly [number, number] | { readonly from: string; readonly to: string };
-  /**
-   * The second that people see who asked their computer for less motion. A negative one counts from
-   * the end, and with a shot it counts from the beginning of that shot.
-   */
-  readonly still: number | { readonly shot: string; readonly plus: number };
-  /** The whole film goes onto the site too. */
-  readonly site?: boolean;
+  /** Begin and length in seconds, or from which shot to which. Without it the whole film. */
+  readonly part?: readonly [number, number] | { readonly from: string; readonly to: string };
 }
-export const LOOPS: Readonly<Record<string, Loop>> = {
+export const SHOWN: Readonly<Record<string, Shown>> = {
   trailer: {
-    ...{ width: 800, quality: 40, most: 7.2, site: true },
-    loop: { from: 'cone', to: 'tree' },
-    still: { shot: 'tree', plus: 1.1 },
+    ...{ width: 800, still: { shot: 'tree', plus: 1.1 }, site: true },
+    loop: { quality: 40, most: 6.2, part: { from: 'cone', to: 'tree' } },
   },
-  'first-tree': {
-    // Wider than the other loops: people read the keys.
-    ...{ width: 960, quality: 40, most: 5.2, site: true },
-    loop: [10.2, 7.5],
-    still: -1.5,
-  },
-  build: { width: 960, quality: 45, most: 2.8, still: 7 },
-  duel: { width: 800, quality: 45, most: 2.3, still: 3.2 },
-  friends: { width: 960, quality: 45, most: 2.7, still: 3.1 },
-  penalty: { width: 800, quality: 45, most: 2.2, still: 1.6 },
-  cameras: { width: 800, quality: 40, most: 3.9, still: 0.8 },
-  gears: { width: 800, quality: 40, most: 4.2, loop: [0.7, 5], still: 3.6 },
-  'ramp-run': { width: 960, quality: 55, most: 1.8, still: 4.2 },
-  precision: { width: 960, quality: 45, most: 2.2, still: 1.35 },
+  'first-tree': { width: 960, still: -1.5, site: true },
+  build: { width: 960, still: 7, loop: { quality: 45, most: 2.8 } },
+  duel: { width: 800, still: 3.2, loop: { quality: 45, most: 2.4 } },
+  friends: { width: 960, still: 3.1, loop: { quality: 45, most: 2.7 } },
+  penalty: { width: 960, still: 3 },
   // From strip to strip: where it begins again, the strip covers nearly the whole picture.
-  replay: { width: 960, quality: 80, most: 2.7, loop: [0.21, 5.58], still: 4 },
+  replay: { width: 960, still: 4, loop: { quality: 80, most: 2.7, part: [0.21, 5.58] } },
+  'ramp-run': { width: 960, still: 4.2, loop: { quality: 55, most: 1.8 } },
+  precision: { width: 960, still: 1.35 },
+  // Not in the README, but on the pages that explain what they show.
+  cameras: { width: 800, still: 0.8, loop: { quality: 40, most: 3.9 } },
+  gears: { width: 800, still: 3.6, loop: { quality: 40, most: 4.2, part: [0.7, 5] } },
 };
 
 /** The page that HyperFrames turns into a film. */
@@ -65,13 +64,14 @@ export function takesOf(film: string): string[] {
 }
 
 /** Begin and length of the loop, and the second of the still picture, in seconds of the film. */
-export function secondsOf(film: string): { loop?: [number, number]; still: number } {
-  const { loop, still } = LOOPS[film]!;
+export function secondsOf(film: string): { part?: [number, number]; still: number } {
+  const { loop, still } = SHOWN[film]!;
   const shots = SHOTS[film] ?? [];
   const last = (take: string) => shots.find((shot) => shot.take === take)!.seconds;
   const at = typeof still === 'number' ? still : beginOf(shots, still.shot) + still.plus;
-  if (!loop) return { still: at };
-  if (!('from' in loop)) return { loop: [loop[0], loop[1]], still: at };
-  const begin = beginOf(shots, loop.from);
-  return { loop: [begin, beginOf(shots, loop.to) + last(loop.to) - begin], still: at };
+  const part = loop?.part;
+  if (!part) return { still: at };
+  if (!('from' in part)) return { part: [part[0], part[1]], still: at };
+  const begin = beginOf(shots, part.from);
+  return { part: [begin, beginOf(shots, part.to) + last(part.to) - begin], still: at };
 }

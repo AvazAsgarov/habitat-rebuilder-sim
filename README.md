@@ -44,7 +44,7 @@ Five matches against five other teams, as on the day of the finals. They get str
 
 ### Learn the penalties before they cost you a match
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/penalty.jpg"><img src="docs/media/penalty.webp" alt="The blue robot runs into the red one. A red card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%"></picture>
+<img src="docs/media/penalty.jpg" alt="The blue robot runs into the red one. A red card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%">
 
 The referee says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone.
 
@@ -62,7 +62,7 @@ Each drill gives you one number to beat and up to three stars. `Backspace` start
 
 **Precision.** Build a tree beside a finished one, in the same container. Small rules measure the room on each side, in millimetres. Red means too close, and the smallest room counts.
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/precision.jpg"><img src="docs/media/precision.webp" alt="Tree Lifter sets a whole tree beside a finished one. A rule turns from red to green, and at the end the smallest room is 30 millimetres" width="100%"></picture>
+<img src="docs/media/precision.jpg" alt="Tree Lifter sets a whole tree beside a finished one. A rule turns from red to green, and at the end the smallest room is 30 millimetres" width="100%">
 
 **Ramp run.** Take a full load over the bumper, turn round and come home. The seconds count, and your best run drives along as a robot of glass.
 
@@ -112,7 +112,7 @@ All three have the same wheels and motors and only parts from a real kit. In the
 
 ## Your first tree
 
-<a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/first-tree.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/first-tree.jpg"><img src="docs/media/first-tree.webp" alt="Tutorial: Class Bot Plus builds a tree, and the pressed keys light up below" width="100%"></picture></a>
+<a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/first-tree.mp4"><img src="docs/media/first-tree.jpg" alt="Tutorial: Class Bot Plus builds a tree, and the pressed keys light up below" width="100%"></a>
 
 Click the picture and watch it once. Then do the same with Class Bot Plus on Easy: the robot drives calmly, keeps you straight and moves the arm to ready positions. `W` `A` `S` `D` drive, `Space` grips and lets go.
 

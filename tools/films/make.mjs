@@ -11,7 +11,7 @@ import { sourceOf } from './source.ts';
 
 const options = { configFile: false, logLevel: 'error' };
 const { module } = await runnerImport('./tools/films/films.ts', options);
-const { LOOPS, CUTS, takesOf } = module;
+const { SHOWN, CUTS, takesOf } = module;
 const { CUT_OFF } = (await runnerImport('./tools/films/inside.ts', options)).module;
 
 const OUT = resolve(process.env.FILMS ?? 'dist-films');
@@ -76,7 +76,7 @@ const shoot = (takes, lane) =>
   });
 
 const films = process.argv.slice(2);
-if (films.length === 0) films.push(...Object.keys(LOOPS));
+if (films.length === 0) films.push(...Object.keys(SHOWN));
 const takes = [...new Set(films.flatMap(takesOf))];
 mkdirSync(TAKES, { recursive: true });
 

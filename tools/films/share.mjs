@@ -10,7 +10,7 @@ import { runnerImport } from 'vite';
 
 const options = { configFile: false, logLevel: 'error' };
 const { module } = await runnerImport('./tools/films/films.ts', options);
-const { LOOPS, secondsOf } = module;
+const { SHOWN, secondsOf } = module;
 
 const OUT = resolve(process.env.FILMS ?? 'dist-films');
 const SITE = join(OUT, 'site');
@@ -25,23 +25,24 @@ const size = (file) => `${file}: ${megabytes(file).toFixed(1)} MB`;
 
 for (const folder of [SITE, DOCS]) mkdirSync(folder, { recursive: true });
 const names = process.argv.slice(2);
-for (const film of names.length ? names : Object.keys(LOOPS)) {
-  const { width, quality, most, site } = LOOPS[film];
-  const { loop: cut, still } = secondsOf(film);
+for (const film of names.length ? names : Object.keys(SHOWN)) {
+  const { width, loop, site } = SHOWN[film];
+  const { part, still } = secondsOf(film);
   const from = [join(OUT, `${film}.mp4`), join(OUT, 'takes', `${film}.mp4`)].find(existsSync);
   if (!from) throw new Error(`${film} is missing: run shoot.mjs and cut.mjs first`);
-  const [loop, picture] = [join(DOCS, `${film}.webp`), join(DOCS, `${film}.jpg`)];
   const small = `scale=${width}:-2:flags=lanczos`;
-  const part = cut ? ['-ss', String(cut[0]), '-t', String(cut[1])] : [];
   // A film with much movement gets heavier. Then its pictures get a little simpler, not fewer.
-  for (let q = quality; ; q -= 6) {
+  for (let q = loop?.quality; loop; q -= 6) {
+    const file = join(DOCS, `${film}.webp`);
+    const cut = part ? ['-ss', String(part[0]), '-t', String(part[1])] : [];
     const webp = ['-c:v', 'libwebp_anim', '-quality', q, '-compression_level', 4, '-loop', 0];
-    ffmpeg(...part, '-i', from, '-vf', small, ...webp.map(String), '-an', loop);
-    console.log(size(loop), `with quality ${q}`);
-    if (megabytes(loop) <= most) break;
-    if (q < 16) throw new Error(`${film} does not fit into ${most} MB: make its loop shorter`);
+    ffmpeg(...cut, '-i', from, '-vf', small, ...webp.map(String), '-an', file);
+    console.log(size(file), `with quality ${q}`);
+    if (megabytes(file) <= loop.most) break;
+    if (q < 16) throw new Error(`${film} does not fit into ${loop.most} MB: make its loop shorter`);
   }
   const at = [still < 0 ? '-sseof' : '-ss', String(still)];
+  const picture = join(DOCS, `${film}.jpg`);
   ffmpeg(...at, '-i', from, '-frames:v', '1', '-vf', small, '-q:v', '3', picture);
   if (!site) continue;
   const whole = join(SITE, `${film}.mp4`);
