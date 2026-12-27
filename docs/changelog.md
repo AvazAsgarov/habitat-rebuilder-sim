@@ -4,6 +4,10 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 ## 1.0.0, not released yet
 
+**Better**
+
+- On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
+
 **For contributors**
 
 - All measuring tools have one start, `tools/measure/run.mjs`, and one way to share their work: `--part 2/6 --save part.json` plays a sixth, and `--join <folder>` puts all of them together. When a part is missing, that is an error.
