@@ -32,6 +32,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 
 - Every scene in a replay and after a judged match says in a word whose it is. Before, only its colour did.
 - With little room, a match for two robots says in words below the scores how many trees and penalties both have. Before, that was left out.
+- When one match does many steps of the path at once, the buttons of the result stay in view.
 - Two players in a small window see the row that their keys change, and a window that is too narrow says what helps.
 - With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which.
 - While you judge a match, the Tab key stays on the page.

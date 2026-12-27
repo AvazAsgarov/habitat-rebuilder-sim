@@ -21,7 +21,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Two players | A script played their match to its end |
 | Replay, and five seconds back | Reviewed by somebody who did not build them. A test plays on from an earlier second and finds everything that a match forgot |
 | Drills | An automatic driver [measured the stars](design/simulator-design.md#stars) with every robot at every speed. In the last 30 seconds it played every choice |
-| Tournament | Scripts played several to their end, alone and as a crew, most of the matches cut short. The results of the other teams come from [matches that our bots really played](design/simulator-design.md#tournament) |
+| Tournament | A bot in the seat of the player drove a whole day in a browser, five matches of three minutes, and we added its table up by hand. Scripts played more, alone and as a crew, most of the matches cut short. The results of the other teams come from [matches that our bots really played](design/simulator-design.md#tournament) |
 | Be the referee | Our own referee knows the right answer to every call. A script judged a match from the first call to the mark |
 | Strategy lab | Plays whole matches with the real physics, and calls a plan better only when that is no luck |
 | Rules page | Its numbers are those that the referee uses. A test holds each of its open questions against [our readings](competition/rule-interpretations.md) |
