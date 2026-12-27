@@ -4,6 +4,10 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 ## 1.0.0, not released yet
 
+**Better**
+
+- The page of each robot also says what a real robot needs and the simulator leaves out: a guard below the chains, a program that saves the fuse, and a full battery.
+
 **For contributors**
 
 - All measuring tools have one start, `tools/measure/run.mjs`, and one way to share their work: `--part 2/6 --save part.json` plays a sixth, and `--join <folder>` puts all of them together. When a part is missing, that is an error.
