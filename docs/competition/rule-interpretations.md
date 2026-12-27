@@ -1,6 +1,6 @@
 # Rule interpretations
 
-Places where the official sources disagree or leave a gap, and what the simulator does about each. Last checked on 2026-12-26. If the organisers publish a clarification, change the setting and the row here.
+Places where the official sources disagree or leave a gap, and what the simulator does about each. Last checked on 2026-12-26. If the organisers publish a clarification, change the setting and the row here. [When a rule changes](rules.md#when-a-rule-changes) has all the steps.
 
 | # | Question | What the sources say | What the simulator uses |
 |---|---|---|---|

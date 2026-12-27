@@ -296,7 +296,7 @@ A drill has one number that can get better. It ends as soon as that number is fi
 
 **The display of a drill** is made for one glance: what to do now above the keys, the number in the middle, the steps on the left, and on the right the stars that this run can still earn. Below the number stands how far the run is ahead of or behind the best one. It compares the way that is done, not only the times (`src/app/race.ts`).
 
-**The best run** of every drill, robot and robot speed stays in the browser, with its stars and the way of the robot. When the physics, a robot or a course changes, `EDITION` in `src/replay/edition.ts` gets a new number. Then the old runs stay visible, but nobody races against them, and the first new run takes their place.
+**The best run** of every drill, robot and robot speed stays in the browser, with its stars and the way of the robot. When the physics, a robot, a course or a rule that a drill counts with changes, `EDITION` in `src/replay/edition.ts` gets a new number. Then the old runs stay visible, but nobody races against them, and the first new run takes their place.
 
 ### Stars
 
