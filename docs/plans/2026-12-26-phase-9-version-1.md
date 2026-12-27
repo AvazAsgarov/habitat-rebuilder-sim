@@ -10,7 +10,7 @@
 
 | Question | Decision | Why |
 |---|---|---|
-| What comes first? | A list of everything that is weak: known gaps, open issues, and a review of every folder by somebody who did not write it | Tidying without a list only moves things |
+| What comes first? | A list of everything that is weak: known gaps, open issues, and a review of every folder by a separate AI session that did not write it | Tidying without a list only moves things |
 | What is a known gap allowed to be in 1.0? | Something that needs a real robot or real pieces to decide, or a limit that the page tells the player | Everything else is a bug |
 | How large may a file be? | No fixed number. A file has one job, and its first line says it | Numbers make people split in the wrong place |
 | Which browsers? | Chrome, Edge, Firefox and Safari's engine play a whole match on GitHub's machines before every release | Students have what they have |
