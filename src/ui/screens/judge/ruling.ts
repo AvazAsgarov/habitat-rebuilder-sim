@@ -14,10 +14,10 @@ import { keyButton, mainKeyButton } from './key-button';
 export function createJudgeRuling(judge: () => JudgeActions) {
   const card = el('article', { class: 'judge-card', role: 'status' });
   const again = keyButton(
-    'Again',
+    'button button-with-key',
     judgeKey('again'),
     () => judge().again(),
-    'button button-with-key',
+    'Again',
   );
   const draw = onChange((ruling: Ruling) => {
     const { kind, violation, call } = ruling;
@@ -40,7 +40,7 @@ export function createJudgeRuling(judge: () => JudgeActions) {
         ),
       ),
       el('p', {}, text),
-      el('p', { class: 'judge-tip' }, linkFor(about)),
+      el('p', {}, linkFor(about)),
     );
     again.hidden = !violation || !isDecided(violation);
   });

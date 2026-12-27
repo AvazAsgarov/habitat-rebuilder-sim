@@ -4,6 +4,7 @@ import type { Violation } from '../../src/modes/judging';
 import measured from '../../src/modes/judging/measured.json' with { type: 'json' };
 import { PLAY_RULES } from '../../src/modes/judging';
 import { MATCH_SECONDS } from '../../src/spec/rules';
+import { clock, FIRST_PICTURE, pauseMenu, startButton } from './pages';
 import { expect, test } from './problems';
 import { waitForButtons } from './quiet-keys';
 import { visitWith } from './visit';
@@ -21,15 +22,26 @@ const judge = (page: Page): Locator => page.getByRole('region', { name: 'Be the 
 const desk = (page: Page): Locator => page.getByRole('region', { name: 'Your calls' });
 /** Seconds of the match that have passed, as the clock shows them. */
 async function passed(page: Page): Promise<number> {
-  const [minutes, seconds] = (await page.getByRole('timer').innerText()).split(':').map(Number);
+  const [minutes, seconds] = (await clock(page).innerText()).split(':').map(Number);
   return MATCH_SECONDS - minutes! * 60 - seconds!;
 }
 
-/** Holds the key for faster until the mistake can be seen. */
+const bottomOf = async (element: Locator): Promise<number> => {
+  const { y, height } = (await element.boundingBox())!;
+  return y + height;
+};
+
+/**
+ * Watches until the mistake can be seen. A slow machine lets go of the key for faster late, and a
+ * call counts only for a few seconds. So the last seconds before the mistake run at normal speed.
+ */
 async function watchUntil(page: Page, { time }: Violation): Promise<void> {
+  const until = (moment: number) =>
+    expect.poll(() => passed(page), { timeout: 120_000 }).toBeGreaterThan(moment);
   await page.keyboard.down('ArrowRight');
-  await expect.poll(() => passed(page), { timeout: 120_000 }).toBeGreaterThan(time);
+  await until(time - 4);
   await page.keyboard.up('ArrowRight');
+  await until(time);
 }
 
 const call = async (page: Page, team: 'blue' | 'red', { rule }: Violation): Promise<void> => {
@@ -62,6 +74,8 @@ async function open(page: Page): Promise<void> {
     window.Worker = class extends Real {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
+        // Another one makes the sounds.
+        if (!/\/worker[^/]*$/.test(`${url}`)) return;
         window.physics = this;
         this.addEventListener('message', ({ data }) => {
           if (data.type === 'truth') window.truth = data;
@@ -73,9 +87,11 @@ async function open(page: Page): Promise<void> {
 }
 
 test('a match is judged from the first call to the mark', async ({ page }) => {
+  // More than two minutes on GitHub, and some machines there are half as fast.
+  test.slow();
   await open(page);
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(judge(page)).toBeVisible({ timeout: 30_000 });
+  await startButton(page).click();
+  await expect(judge(page)).toBeVisible(FIRST_PICTURE);
   const first = (measured[0] as Violation[]).find(({ isOpen }) => !isOpen)!;
   await watchUntil(page, first);
 
@@ -86,6 +102,15 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   await call(page, first.team === 'blue' ? 'red' : 'blue', first);
   // It does not say what it was, and the match stays for another try.
   await expect(desk(page).getByRole('status')).toContainText('Look at the other robot');
+  // On a small notebook, too, the way on is in view below that answer.
+  const before = page.viewportSize()!;
+  await page.setViewportSize({ width: 1366, height: 641 });
+  const goOn = desk(page).getByRole('button', { name: /^Go on/ });
+  await expect
+    .poll(async () => (await bottomOf(desk(page))) - (await bottomOf(goOn)))
+    .toBeGreaterThan(0);
+  // The rest is long, and without a graphics card a large picture takes most of a second.
+  await page.setViewportSize(before);
   // On a low desk the answer needs the room of the hint.
   await expect(hint).toBeHidden();
   await call(page, first.team, first);
@@ -101,7 +126,7 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   await page.keyboard.down('ArrowRight');
   for (const side of ['Blue', 'Red']) {
     await expect(desk(page).getByRole('heading', { name: `${side}\u2019s side` })).toBeVisible({
-      timeout: 120_000,
+      timeout: 300_000,
     });
     // The drawings are about this side, so what touches the wall is in a container of this team.
     await expect(desk(page).locator(`.rule-picture .container.${side.toLowerCase()}`)).toHaveCount(
@@ -130,12 +155,17 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
 
 test('a break stops the match, and it can start again', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(judge(page)).toBeVisible({ timeout: 30_000 });
+  await startButton(page).click();
+  await expect(judge(page)).toBeVisible(FIRST_PICTURE);
   await expect.poll(() => passed(page), { timeout: 90_000 }).toBeGreaterThan(1);
   await page.keyboard.press('Escape');
-  const pause = page.getByRole('dialog', { name: 'Paused' });
+  const pause = pauseMenu(page);
   await expect(pause.getByRole('button', { name: 'Continue' })).toBeFocused();
+  // Tab goes round in the pause and does not reach the desk below it.
+  for (const name of ['Start again', 'Leave', 'Rules', 'Continue']) {
+    await page.keyboard.press('Tab');
+    await expect(pause.getByRole('button', { name })).toBeFocused();
+  }
   const stopped = await passed(page);
   await page.waitForTimeout(1500);
   expect(await passed(page)).toBe(stopped);
@@ -158,5 +188,5 @@ test('a break stops the match, and it can start again', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(pause.getByText('Your calls are lost')).toBeVisible();
   await pause.getByRole('button', { name: 'Leave' }).click();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(startButton(page)).toBeVisible();
 });

@@ -4,6 +4,7 @@
  */
 import { paceOf, type Step } from '../../../progress';
 import type { Settings } from '../../../progress/types';
+import { modeOf } from '../../logic/catalogue';
 import { placeOf, seams, wayBetween } from '../../logic/path-map';
 import { bestOf, goalOf, settingsFor } from '../../logic/path-words';
 import { el, svg } from '../../parts/dom';
@@ -40,7 +41,7 @@ export function createPathPage(
   function showCard(step: Step): void {
     const { skill, isDone, modeId } = step;
     const { robot, runs, settings } = state!;
-    const mode = modes.find(({ id }) => id === modeId)!;
+    const mode = modeOf({ modes }, modeId);
     reason.replaceChildren(el('h2', {}, skill.title), el('p', {}, skill.why));
     goal.className = isDone ? 'path-goal is-done' : 'path-goal';
     goal.replaceChildren(

@@ -2,6 +2,7 @@
 import type { BotSkill } from '../../control/bot/types';
 import type { Team } from '../../spec/field';
 import type { RuleId } from '../../spec/rules';
+import fingerprints from './fingerprints.json' with { type: 'json' };
 import seeds from './seeds.json' with { type: 'json' };
 
 /** One bot, and what it does wrong on purpose. */
@@ -75,3 +76,6 @@ export const MATCHES: readonly JudgedMatch[] = [
  * takes the seed with which there is most to call.
  */
 export const SEEDS: readonly number[] = seeds;
+
+/** Names each match by what there is to call in it. The same command writes them. */
+export const FINGERPRINTS: readonly string[] = fingerprints;

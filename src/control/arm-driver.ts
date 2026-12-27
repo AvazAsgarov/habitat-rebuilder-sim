@@ -1,9 +1,10 @@
+/** Drives any robot from the keys that its definition gives to its joints. */
 import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
 import { clamp, dot, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { degrees } from '../spec/units';
 import { AntiTip, type AntiTipMemory } from './anti-tip';
-import { isOnBumper } from './bumper-hint';
+import { isOnBumper } from './bumper';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
 import { SpeedKeeper, type KeeperMemory, type Push } from './speed-keeper';
 import { squareUp, Squaring, type SquareUp, type SquaringMemory } from './square-up';
@@ -70,7 +71,6 @@ export interface DriverMemory {
   readonly thrownBack: ThrownBackMemory;
 }
 
-/** Drives any robot from the keys that its definition gives to its joints. */
 export class ArmDriver implements Driver {
   private pacing!: Pacing;
   private readonly driveKeeper: SpeedKeeper;

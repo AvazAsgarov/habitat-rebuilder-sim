@@ -2,24 +2,25 @@
 import { TEAMS, type Team } from '../../../spec/field';
 import { rowsOf, sumOf, whenOf, type Bill, type BillLine } from '../../logic/bill';
 import { formatPoints } from '../../logic/format';
-import { hitWarning, SIDE_NAMES, type Side } from '../../logic/team-words';
+import { hitWarning, SIDE_NAMES, withName, type Whose } from '../../logic/team-words';
 import { el } from '../../parts/dom';
 
 /** True for an empty container as well as for a lonely cone or a tree still in the claw. */
-const NOTHING =
-  'Nothing counted. A tree starts with a block on the container floor, let go by the robot.';
+const NOTHING = 'No points yet. First put a block on the floor of a container and let go.';
 
 export interface BillColumn {
   readonly bill: Bill;
   readonly team: Team;
   /** What the column is called. */
-  readonly side: Side;
+  readonly side: Whose;
 }
 
 /** The column of blue is on the left, as on the field and on the scoreboard. */
 export function billTable(
   columns: readonly BillColumn[],
   matchSeconds: number | null,
+  /** The name of the other team, in a tournament. */
+  rival: string | null = null,
 ): HTMLElement {
   const isDuel = columns.length > 1;
   const inOrder = [...columns].sort(
@@ -57,7 +58,7 @@ export function billTable(
         return [
           el('tr', {}, el('th', { scope: 'row' }, rule.title), ...lines.map(lineCell)),
           told[0] ? note(times.join('') + told[0].line.tip) : null,
-          ...warnings.map((warning) => warning && note(warning)),
+          ...warnings.map((warning) => warning && note(withName(warning, rival))),
         ];
       }),
     );
@@ -66,7 +67,7 @@ export function billTable(
   return el(
     'table',
     { class: isDuel ? 'bill is-duel' : 'bill' },
-    isDuel ? teamNames(inOrder) : null,
+    isDuel ? teamNames(inOrder, rival) : null,
     part('Points', ({ earned }) => earned) ??
       el(
         'tbody',
@@ -94,7 +95,7 @@ export function billTable(
   );
 }
 
-const teamNames = (columns: readonly BillColumn[]): HTMLElement =>
+const teamNames = (columns: readonly BillColumn[], rival: string | null): HTMLElement =>
   el(
     'thead',
     {},
@@ -103,7 +104,11 @@ const teamNames = (columns: readonly BillColumn[]): HTMLElement =>
       {},
       el('td', {}),
       ...columns.map(({ side, team }) =>
-        el('th', { scope: 'col' }, el('span', { 'data-team': team }, SIDE_NAMES[side])),
+        el(
+          'th',
+          { scope: 'col' },
+          el('span', { 'data-team': team }, withName(SIDE_NAMES[side], rival)),
+        ),
       ),
     ),
   );

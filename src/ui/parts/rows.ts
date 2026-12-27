@@ -3,6 +3,7 @@
  * robot: forward and back go from row to row, left and right change the answer.
  */
 import type { RobotDefinition } from '../../robots/types';
+import type { Answer } from '../logic/answers';
 import { walk } from '../logic/walk';
 import { choice } from './choice';
 import { el } from './dom';
@@ -21,23 +22,18 @@ export interface AnswerRow<T> extends Row {
 export function choiceRow<T extends string>(
   name: string,
   title: string,
-  answers: readonly (readonly [value: T, label: string])[],
+  answers: readonly Answer<T>[],
   onChoose: (value: T) => void,
 ): AnswerRow<T> {
   let at = 0;
-  const radios = choice<T>({
-    name,
-    title,
-    options: answers.map(([value, label]) => ({ value, label })),
-    onChoose,
-  });
+  const radios = choice<T>({ name, title, options: answers, onChoose });
   // On this page the arrow keys belong to a person, so the radio buttons are for the mouse.
   for (const input of radios.element.querySelectorAll('input')) input.tabIndex = -1;
   return {
     element: radios.element,
-    step: (by) => onChoose(answers[walk(at, by, answers.length)]![0]),
+    step: (by) => onChoose(answers[walk(at, by, answers.length)]!.value),
     set(value) {
-      at = answers.findIndex(([one]) => one === value);
+      at = answers.findIndex((one) => one.value === value);
       radios.set(value);
     },
   };
@@ -69,6 +65,8 @@ export function createRows(rows: readonly Row[]): Rows {
     do at = walk(at, by, rows.length);
     while (rows[at]!.element.hidden);
     mark();
+    // Whoever changes a row has to see it, also in a window that shows only a part of the page.
+    rows[at]!.element.scrollIntoView({ block: 'nearest' });
   };
   mark();
   return {

@@ -17,7 +17,7 @@ import { LOOP_SECONDS } from './showcase';
 import { isBetween, project, robotCorners, touchesWall } from './testing';
 import { ROBOTS, type PoseName, type RobotDefinition } from '../robots/index';
 import { partTransforms, posePositions, solidsOf } from '../robots/placing';
-import { add, fromHeading, rotate, sub, type Vec3 } from '../shared/math';
+import { add, clamp, fromHeading, rotate, sub, type Vec3 } from '../shared/math';
 import { compose } from '../shared/transform';
 import {
   CONTAINER,
@@ -92,6 +92,38 @@ describe('driver camera', () => {
       }
     }
   });
+
+  // It follows slowly. A player at full speed once saw the robot sink behind the keys for a second.
+  it.each([
+    [16 / 9, USUAL_EDGES],
+    [8 / 9, HALF_EDGES],
+  ] as const)(
+    'does not lose a robot that races towards the driver (%f wide)',
+    (aspect, covered) => {
+      for (const team of TEAMS) {
+        for (const x of [-1.5, -0.9, -0.3].map((place) => (team === 'blue' ? place : -place))) {
+          const rig = createRig('driver');
+          let [z, speed] = [-1.2, 0];
+          for (let time = 0; time < 5; time += DT) {
+            const willStop = z + speed ** 2 / (2 * 3) >= 1.55;
+            if (time > 1) speed = clamp(speed + (willStop ? -3 : 3) * DT, 0, 1.66);
+            z += speed * DT;
+            const robot: Point = [x, 0, z];
+            const subject = {
+              team,
+              robot,
+              heading: -Math.PI / 2,
+              tool: [x, 0.2, z + 0.3],
+            } as const;
+            const pose = rig.update({ ...subject, aspect, covered }, DT);
+            const { y } = project(pose, aspect, [x, 0.08, z]);
+            expect(y, `${team} at ${x}, ${z.toFixed(2)}`).toBeGreaterThan(2 * covered.bottom - 1);
+          }
+          expect(z).toBeGreaterThan(1.4);
+        }
+      }
+    },
+  );
 
   it.each(HALVES)('shows the whole robot to each of two players (%f wide)', (aspect) => {
     for (const subject of subjects(aspect, HALF_EDGES)) {

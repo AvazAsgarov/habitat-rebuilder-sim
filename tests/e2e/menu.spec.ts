@@ -1,7 +1,9 @@
+/** The home page and the pause menu: what is in view, what is remembered, and what starts what. */
 import type { Locator, Page } from '@playwright/test';
 import { MODES } from '../../src/modes';
 import { ROBOTS } from '../../src/robots';
 import { drawRarely } from './draw-rarely';
+import { chooseMode, pauseMenu, playMode, resultPage, startButton, startMatch } from './pages';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
@@ -52,7 +54,7 @@ test('plate, robot page and recipe speak of the robot that was chosen', async ({
 const group = (page: Page, name: string): Locator =>
   page.getByRole('group', { name: 'What to do' }).getByRole('radio', { name });
 
-/** Every group gets four entries, as many as it can hold, with names as long as the longest. */
+/** Every group gets four entries at least, with names as long as the longest. */
 const fillGroups = (page: Page): Promise<void> =>
   page.evaluate(() => {
     for (const list of document.querySelectorAll('.front .modes')) {
@@ -86,7 +88,8 @@ for (const [width, height] of [
     for (const name of ['Think', 'Train', 'Play']) {
       await page.locator('.group', { hasText: name }).click();
       const entries = page.locator('.front .mode:visible');
-      await expect(entries).toHaveCount(4);
+      const own = MODES.filter(({ group }) => group === name.toLowerCase());
+      await expect(entries).toHaveCount(Math.max(4, own.length));
       for (const entry of await entries.all()) await expect(entry).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('button', { name: /^Two players/ })).toBeInViewport({ ratio: 1 });
     }
@@ -105,6 +108,7 @@ for (const [width, height] of [
       /^Path/,
       'Start',
       /^Two players/,
+      /^Tournament/,
       'Next robot of the bot',
       'Settings',
       'Full screen',
@@ -125,10 +129,9 @@ for (const [width, height] of [
     await visitWith(page, {
       settings: { modeId: 'bot-match', botSkill: 'champion', level: 'medium', quality: 'fast' },
     });
-    await page.getByRole('button', { name: 'Start' }).click();
-    await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+    await startMatch(page);
     await page.keyboard.press('Escape');
-    const pause = page.getByRole('dialog', { name: 'Paused' });
+    const pause = pauseMenu(page);
     for (const name of ['Full screen', 'Continue', 'Start again', 'Leave']) {
       await expect(pause.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
     }
@@ -154,8 +157,7 @@ test('on a small notebook every step of a tree is in view', async ({ page }) => 
 
 test('the pause menu shows the steps of the robot in the match', async ({ page }) => {
   await visitWith(page, { settings: { robotId: rollerTube!.id, quality: 'fast' } });
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
   await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'How to build a tree' }).click();
   await expect(page.getByRole('dialog').locator('.recipe li strong')).toHaveText(
@@ -187,12 +189,13 @@ test('every best score stands under its own robot, with its help and its speed',
 
   await open(page, 'Results');
   const cells = (mode: string) => page.getByRole('row', { name: mode }).first().getByRole('cell');
-  await expect(cells('Solo match')).toHaveText([
-    '110Easy, calm speed',
-    '220Hard, full speed',
-    'Not yet',
-  ]);
-  await expect(cells('Free practice')).toHaveText(['Not yet', 'Not yet', '330Medium, calm speed']);
+  const withOthers = (...first: string[]) => ROBOTS.map((_, i) => first[i] ?? 'Not yet');
+  await expect(cells('Solo match')).toHaveText(
+    withOthers('110Easy, calm speed', '220Hard, full speed'),
+  );
+  await expect(cells('Free practice')).toHaveText(
+    withOthers('Not yet', 'Not yet', '330Medium, calm speed'),
+  );
   // The best one of all is missing above, and both places say why.
   await expect(page.getByText('Only matches with 140 points for a finished tree.')).toBeVisible();
   await expect(page.getByRole('row', { name: /900$/ })).toContainText('calm speed, 90 per tree');
@@ -229,6 +232,23 @@ test('all stored matches can be seen, and deleting them asks first', async ({ pa
   await page.getByRole('button', { name: 'Yes, delete' }).click();
   await expect(page.getByText('No results yet.')).toBeFocused();
 });
+
+for (const [name, vendor, lines] of [
+  ['Safari says how long it keeps the results', 'Apple Computer, Inc.', 1],
+  ['any other browser keeps the results and says nothing', 'Google Inc.', 0],
+] as const) {
+  test(name, async ({ page }) => {
+    await drawRarely(page);
+    await page.addInitScript(
+      (value) => Object.defineProperty(navigator, 'vendor', { value }),
+      vendor,
+    );
+    await visitWith(page, { results: [result(10)] });
+    await open(page, 'Results');
+    await expect(page.getByRole('button', { name: 'Delete all results' })).toBeVisible();
+    await expect(page.getByText(/^Safari deletes your results/)).toHaveCount(lines);
+  });
+}
 
 test('the help level sets the robot speed until the player chooses one', async ({ page }) => {
   await drawRarely(page);
@@ -285,9 +305,7 @@ test('breakdowns and the start direction are as the player wants, also after a r
 test('the mode is remembered after leaving a match and after a reload', async ({ page }) => {
   await page.goto('/');
   const solo = page.getByRole('radio', { name: 'Solo match' });
-  await solo.check({ force: true });
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await playMode(page, 'Solo match');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: /^Leave/ }).click();
@@ -332,7 +350,7 @@ test('what opens a page is there, beside the mode that can start', async ({ page
   await page.goto('/');
   await page.locator('.group', { hasText: 'Think' }).click();
   await expect(page.getByRole('radio', { name: 'Be the referee' })).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(startButton(page)).toBeVisible();
   // Bots drive both robots, so there is nothing to choose about them.
   for (const name of ['Champion', 'Hard']) {
     await expect(page.locator('.front label', { hasText: name })).toBeHidden();
@@ -377,34 +395,27 @@ test('the arrows go through all entries, also those that open a page', async ({ 
   await page.goto('/');
   const robot = page.locator('.picker input:checked');
   const before = await robot.inputValue();
-  // A page beside the modes, as a tournament will be.
-  await page.evaluate(() => {
-    const entry = document.querySelector('.mode-page')!.cloneNode(true) as HTMLElement;
-    entry.firstChild!.textContent = 'Made up';
-    document.querySelector('.modes')!.append(entry);
-  });
-  const madeUp = page.getByRole('button', { name: 'Made up' });
-  await page.getByRole('radio', { name: 'Full match' }).check({ force: true });
+  const tournament = page.getByRole('button', { name: 'Tournament' });
+  await chooseMode(page, 'Full match');
   await page.keyboard.press('ArrowRight');
-  await expect(madeUp).toBeFocused();
+  await expect(tournament).toBeFocused();
   await expect(page.getByRole('radio', { name: 'Full match' })).toBeChecked();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'Free practice' })).toBeChecked();
   await page.keyboard.press('ArrowLeft');
-  await expect(madeUp).toBeFocused();
+  await expect(tournament).toBeFocused();
   await expect(robot).toHaveValue(before);
 });
 
 test('the next step starts from every group and leaves its own one open', async ({ page }) => {
   await page.goto('/');
   await page.locator('.group', { hasText: 'Think' }).click();
-  await page.getByRole('button', { name: /^Next step/ }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await startMatch(page, page.getByRole('button', { name: /^Next step/ }));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: /^Leave/ }).click();
   await expect(group(page, 'Play')).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(startButton(page)).toBeVisible();
 });
 
 test('in a small window the plate shows one name, and the change is still spoken', async ({
@@ -417,7 +428,9 @@ test('in a small window the plate shows one name, and the change is still spoken
   const names = page.locator('.picker strong');
   await expect(names.filter({ hasText: 'Tree Lifter' })).toBeVisible();
   await expect(names.filter({ hasText: 'Roller Tube' })).toBeHidden();
-  await expect(page.getByRole('main').getByRole('status')).toHaveText('Tree Lifter, 2 of 3');
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+    `Tree Lifter, 2 of ${ROBOTS.length}`,
+  );
 });
 
 test('the button for the full screen fills the screen and gives it back', async ({ page }) => {
@@ -436,13 +449,12 @@ test('the result says so when the browser cannot keep it', async ({ page }) => {
     };
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
   await page.waitForTimeout(1000);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: /^End and count/ }).click();
-  const shown = page.getByLabel('Result', { exact: true });
+  const shown = resultPage(page);
   await expect(shown).toContainText('Not saved:', { timeout: 30_000 });
   await expect(shown).toContainText('Place one block first');
   // Nothing was earned and nothing was paid.

@@ -36,6 +36,16 @@ test('what the rules leave open is said as it is, with what we count', () => {
   expect(text).toMatch(/^Red.*pushed it away\. We count it/);
 });
 
+test('a hit by both robots says that both teams pay, and any other hit does not', () => {
+  const violation = { rule: 'P-HIT', team: 'blue', time: 1, until: 1 } as const;
+  const said = (kind: 'right' | 'missed', doBothPay: boolean) =>
+    rulingWords({ kind, call: null, violation, doBothPay }).text;
+  const alone = 'Blue ran into Red\u2019s robot or pushed it away.';
+  expect(said('right', false)).toBe(alone);
+  expect(said('right', true)).toBe(`${alone} They ran into each other, so both pay.`);
+  expect(said('missed', true)).toBe(said('right', true));
+});
+
 test('a crossing beside the nursery is told as one', () => {
   const violation = { rule: 'P-CROSS', team: 'blue', time: 1, until: 1, inLane: true } as const;
   expect(rulingWords({ kind: 'missed', call: null, violation }).text).toContain(

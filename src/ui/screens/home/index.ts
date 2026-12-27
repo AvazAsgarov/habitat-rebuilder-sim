@@ -1,12 +1,14 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
-import type { ModeDefinition } from '../../../modes/types';
+import type { LabView } from '../../../modes/lab';
+import type { Tournament } from '../../../modes/tournament';
 import { checkFor, paceOf, pathOf, type Evidence, type Marks } from '../../../progress';
 import type { Settings } from '../../../progress/types';
-import type { LabView } from '../../../modes/lab';
+import { modeOf, robotOf } from '../../logic/catalogue';
+import { dayNote } from '../../logic/tournament-words';
+import { pageLink } from '../../parts/button';
 import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
-import { icon } from '../../parts/icons';
 import { quietButtons } from '../../parts/quiet-buttons';
 import {
   breakdownsChoice,
@@ -14,7 +16,9 @@ import {
   facingChoice,
   paceChoice,
   pieceChoice,
+  textChoice,
   qualityChoice,
+  volumeChoice,
   sideChoice,
   treeChoice,
 } from '../../parts/settings';
@@ -29,12 +33,15 @@ import { createPathPage } from './path';
 import { createResultList } from './results';
 import { createRobotPage } from './robots';
 import { createStage } from './stage';
+import type { HomeState } from './state';
+import { createTournamentPage } from './tournament';
 import { createTwoPlayersPage } from './two-players';
 
 export interface HomeScreen {
   readonly element: HTMLElement;
   /** The newest result comes first. */
-  show(settings: Settings, known: Evidence, marks: Marks): void;
+  show(settings: Settings, known: Evidence, marks: Marks, day: Tournament): void;
+  openTournament(): void;
   /** `wasPlaying`: the key that led here must not press a button of this page as well. */
   focus(wasPlaying: boolean): void;
   /** News from the matches of the strategy lab. */
@@ -46,7 +53,7 @@ export interface HomeScreen {
 }
 
 /** Pages on which the arrows change no robot. */
-const WITHOUT_STAGE = ['path', 'two', 'check', 'lab'];
+const WITHOUT_STAGE = ['path', 'two', 'check', 'tournament', 'lab'];
 
 const NOTHING: Evidence = { results: [], runs: [], steps: [] };
 
@@ -54,6 +61,7 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
   let settings: Settings;
   let known: Evidence = NOTHING;
   let marks: Marks = {};
+  let day: Tournament;
 
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
@@ -61,13 +69,15 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
     refresh();
   };
   const chooseRobot = (robotId: string): void => change({ robotId });
-  /** A mode stored by another version of the page may be unknown here. */
-  const modeOf = ({ modeId }: Settings): ModeDefinition =>
-    data.modes.find(({ id, group }) => id === modeId && group) ?? data.modes[0]!;
+  /** The other modes have a page of their own, so none of them can be the chosen one here. */
+  const offered = { modes: data.modes.filter(({ group }) => group) };
 
   const start = (part?: Partial<Settings>, stepId?: string): void => {
+    if (data.modes.some(({ id, isTournament }) => isTournament && id === part?.modeId)) {
+      return openTournament();
+    }
     if (part) change(part);
-    actions.start(modeOf(settings).id, stepId);
+    actions.start(modeOf(offered, settings.modeId).id, stepId);
   };
   /** What the two wanted to play when the keyboard was not checked yet. */
   let afterCheck: (() => void) | null = null;
@@ -75,19 +85,33 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
     if (afterCheck) afterCheck();
     else drawer.close();
   });
-  const openCheck = (then: (() => void) | null): void => {
+  const openCheck = (then: (() => void) | null, crew = settings.crew): void => {
     afterCheck = then;
     drawer.open('check');
-    keyCheck.start(settings, then ? 'Start' : 'Done');
+    keyCheck.start({ ...settings, crew }, then ? 'Start' : 'Done');
+  };
+  /** Two people play only when their keyboard can do it. A crew holds other keys than two friends. */
+  const playForTwo = (crew: boolean, play: () => void): void => {
+    if (settings.keysChecked.includes(checkFor(crew, settings.keySet))) play();
+    else openCheck(play, crew);
   };
   const twoPlayers = createTwoPlayersPage(data, {
     change,
-    start(modeId, crew) {
-      const play = (): void => actions.start(modeId, undefined, crew);
-      if (settings.keysChecked.includes(checkFor(crew, settings.keySet))) play();
-      else openCheck(play);
-    },
+    start: (modeId, crew) => playForTwo(crew, () => actions.start(modeId, undefined, crew)),
     checkKeys: () => openCheck(null),
+  });
+  const tournament = createTournamentPage(data, {
+    change,
+    play(isCrew) {
+      const play = (): void => actions.playTournament(isCrew);
+      if (isCrew) playForTwo(true, play);
+      else play();
+    },
+    renew: actions.renewTournament.bind(actions),
+    train(modeId, isCrew) {
+      change({ modeId });
+      actions.start(modeId, undefined, isCrew);
+    },
   });
 
   const pathPage = createPathPage(data, start);
@@ -105,20 +129,24 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
   const pace = paceChoice('home', change);
   const breakdowns = breakdownsChoice('home', change);
   const quality = qualityChoice('home', change);
+  const volume = volumeChoice('home', change);
   const camera = cameraChoice('home', change);
   const pieces = pieceChoice('home', change);
+  const text = textChoice('home', change);
   const tree = treeChoice('home', change);
   const keys = el('div', { class: 'scroll' });
-  const checkKeys = el('button', { type: 'button', class: 'page-link' });
-  checkKeys.append('Check the keyboard for two players', icon('right'));
-  checkKeys.addEventListener('click', () => openCheck(null));
 
   const element = el('main', { class: 'screen home' });
   const drawer = createDrawer(
     [
       { name: 'path', title: 'Path', content: pathPage.element },
       { name: 'two', title: 'Two players', content: twoPlayers.element },
-      { name: 'check', title: 'Keyboard check', content: keyCheck.element },
+      {
+        name: 'check',
+        title: 'Keyboard check',
+        content: el('div', { class: 'scroll' }, keyCheck.element),
+      },
+      { name: 'tournament', title: 'Tournament', content: tournament.element },
       { name: 'robot', title: 'Robot', content: robotPage.element },
       { name: 'compare', title: 'Compare the robots', content: compare.element },
       { name: 'lab', title: 'Strategy lab', content: labPage.element },
@@ -129,15 +157,18 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
         content: el(
           'div',
           { class: 'scroll settings' },
+          // Whoever needs larger text has to find it before anything else.
+          text.element,
           side.element,
           facing.element,
           pace.element,
           breakdowns.element,
+          volume.element,
           quality.element,
           camera.element,
           pieces.element,
           tree.element,
-          checkKeys,
+          pageLink('Check the keyboard for two players', () => openCheck(null)),
           el('p', { class: 'version' }, `Version ${data.version}`),
         ),
       },
@@ -152,18 +183,27 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
       labPage.setOpen(page === 'lab');
     },
   );
-  const link = (page: string, label: string): HTMLElement => {
-    const button = el('button', { type: 'button', class: 'page-link' }, label, icon('right'));
-    button.addEventListener('click', () => drawer.open(page));
-    return button;
-  };
+  const link = (page: string, label: string): HTMLElement =>
+    pageLink(label, () => drawer.open(page));
   const openPath = (): void => {
     drawer.open('path');
     pathPage.open();
   };
   const openTwo = (): void => drawer.open('two');
+  const openTournament = (): void => {
+    drawer.open('tournament');
+    measure();
+    tournament.open();
+  };
   /** What stands beside the modes and has a page of its own. */
   const pages: readonly PageEntry[] = [
+    {
+      group: 'play',
+      title: 'Tournament',
+      summary: 'Five matches, one table',
+      note: ({ day }) => dayNote(day),
+      open: openTournament,
+    },
     {
       group: 'think',
       title: 'Compare robots',
@@ -198,16 +238,23 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
 
   /** The robot has the room beside the menu and above its plate. */
   const measure = (): void => {
-    const free = stage.element.getBoundingClientRect();
+    const isDay = element.dataset.page === 'tournament';
+    const [room, plate] = isDay
+      ? [tournament.room, tournament.plate]
+      : [stage.element, stage.plate];
+    const free = room.getBoundingClientRect();
     if (free.width === 0) return;
     const { innerWidth, innerHeight } = window;
-    actions.cover({
+    const covered = {
       left: free.left / innerWidth,
-      bottom: 1 - stage.plate.getBoundingClientRect().top / innerHeight,
-    });
+      bottom: 1 - plate.getBoundingClientRect().top / innerHeight,
+    };
+    actions.cover(covered, isDay ? tournament.guest() : null);
   };
   const watch = new ResizeObserver(measure);
-  for (const part of [stage.element, stage.plate]) watch.observe(part);
+  for (const part of [stage.element, stage.plate, tournament.room, tournament.plate]) {
+    watch.observe(part);
+  }
 
   window.addEventListener('keydown', (event) => {
     if (element.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -231,17 +278,18 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
     const { target } = event;
     // These have their own use for the arrows. Other buttons do not, whichever has the focus.
     const taken =
-      target instanceof Element && target.closest('input, select, [tabindex="0"], .remove');
+      target instanceof Element && target.closest('input, select, [tabindex="0"], .ask-once');
     if (taken && !stage.element.contains(taken)) return;
     event.preventDefault();
     stage.step(by);
   });
 
   function refresh(): void {
-    const robot = data.robots.find(({ id }) => id === settings.robotId) ?? data.robots[0]!;
+    const robot = robotOf(data, settings.robotId);
     const { results, runs } = known;
     const path = pathOf(known);
-    const state = { settings, robot, mode: modeOf(settings), results, runs, path, marks };
+    const mode = modeOf(offered, settings.modeId);
+    const state: HomeState = { settings, robot, mode, results, runs, path, marks, day };
     front.show(state);
     pathPage.show(state);
     robotPage.show(state);
@@ -253,23 +301,29 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
     facing.set(settings.facing);
     pace.set(paceOf(settings));
     breakdowns.set(settings.breakdowns ? 'on' : 'off');
+    volume.set(settings.volume);
     quality.set(settings.quality);
     camera.set(settings.camera);
     pieces.set(settings.pieceLook);
+    text.set(settings.textSize);
     tree.set(settings.treeValue);
     resultList.show(state);
     twoPlayers.show(settings);
+    tournament.show(state);
+    measure();
     keys.replaceChildren(keyOverview(robot, settings.level));
   }
 
   return {
     element,
-    show(nextSettings, nextKnown, nextMarks) {
+    show(nextSettings, nextKnown, nextMarks, nextDay) {
       settings = nextSettings;
       known = nextKnown;
       marks = nextMarks;
+      day = nextDay;
       refresh();
     },
+    openTournament,
     focus(wasPlaying) {
       drawer.closeAll();
       // The picture is drawn right after this, so it has to know its room already.

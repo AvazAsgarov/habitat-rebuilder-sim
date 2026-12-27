@@ -1,10 +1,11 @@
-/** Shows a match again: it asks the worker for one picture of the past after the other. */
+/** The replay: which scenes are in its list, where it begins, how fast it runs and who looks. */
 import { REPLAY_KEYS, SPEED_KEYS, type ReplaySpeed } from '../control';
-import { biggest, lastMistake, type Clip } from '../modes/clips';
-import type { ModeDefinition } from '../modes/types';
+import { biggest, lastMistake, scoresAt, type Clip } from '../modes/clips';
+import type { ModeDefinition, Moment } from '../modes/types';
 import { CAMERAS } from '../progress';
 import type { CameraMode } from '../progress/types';
 import type { GameView, ReplayCamera } from '../render/types';
+import type { SoundView } from '../sound/types';
 import type { Team } from '../spec/field';
 import type { GameUi, ReplayActions } from '../ui/types';
 import { Playback } from './playback';
@@ -35,6 +36,7 @@ export interface Audience {
 export class ReplayRoom implements ReplayActions {
   private playback: Playback | null = null;
   private clips: readonly Clip[] = [];
+  private moments: readonly Moment[] = [];
   /** Only the scenes of this team are in the list. */
   private team: Team | null = null;
   private speed: ReplaySpeed = 1;
@@ -50,8 +52,9 @@ export class ReplayRoom implements ReplayActions {
     private readonly ui: GameUi,
     private readonly view: () => GameView,
     send: (message: ToWorker) => void,
+    private readonly sound: Pick<SoundView, 'show' | 'pause'>,
   ) {
-    this.projector = new Projector(view, send, () => (this.camera = 'spot'));
+    this.projector = new Projector(view, sound, send, () => (this.camera = 'spot'));
   }
 
   /** Begins with the last thing that somebody did wrong, else with what counted most. */
@@ -60,6 +63,7 @@ export class ReplayRoom implements ReplayActions {
     const { drill, opponent, seconds } = mode;
     // Points decide nothing in a drill. A penalty still matters.
     this.clips = drill ? clips.filter(({ kind }) => kind === 'penalty') : clips;
+    this.moments = moments;
     this.team = null;
     this.playback = new Playback({ start, end });
     this.playback.speed = this.speed;
@@ -168,12 +172,18 @@ export class ReplayRoom implements ReplayActions {
     if (!projector.isOpening) playback.advance(Math.min(passed, BREAK) / 1000);
     const { time, isPlaying, speed } = playback;
     projector.ask(time);
+    this.sound.pause(!isPlaying);
     const { camera, clip } = this;
     this.ui.drawReplay({ time, clip, isPlaying, speed, camera, only: this.team });
   }
 
   receive(seen: Seen): void {
-    if (this.playback) this.projector.receive(seen, () => this.clip);
+    const { playback, projector, moments } = this;
+    if (!playback) return;
+    // The scoreboard in the hall changes together with the score of the replay.
+    const scores = scoresAt(seen.status.scores, moments, seen.time);
+    const status = { ...seen.status, scores };
+    projector.receive({ ...seen, status }, playback.speed, () => this.clip);
   }
 
   /** Whose scene it is. Without one it is whoever was chosen, or else the first player. */

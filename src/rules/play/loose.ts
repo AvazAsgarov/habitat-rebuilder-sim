@@ -1,3 +1,4 @@
+/** P-FIELD: more than three loose pieces lie on the team's side for a whole second. */
 import type { Team } from '../../spec/field';
 import { MAX_LOOSE } from '../../spec/rules';
 import { ruleEvent } from '../event';
@@ -11,7 +12,6 @@ import type { PlayRule } from './types';
 
 type Memory = { readonly tooMany: Lasting; readonly arrivals: Arrivals };
 
-/** P-FIELD: more than three loose pieces lie on the team's side for a whole second. */
 export const looseRule: PlayRule<Memory> = {
   start: () => ({ tooMany: notYet(), arrivals: [] }),
   watch(view, robot, memory, { parties }) {

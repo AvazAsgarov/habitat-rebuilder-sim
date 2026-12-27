@@ -9,12 +9,12 @@ import {
   lossTitle,
   reasonFor,
   sideOf,
-  type Side,
+  type Whose,
   type Sides,
 } from './team-words';
 
 export interface ClipWords {
-  readonly side: Side;
+  readonly side: Whose;
   /** With the number of pieces when several count together. */
   readonly title: string;
   readonly reason: string;
@@ -50,7 +50,7 @@ export function clipWords(clip: Clip, sides: Sides): ClipWords {
 export const clipPoints = ({ points }: Pick<Clip, 'points'>): string =>
   points === 0 ? '1st' : formatChange(points);
 
-function titleOf({ kind, rule, count, onBumper, inLane }: Clip, side: Side): string {
+function titleOf({ kind, rule, count, onBumper, inLane }: Clip, side: Whose): string {
   if (kind === 'fall') return lossTitle('S-TREE', side)!;
   const { title } = wordsFor({ rule: rule!, onBumper, inLane });
   return count > 1 ? `${count} \u00d7 ${title}` : title;

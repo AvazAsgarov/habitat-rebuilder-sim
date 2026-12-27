@@ -4,9 +4,9 @@ import { CONTAINER } from '../spec/field';
 import { DRIVE_MOTOR, ROLLER_MOTOR, ROLLER_RADIUS } from '../spec/kit';
 import { BLOCK } from '../spec/pieces';
 import { degrees } from '../spec/units';
-import { frame, WHEELS } from './chassis';
+import { WHEELS } from './chassis';
 import { cover } from './covers';
-import { LIFT, liftAngle, liftCovers, liftJoints, liftParts } from './lift';
+import { LIFT, liftAngle, liftJoints, liftParts, liftPlate } from './lift';
 import type { Collider, Joint, Part, Pose, RobotDefinition } from './types';
 
 /** From the lift to the middle of the tube. */
@@ -249,18 +249,12 @@ export const rollerTube: RobotDefinition = {
   name: 'Roller Tube',
   summary: 'A lift with a tube. Rollers at its mouth pull pieces in.',
   catch:
-    'It stacks the tree in its tube, still in the nursery: ask before you build it. No motor is left for another idea.',
+    'It builds the tree inside its tube, in the nursery. Ask first if that is allowed. It uses all four motors, so none is left for your own ideas.',
   stacksInNursery: true,
   motors: 4,
   servos: 2,
   capacity: 3,
   parts: [
-    frame({
-      towerX: LIFT.pivot[0],
-      towerTop: LIFT.towerTop,
-      mass: 4.95,
-      covers: liftCovers,
-    }),
     ...liftParts,
     {
       id: 'tube',
@@ -268,11 +262,7 @@ export const rollerTube: RobotDefinition = {
       mass: 0.6,
       at: LIFT.mount,
       colliders: [
-        {
-          shape: { type: 'box', size: [0.006, LIFT.gap + 0.02, 0.06] },
-          at: [0.003, LIFT.gap / 2, 0],
-          material: 'aluminium',
-        },
+        liftPlate,
         ...Array.from({ length: POSTS }, (_, i) => post(i))
           .flat()
           .map((collider) => ({

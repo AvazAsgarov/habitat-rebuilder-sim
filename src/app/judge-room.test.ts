@@ -43,6 +43,7 @@ const view = {
   letGo: vi.fn(() => false),
 };
 const send = vi.fn<(message: ToWorker) => void>();
+const sound = { show: vi.fn(), pause: vi.fn() };
 let marks: Record<number, Mark>;
 const logbook = {
   get judged() {
@@ -61,6 +62,7 @@ beforeEach(() => {
     ui as unknown as GameUi,
     () => view as unknown as GameView,
     send,
+    sound,
     logbook as unknown as Logbook,
   );
   room.prepare(3);
@@ -163,7 +165,7 @@ test('a right call shows the scene, and then the match goes on where it was', ()
   const { time } = draw(1);
   expect(call('red', 'P-HIT')).toMatchObject({
     stage: 'ruled',
-    ruling: { kind: 'right', violation: hit },
+    ruling: { kind: 'right', violation: hit, doBothPay: false },
   });
   draw(0.1);
   expect(view.lookAt).toHaveBeenCalledOnce();
@@ -173,6 +175,17 @@ test('a right call shows the scene, and then the match goes on where it was', ()
   expect(draw()).toMatchObject({ stage: 'watch', ruling: null });
   expect(draw().time).toBeCloseTo(time, 1);
   expect(view.lookOver.mock.lastCall).toEqual(['field']);
+});
+
+test('a hit by both robots is told as one, also when it was missed', () => {
+  play(Infinity, END, [...LOG, { ...hit, team: 'blue' }]);
+  draw(21);
+  press(JUDGE_KEYS.whistle);
+  expect(call('red', 'P-HIT').ruling).toMatchObject({ kind: 'right', doBothPay: true });
+  room.open();
+  draw(24);
+  press(JUDGE_KEYS.again);
+  expect(draw().ruling).toMatchObject({ kind: 'missed', doBothPay: true });
 });
 
 test('after a wrong call the match stays, says no more than that, and takes another one', () => {
@@ -296,6 +309,28 @@ describe('when time is up', () => {
     room.watch(hit);
     expect(draw()).toMatchObject({ stage: 'ruled', ruling: { kind: 'right', violation: hit } });
   });
+});
+
+test('the robots can be heard only while they move', () => {
+  play();
+  const isHeard = (): boolean => !sound.pause.mock.lastCall![0];
+  draw(21);
+  expect(isHeard()).toBe(true);
+  expect(sound.show.mock.lastCall!.slice(2)).toEqual([expect.closeTo(21, 1), 1]);
+  press(JUDGE_KEYS.whistle);
+  draw();
+  expect(isHeard()).toBe(false);
+  call('red', 'P-HIT');
+  draw(1);
+  expect(isHeard()).toBe(true);
+  draw(20);
+  expect(isHeard()).toBe(false);
+  press(JUDGE_KEYS.whistle);
+  draw();
+  expect(isHeard()).toBe(true);
+  room.setPaused(true);
+  draw();
+  expect(isHeard()).toBe(false);
 });
 
 test('in a pause time stands still and no key does anything', () => {

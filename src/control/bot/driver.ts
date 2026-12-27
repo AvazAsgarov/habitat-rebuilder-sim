@@ -11,13 +11,14 @@ import { Guard } from './guard';
 import { Hunter } from './hunter';
 import { Play } from './play';
 import type { SkillLevel } from './skills';
+import { StandstillWatch } from './standstill';
 import type { Outlook } from './survey';
 import { TroubleWatch } from './trouble';
 import type { Bot, BotOptions, BotOrder } from './types';
 
 const NOTHING: PlayerInput = { held: new Set(), pressed: new Set() };
 
-export interface DriverOptions extends Omit<BotOptions, 'skill'> {
+interface DriverOptions extends Omit<BotOptions, 'skill'> {
   readonly level: SkillLevel;
   /** The robot speed, one of those that a player can choose. */
   readonly pace: Pace;
@@ -30,6 +31,7 @@ export class BotDriver implements Bot {
   private readonly hunter: Hunter;
   private readonly caution: Caution;
   private readonly watch: TroubleWatch;
+  private readonly standstill: StandstillWatch;
   private readonly mistakes: Mistakes | null;
   private readonly run: Keys;
 
@@ -56,12 +58,15 @@ export class BotDriver implements Bot {
     });
     const escape = new Escape(this.player, guard, outlook);
     const { player, hunter, mistakes } = this;
-    this.run = new Play(player, guard, escape, hunter, outlook, mistakes, plan).match();
+    const play = new Play(player, guard, escape, hunter, outlook, mistakes, plan);
+    this.run = play.match();
+    this.standstill = new StandstillWatch(player, escape, () => play.hasFinished);
   }
 
   update(state: WorldState): BotOrder {
     this.next(state);
-    return { command: this.player.command, rescue: this.wantsRescue };
+    const { command } = this.player;
+    return { command, rescue: this.wantsRescue, standstill: this.standstill.see() };
   }
 
   /** The keys for the next step, for a match in which it sits at the keyboard of a player. */

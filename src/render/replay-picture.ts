@@ -2,6 +2,7 @@
 import type { Group, InstancedMesh, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { Clip } from '../modes/clips';
 import type { Vec3 } from '../shared/math';
+import { transformAt } from '../sim/frame';
 import type { SceneFrame } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { Counted } from './effects/index';
@@ -9,7 +10,6 @@ import { Eye } from './eye';
 import type { Hands } from './hands';
 import type { Match } from './match';
 
-import { transformAt } from './robots/gearing';
 import { Spot } from './spot';
 import { LookRig } from './spot/look-rig';
 import { overviewOf } from './spot/overview';
@@ -85,8 +85,9 @@ export class ReplayPicture {
   lookOver(place: Overview): void {
     this.isOpen = true;
     this.isCut = false;
-    const { extent, angle } = overviewOf(place);
-    const rig = new LookRig(extent, angle, () => this.skins);
+    const { extent, angle, walk } = overviewOf(place);
+    if (place !== 'field') this.eye.team = place.team;
+    const rig = new LookRig(extent, angle, () => this.skins, walk);
     this.eye.cameraman.lookAt(rig, !this.isOn, (point) => this.skins.isFree(point));
   }
 
@@ -117,8 +118,8 @@ export class ReplayPicture {
     return this.spot.rehearse();
   }
 
-  resize(width: number, height: number, ratio: number): void {
-    this.eye.resize(width, height, ratio);
+  resize(width: number, height: number, ratio: number, rem: number): void {
+    this.eye.resize(width, height, ratio, rem);
     this.spot.resize(width, height, ratio);
   }
 

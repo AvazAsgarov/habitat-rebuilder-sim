@@ -3,7 +3,7 @@ import { getRobot, type RobotDefinition } from '../robots/index';
 import { IDENTITY, type Transform } from '../shared/math';
 import { createRandom } from '../shared/random';
 import type { PieceStart, SceneFrame, WorldSetup } from '../sim/types';
-import { PLAN, rectToWorld, TAPE_WIDTH, type StartPose, type Team } from '../spec/field';
+import { NURSERY, TAPE_WIDTH, type StartPose, type Team } from '../spec/field';
 import {
   BLOCK_COUNT,
   CONE_COUNT,
@@ -34,15 +34,14 @@ const TREES: readonly PieceStart[] = [
 /** Pieces that nobody has fetched yet, spread over the nursery. */
 function scatter(kinds: readonly PieceKind[]): PieceStart[] {
   const random = createRandom(2027);
-  const area = rectToWorld(PLAN.nursery);
   const spots = Object.values(IDLE_SPOTS);
   const pieces: PieceStart[] = [];
   for (const kind of kinds) {
     const r = pieceRadius(kind);
     const edge = TAPE_WIDTH + r + PIECE_START_GAP;
     for (let tries = 0; tries < 5000; tries++) {
-      const x = area.minX + edge + random() * (area.maxX - area.minX - 2 * edge);
-      const z = area.minZ + edge + random() * (area.maxZ - area.minZ - edge - r - 0.04);
+      const x = NURSERY.minX + edge + random() * (NURSERY.maxX - NURSERY.minX - 2 * edge);
+      const z = NURSERY.minZ + edge + random() * (NURSERY.maxZ - NURSERY.minZ - edge - r - 0.04);
       const isFree =
         spots.every((spot) => Math.hypot(spot.x - x, spot.z - z) > IDLE_ROOM + r) &&
         pieces.every(

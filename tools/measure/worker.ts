@@ -1,12 +1,12 @@
-/** A child process: does one job after the other until its parent has no more. */
 import { getRobot } from '../../src/robots';
 import { getCourse } from '../../src/modes/testing/courses';
 import { playDrill } from '../../src/modes/testing/play-drill';
 import { startOf, type Answer, type Job } from './jobs';
 import { playMatch } from './match';
 import { allowedMiss } from './miss';
+import { serve } from './serve';
 
-async function answer(job: Job): Promise<Answer> {
+export async function answer(job: Job): Promise<Answer> {
   if (job.type === 'match') {
     return { job, match: await playMatch(job) };
   }
@@ -21,10 +21,4 @@ async function answer(job: Job): Promise<Answer> {
   return { job, allowed: await allowedMiss(getRobot(job.robotId), job) };
 }
 
-export function main(): void {
-  process.on('message', (job: Job) => {
-    void answer(job).then((result) => process.send!(result));
-  });
-  process.on('disconnect', () => process.exit());
-  process.send!('ready');
-}
+export const main = (): void => serve(answer);

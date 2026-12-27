@@ -4,6 +4,7 @@ import {
   posePositions,
   solidsOf,
   toolPointIn,
+  turnsAbout,
   type JointValues,
 } from '../../robots/placing';
 import type { PoseName, RobotDefinition } from '../../robots/types';
@@ -28,10 +29,7 @@ export interface Hand extends Box {
 }
 
 export interface Shape {
-  /**
-   * From the middle of the robot forward to the axle with the grip wheels. The robot turns around
-   * its middle, because the omni wheels at the other end slide.
-   */
+  /** From the middle of the robot forward to the axle around which it turns. */
   readonly axle: number;
   /** Frame and wheels. */
   readonly body: Box;
@@ -44,8 +42,7 @@ export interface Shape {
 const STOPS = [0, 0.25, 0.5, 0.75, 1];
 
 export function shapeOf(robot: RobotDefinition): Shape {
-  const grip = robot.wheels.filter(({ type }) => type === 'grip');
-  const axle = grip.reduce((sum, { at }) => sum + at[0], 0) / (grip.length || 1);
+  const axle = turnsAbout(robot);
   const frame = robot.parts[0]!;
   const body = boxAround(
     [

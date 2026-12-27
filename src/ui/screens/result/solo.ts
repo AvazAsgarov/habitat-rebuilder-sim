@@ -3,8 +3,8 @@ import type { MatchResult } from '../../../modes/types';
 import { lostToRewinds } from '../../../progress';
 import type { PenaltyId } from '../../../spec/rules';
 import { ORDERS } from '../../logic/advice';
+import { modeTitle } from '../../logic/catalogue';
 import { formatPoints } from '../../logic/format';
-import { conditionsOf } from '../../logic/names';
 import { stepsDone } from '../../logic/path-words';
 import { compareWithBest, isNewBest, practiceNote } from '../../logic/verdict';
 import { countUp } from '../../parts/count-up';
@@ -17,11 +17,11 @@ import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
 import {
   billOf,
   buttonFor,
+  comparison,
   hitsNote,
   matchSeconds,
-  modeTitle,
   nextStep,
-  robotName,
+  playedWith,
   savedNote,
 } from './parts';
 
@@ -38,7 +38,7 @@ export function soloResult(data: UiData, result: MatchResult, about: AboutResult
   // A first result has nothing to stand next to, but going back always has its price.
   const verdict =
     rewinds > 0 ? practiceNote(best, others) : best && compareWithBest(score.total, best);
-  const look = rewinds > 0 ? 'compare is-practice' : isBest ? 'compare is-best' : 'compare';
+  const look = rewinds > 0 ? 'is-practice' : isBest && 'is-best';
   // The step is what comes next, and the sentence above names it.
   const advice = lost.length > 0 || result.crew ? null : nextStep(data, result, bill, about);
   const { costliest } = bill;
@@ -51,15 +51,7 @@ export function soloResult(data: UiData, result: MatchResult, about: AboutResult
   const cost = score.total < 0 && isForStep && !isTold ? costliest : null;
 
   return {
-    title: [
-      el('h1', { id: TITLE_ID }, modeTitle(data, result)),
-      el(
-        'p',
-        { class: 'played-with' },
-        el('strong', {}, robotName(data, result.robotId)),
-        `, ${conditionsOf(result)}`,
-      ),
-    ],
+    title: [el('h1', { id: TITLE_ID }, modeTitle(data, result.modeId)), playedWith(data, result)],
     isStepFirst: true,
     story: [
       el(
@@ -71,11 +63,11 @@ export function soloResult(data: UiData, result: MatchResult, about: AboutResult
       ),
       cost && el('p', { class: 'cost' }, `${cost.rule.title}: ${formatPoints(cost.sum)}`),
       savedNote(saved),
-      verdict === null ? null : el('p', { class: look }, verdict),
+      verdict ? comparison(verdict, look) : null,
       best && tapeMeasure(score.total, best.total, isBest ? 'Old best' : 'Best'),
       result.crew ? crewSection(bill) : null,
       hitsNote(result),
-    ].filter((item) => item !== null),
+    ],
     advice,
     bill: isEmpty
       ? null

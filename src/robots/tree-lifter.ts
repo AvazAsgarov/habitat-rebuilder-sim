@@ -1,13 +1,13 @@
 /** Tree Lifter: a lift that stays level and a tall claw. It stacks a whole tree and carries it. */
-import { fromAxisAngle, type Vec3 } from '../shared/math';
-import { CONTAINER } from '../spec/field';
+import type { Vec3 } from '../shared/math';
 import { DRIVE_MOTOR } from '../spec/kit';
 import { BLOCK } from '../spec/pieces';
 import { degrees } from '../spec/units';
-import { frame, WHEELS } from './chassis';
+import { WHEELS } from './chassis';
+import { clawPoses, CLOSED, fingerJoint, outOf, SIDES, vee, type Side } from './claw';
 import { cover } from './covers';
-import { LIFT, liftAngle, liftCovers, liftJoints, liftParts } from './lift';
-import type { Collider, Joint, Part, Pose, RobotDefinition } from './types';
+import { LIFT, liftAngle, liftJoints, liftParts, liftPlate } from './lift';
+import type { Collider, Part, RobotDefinition } from './types';
 
 /** From the lift to the middle of the claw. The rail stays this far behind the cone's tip. */
 const AHEAD = 0.035;
@@ -15,7 +15,6 @@ const CLAW_X = LIFT.mount[0] + AHEAD;
 /** One pad for each block of a finished stack, seen from the lowest edge of the claw. */
 const LOWER_PAD = { from: 0, to: 0.02 } as const;
 const UPPER_PAD = { from: 0.0235, to: 0.0455 } as const;
-const PAD_ANGLE = degrees(15);
 /**
  * Starts just above two blocks. A cone's base is 7 mm smaller than a block all around. The cushion
  * does not press: it keeps the cone from sliding off its block.
@@ -23,37 +22,6 @@ const PAD_ANGLE = degrees(15);
 const CUSHION = { from: 0.053, to: 0.071, inward: 0.0065 } as const;
 /** Upper end of the fingers above the lower edge of the pads: a whole tree fits in between. */
 const FINGER = 0.18;
-
-/** How far the pads sit above the lower edge of the piece they hold. */
-const GRIP_BLOCK_AT = 0.004;
-const GRIP_CONE_AT = 0.04;
-/** Pieces are let go this far above their support. */
-const RELEASE_GAP = 0.002;
-
-const pose = (padHeight: number, open: number): Pose => ({
-  joints: { lift: liftAngle(padHeight) },
-  open,
-});
-
-const OPEN_WIDE = 0.056;
-const OPEN_IN_CONTAINER = 0.046;
-
-const SIDES = ['left', 'right'] as const;
-type Side = (typeof SIDES)[number];
-const outOf = (side: Side): 1 | -1 => (side === 'left' ? -1 : 1);
-
-/** Two soft strips in a shallow V, so that round pieces stay in the middle. */
-const vee = (
-  side: Side,
-  { from, to }: { readonly from: number; readonly to: number },
-  inward = 0,
-): Collider[] =>
-  [1, -1].map((end) => ({
-    shape: { type: 'box', size: [0.0207, to - from, 0.005] },
-    at: [end * 0.0106, (from + to) / 2, outOf(side) * (-0.0003 - inward)],
-    rotation: fromAxisAngle([0, 1, 0], end * outOf(side) * PAD_ANGLE),
-    material: 'pad',
-  }));
 
 const strip = (size: Vec3, at: Vec3): Collider => ({
   shape: { type: 'box', size },
@@ -116,12 +84,6 @@ export const treeLifter: RobotDefinition = {
   servos: 2,
   capacity: 3,
   parts: [
-    frame({
-      towerX: LIFT.pivot[0],
-      towerTop: LIFT.towerTop,
-      mass: 4.95,
-      covers: liftCovers,
-    }),
     ...liftParts,
     {
       id: 'claw',
@@ -129,12 +91,8 @@ export const treeLifter: RobotDefinition = {
       mass: 0.35,
       at: LIFT.mount,
       colliders: [
-        // Plate that joins both bars, and the rail that the fingers slide on.
-        {
-          shape: { type: 'box', size: [0.006, LIFT.gap + 0.02, 0.06] },
-          at: [0.003, LIFT.gap / 2, 0],
-          material: 'aluminium',
-        },
+        liftPlate,
+        // The rail that the fingers slide on.
         {
           shape: { type: 'box', size: [0.015, 0.02, 0.14] },
           at: [0.0075, 0, 0],
@@ -162,42 +120,22 @@ export const treeLifter: RobotDefinition = {
   driveMotor: DRIVE_MOTOR,
   joints: [
     ...liftJoints('claw'),
-    ...FINGERS.map(({ id, side }): Joint => ({
-      id,
-      type: 'slider',
-      parent: 'claw',
-      child: id,
-      anchor: LIFT.mount,
-      axis: [0, 0, outOf(side)],
-      min: 0.012,
-      max: 0.058,
-      // Limited on purpose, so that the claw does not dent the foam: 3 N on each side.
-      drive: { type: 'servo', strength: 1.5 },
-      speed: 0.17,
-    })),
+    // Limited on purpose, so that the claw does not dent the foam: 3 N on each side.
+    ...FINGERS.map(({ id, side }) => fingerJoint(id, side, LIFT.mount, 1.5)),
   ],
   gripper: {
     joints: FINGERS.map(({ id }) => id),
-    closed: 0.014,
+    closed: CLOSED,
     part: 'claw',
     toolPoint: [AHEAD, -LIFT.drop, 0],
   },
-  poses: {
-    // Everything inside the 20-inch cube.
-    start: { joints: { lift: degrees(50) }, open: OPEN_IN_CONTAINER },
-    'pickup-block': pose(GRIP_BLOCK_AT, OPEN_WIDE),
-    'pickup-cone': pose(GRIP_CONE_AT, OPEN_WIDE),
-    // High enough to swing a cone over the container's rim.
-    carry: pose(0.195, OPEN_WIDE),
-    'place-1': pose(CONTAINER.floor + GRIP_BLOCK_AT + RELEASE_GAP, OPEN_IN_CONTAINER),
-    // Made for the container floor, which is 3 mm higher than the mat.
-    'place-2': pose(
-      CONTAINER.floor + BLOCK.height + GRIP_BLOCK_AT + RELEASE_GAP,
-      OPEN_IN_CONTAINER,
-    ),
-    // On one block, not on two: this robot builds its trees from the top down.
-    'place-cone': pose(BLOCK.height + GRIP_CONE_AT + RELEASE_GAP, OPEN_IN_CONTAINER),
-  },
+  // It builds its trees on the mat and from the top down, so it sets a cone on one block, not on two.
+  // `place-2` is made for the container floor, which is 3 mm higher.
+  poses: clawPoses(
+    { lift: degrees(50) },
+    (padHeight) => ({ lift: liftAngle(padHeight) }),
+    BLOCK.height,
+  ),
   keys: {
     ready: {
       'pickup-block': 'Down to grip a block or a whole stack',

@@ -11,7 +11,7 @@ const SHOTS: Readonly<Record<string, readonly Shot[]>> = { trailer };
 export const CUTS: readonly string[] = ['trailer', 'first-tree', 'build'];
 
 /** The loop of a film in the README, which leads to the whole film or shows a take as it is. */
-export interface Loop {
+interface Loop {
   readonly width: number;
   readonly quality: number;
   /** The most that it may weigh, in MB. A test adds up what each page of ours loads. */

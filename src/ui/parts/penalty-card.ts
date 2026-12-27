@@ -68,11 +68,11 @@ export const penaltyCard = (event: RuleEvent, isDuel: boolean): HTMLElement =>
     warning: hitWarning(event.rule, event.count ?? 1, 'you'),
   });
 
-export const botLine = (event: RuleEvent): HTMLElement =>
+export const botLine = (event: RuleEvent, name: string): HTMLElement =>
   el(
     'p',
     { class: `bot-line bot-line-${event.team}` },
-    el('b', {}, 'Bot'),
+    el('b', {}, name),
     el('span', {}, wordsFor(event).title),
     el('strong', {}, formatPoints(event.points)),
   );

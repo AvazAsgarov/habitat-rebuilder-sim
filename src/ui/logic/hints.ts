@@ -1,16 +1,15 @@
 /** The one line below the scoreboard: a warning first, then what to do now. */
-import { BUMPER_HINT } from '../../control/bumper-hint';
 import { needsRepair } from '../../control/repair';
 import { needsSlowKey } from '../../control/slow-bumper';
 import type { SessionStatus } from '../../modes/types';
 import type { RobotDefinition } from '../../robots/types';
 import { BUMPER } from '../../spec/field';
-import type { Call, Job } from './calls';
-import { damageNow, type Driving } from './damage';
+import type { Call, Job } from './crew-calls';
+import { damageNow, pullNow, type Driving } from './damage';
 import type { GoalLine } from './goal';
 import { inWords, type KeySigns } from './key-names';
 import { isOver } from './phase';
-import { coneHint, containerHint, handHint, holdHint, rescueHint } from './warnings';
+import { coneHint, containerHint, fallenHint, handHint, holdHint, rescueHint } from './warnings';
 
 export interface Hint extends GoalLine {
   /** Whose hands can do something about it, when two people share the robot. */
@@ -38,6 +37,8 @@ export function warningNow(status: SessionStatus, driving: Driving, keys: KeySig
     return line(`${help}: your robot drives again in ${Math.ceil(robot.rescueIn)}`);
   }
   if (robot.isRescueAsked) return line(rescueHint(driving.isRescueFree));
+  // A rescue also repairs, and on its back the robot has no other use for a hint.
+  if (robot.hasFallen) return drive(fallenHint(driving, drill !== undefined, keys));
   // A drill is short, and its next move matters more than a hit without harm. The result counts those.
   const isHarmless = !damage || damage.broken.length === 0;
   const hits = drill && isHarmless ? '' : damageNow(damage, driving, keys);
@@ -45,7 +46,7 @@ export function warningNow(status: SessionStatus, driving: Driving, keys: KeySig
   if (damage && needsRepair(damage.broken)) return line(hits);
   if (robot.isHandAtBumper) return move(handHint(driving.level, keys));
   if (robot.isHandInContainer) return move(containerHint(driving.level, keys));
-  if (robot.isStuckOnBumper) return drive(BUMPER_HINT);
+  if (robot.isStuckOnBumper) return drive('Turn to face across the bumper. Then drive.');
   if (robot.wayFree) return drive(holdHint(robot.wayFree, keys));
   return robot.wayOffCone
     ? drive(coneHint(robot.wayOffCone, drill !== undefined, keys, driving.isRescueFree))
@@ -67,3 +68,25 @@ export function treeHint(
     ? drive(`Hold ${inWords(keys.of('slow'))} over the bumper, or the tree falls out.`)
     : NO_HINT;
 }
+
+/** All that one robot asks for. What the player plans to do comes from somewhere else. */
+export function hintsNow(
+  status: SessionStatus,
+  robot: RobotDefinition,
+  by: Pick<Driving, 'level' | 'pace'>,
+  keys: KeySigns,
+): Readonly<Record<'warning' | 'tree' | 'pull', Hint>> {
+  const { drill, remaining, damage } = status;
+  // In a drill a rescue ends the run, wherever it is.
+  const isRescueFree = !drill && status.robot.isRescueFree;
+  const driving = { ...by, remaining, isRescueFree };
+  return {
+    warning: warningNow(status, driving, keys),
+    tree: treeHint(status, robot, driving, keys),
+    pull: line(pullNow(damage?.[status.robot.team], driving, keys)),
+  };
+}
+
+/** The first one that has something to say. */
+export const firstOf = (...hints: readonly Hint[]): Hint =>
+  hints.find(({ text }) => text !== '') ?? NO_HINT;

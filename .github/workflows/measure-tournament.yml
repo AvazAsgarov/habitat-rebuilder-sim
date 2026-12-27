@@ -1,0 +1,28 @@
+name: Measure the tournament
+
+# The other teams of a tournament really play each other, once and for all. Push a branch named
+# measure-tournament/anything, and take the finished file from the artifact match-book. While the bots or
+# the physics still change, name it measure-tournament/trial-anything: then the file says so.
+on:
+  push:
+    branches: ['measure-tournament/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    uses: ./.github/workflows/measure-parts.yml
+    with:
+      command: measure:tournament
+      options: >-
+        ${{ startsWith(github.ref_name, 'measure-tournament/trial')
+        && '--matches 2 --trial' || '--matches 6' }}
+      parts: '[1, 2, 3, 4, 5, 6, 7, 8, 9]'
+      artifact: match-book
+      files: src/modes/tournament/match-book.json

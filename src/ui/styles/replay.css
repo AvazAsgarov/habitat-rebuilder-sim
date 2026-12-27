@@ -7,12 +7,6 @@
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 19rem;
 }
 
-.replay .key {
-  min-width: 1.4rem;
-  height: 1.4rem;
-  font-size: 0.875rem;
-}
-
 .replay-top {
   display: flex;
   align-items: stretch;
@@ -156,6 +150,15 @@
   line-height: 1.2;
 }
 
+.scene :is(.scene-side, .scene-title) {
+  display: block;
+}
+
+.scene-side {
+  color: #b9c3c9;
+  font-size: 0.8125rem;
+}
+
 .scene time {
   color: #b9c3c9;
   font-feature-settings: 'tnum';
@@ -166,7 +169,7 @@
   color: var(--ink);
 }
 
-.scene[aria-current] > * {
+.scene[aria-current] :is(strong, b, time) {
   color: inherit;
 }
 
@@ -433,7 +436,7 @@
 }
 
 /* A small window: the picture needs the room, so the list keeps to points and times. */
-@media (max-width: 1000px) {
+@container page (width <= 71rem) {
   .filters {
     gap: 0.15rem;
     margin-inline: 0;
@@ -458,7 +461,7 @@
   }
 
   .scenes h2,
-  .scene span {
+  .scene .scene-title {
     display: none;
   }
 
@@ -467,7 +470,11 @@
   }
 
   .scene {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .scene .scene-side {
+    font-size: inherit;
   }
 
   .ruling {
@@ -509,12 +516,21 @@
   }
 }
 
-@media (max-width: 760px) {
-  .deck-camera {
-    min-width: 0;
+@container page (width <= 54rem) {
+  .deck-button {
+    gap: 0.25rem;
+    padding: 0 0.25rem;
   }
 
-  .deck-camera .deck-word,
+  .deck-play {
+    width: 6.7rem;
+  }
+
+  .deck-camera {
+    min-width: 6.6rem;
+  }
+
+  .deck-camera .deck-what,
   .spot-keys span:not([class]) {
     display: none;
   }
@@ -529,7 +545,7 @@
 }
 
 /* Narrower than any notebook, such as half a screen: everything gets a row of its own. */
-@media (max-width: 639px) {
+@container page (width <= 45.6rem) {
   .replay {
     grid-template-rows: auto minmax(0, 1fr) auto auto;
   }

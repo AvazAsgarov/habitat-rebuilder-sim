@@ -18,8 +18,10 @@ import { blend } from '../../../src/replay/blend';
 import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
 import { MODES } from '../../../src/modes';
+import { begin } from '../../../src/modes/tournament';
 import { EDITION } from '../../../src/replay';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
+import { cross } from '../../../src/shared/transform';
 import type { SceneFrame } from '../../../src/sim/types';
 import type { Team } from '../../../src/spec/field';
 import type { RuleId } from '../../../src/spec/rules';
@@ -28,6 +30,7 @@ import { wipe } from '../../../src/ui/parts/wipe';
 import type { UiActions } from '../../../src/ui/types';
 import { LastTree } from '../../../src/app/last-tree';
 import { Race } from '../../../src/app/race';
+import type { ToWorker } from '../../../src/app/protocol';
 import { ReplayRoom } from '../../../src/app/replay-room';
 import { version } from '../../../package.json';
 import { CUT_OFF, watcher } from '../inside';
@@ -103,6 +106,9 @@ interface Inside {
 /** Pictures until the strip that opens a replay covers the most: nine tenths. */
 const COVERED = 13;
 
+/** The films have no sound. */
+const SILENT = { show: (): void => {}, pause: (): void => {} };
+
 const [width, height] = [window.innerWidth, window.innerHeight];
 const picture = document.createElement('canvas');
 const screen = document.querySelector<HTMLCanvasElement>('#view')!;
@@ -165,7 +171,7 @@ const moments = new Moments();
 inside.blender = moments;
 const sheet = document.head.appendChild(document.createElement('style'));
 
-const lastTree = new LastTree();
+let lastTree = new LastTree();
 
 let take: Take;
 let takeName = '';
@@ -257,6 +263,7 @@ function step(isSeen = true): void {
     best: null,
     bestRun: null,
     step: null,
+    tournament: null,
     before: path,
     now: path,
     saved: true,
@@ -265,11 +272,6 @@ function step(isSeen = true): void {
   if (result) ui.showResult(result, about);
 }
 
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
 const unit = (v: Vec3): Vec3 => scale(v, 1 / length(v));
 
 /** Even places on a round opening, in an order that has nothing to do with the time. */
@@ -352,11 +354,13 @@ const film = {
     long = take.seconds as number;
     showTime = typeof take.from === 'number' ? take.from : 0;
     view.showIdle((shown = robotNow()));
-    view.resize(width, height);
+    view.resize(width, height, ui.rem());
     menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
-    ui.showHome({ ...settings, modeId: 'free-practice' }, { results: [], runs: [], steps: [] }, {});
+    const day = begin(1, { robotId: settings.robotId, crew: false, treeValue: 140 });
+    const nothing = { results: [], runs: [], steps: [] };
+    ui.showHome({ ...settings, modeId: 'free-practice' }, nothing, {}, day);
     await layout();
   },
 
@@ -372,14 +376,14 @@ const film = {
       play?.stop();
       play = await Play.start(game);
       [wanted, done, result] = [0, 0, null];
-      lastTree.start();
+      lastTree = new LastTree();
     }
     const botSkill = game.foe?.skill ?? 'champion';
     const friend = { ...settings.friend, robotId: game.foe?.robot ?? game.robot };
     Object.assign(settings, { robotId: game.robot, botSkill, friend, camera: 'driver' });
     view.setOptions(options(ring));
     view.load(play.setup, game.foe?.isFriend ? ['blue', 'red'] : ['blue']);
-    view.resize(width, height);
+    view.resize(width, height, ui.rem());
     if (display) ui.showMatch(play.mode, settings);
     this.beginRace();
     do step(false);
@@ -403,19 +407,16 @@ const film = {
     const { clips, ...rest } = play.review();
     const clip = clips.find((one) => one.rule === rule && one.team === 'blue');
     if (!clip) throw new Error(`Nothing to watch again: ${rule}`);
-    room = new ReplayRoom(
-      ui,
-      () => view,
-      (message) => {
-        if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
-      },
-    );
+    const answer = (message: ToWorker): void => {
+      if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
+    };
     const audience = {
       mode: play.mode,
       team: 'blue',
       mistakeOf: 'blue',
       cameraOf: () => 'driver' as const,
     } as const;
+    room = new ReplayRoom(ui, () => view, answer, SILENT);
     room.open({ type: 'review', clips, ...rest }, audience);
     // The camera has to know what the plates hide before it chooses its place.
     await layout();

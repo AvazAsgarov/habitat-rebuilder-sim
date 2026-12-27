@@ -77,7 +77,18 @@ describe.each(KEY_SETS)('with the $id', (set) => {
     const touching = Object.values(both).filter((code) => code !== both.pause);
     const found = SIDES.map((side) => besides(touching, page[side].rescue));
     // Whoever makes one of them a key that is held has to find another place for it.
-    expect(found).toEqual(set.id === 'arrows' ? [[], []] : [['KeyG'], ['KeyH', 'KeyV', 'KeyG']]);
+    expect(found).toEqual(
+      set.id === 'arrows'
+        ? [['KeyY'], []]
+        : [
+            ['KeyG', 'KeyY'],
+            ['KeyH', 'KeyV', 'KeyG'],
+          ],
+    );
+  });
+
+  test('no held key lies beside the one for the sound', () => {
+    expect(besides(held, both.sound)).toEqual([]);
   });
 });
 

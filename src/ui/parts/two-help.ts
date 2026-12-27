@@ -5,7 +5,7 @@ import type { RobotDefinition } from '../../robots/types';
 import { crewSigns, friendSigns, nameOf } from '../logic/key-names';
 import { keyZones } from '../logic/key-zones';
 import { OWNER_NAMES, peopleOf } from '../logic/people';
-import { callList } from './calls';
+import { callList } from './crew-calls';
 import { el } from './dom';
 import { createKeyboard } from './keyboard';
 import { keycaps } from './keycaps';
@@ -21,11 +21,12 @@ export function twoKeys(
   const people = peopleOf(settings, robots);
   const keyboard = createKeyboard('Whose keys lie where on the keyboard');
   keyboard.show(keyZones(set, people));
-  const { help, replay, penalties, pause, back } = set.both;
+  const { help, replay, penalties, sound, pause, back } = set.both;
   const forBoth = [
     [help, 'Keys on, off'],
     [replay, 'Replay'],
     [penalties, 'Penalties'],
+    [sound, 'Sound on, off'],
     [pause, 'Pause'],
     ...(canRewind ? [[back, 'Only in the pause: 5 seconds back']] : []),
   ] as const;

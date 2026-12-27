@@ -3,6 +3,7 @@ import { JUDGE_KEYS, PAGE_KEYS, RULE_KEYS } from '../control';
 import type { Clip, Span } from '../modes/clips';
 import {
   CallBook,
+  doBothPay,
   END_RULES,
   isDecided,
   isWrong,
@@ -16,6 +17,7 @@ import {
 import { nextToJudge } from '../progress';
 import type { GameView, Overview } from '../render/types';
 import { clamp } from '../shared/math';
+import type { SoundView } from '../sound/types';
 import { TEAMS, type Team } from '../spec/field';
 import { MATCH_SECONDS, type EndPenaltyId, type PlayPenaltyId } from '../spec/rules';
 import type { EndPicture, GameUi, JudgeActions, JudgeStage, Ruling } from '../ui/types';
@@ -45,8 +47,10 @@ const HEAD_START = 6;
 const LONGEST_START = 24;
 const NOTHING: Truth = { type: 'truth', log: [], free: [], known: 0, end: null };
 
-const SIDES = TEAMS.map((team) => ({ team, part: 'side' }) as const);
-const LOOKS: readonly Overview[] = ['field', ...SIDES];
+const LOOKS: readonly Overview[] = [
+  'field',
+  ...TEAMS.map((team) => ({ team, part: 'robot' }) as const),
+];
 
 export class JudgeRoom implements JudgeActions {
   private stage: JudgeStage | null = null;
@@ -78,9 +82,10 @@ export class JudgeRoom implements JudgeActions {
     private readonly ui: GameUi,
     private readonly view: () => GameView,
     private readonly send: (message: ToWorker) => void,
+    private readonly sound: Pick<SoundView, 'show' | 'pause'>,
     private readonly logbook: Logbook,
   ) {
-    this.projector = new Projector(view, send, () => undefined);
+    this.projector = new Projector(view, sound, send, () => undefined);
   }
 
   /**
@@ -268,6 +273,8 @@ export class JudgeRoom implements JudgeActions {
     const { team, rule, ruling, picture, book, truth } = this;
     const shown = playback?.time ?? time;
     this.projector.ask(shown);
+    const isRunning = playback ? playback.isPlaying : stage === 'watch' && !isWaiting;
+    this.sound.pause(isPaused || !isRunning);
     this.ui.drawJudge({
       ...{ stage, time, shown, isWaiting, isFaster, isPaused, look, team, rule, ruling, picture },
       ...{ judgement: book.judgement, calls: book.all, known: truth.known },
@@ -275,7 +282,8 @@ export class JudgeRoom implements JudgeActions {
   }
 
   receive(seen: Seen): void {
-    if (this.stage) this.projector.receive(seen, () => this.playback?.clip ?? null);
+    // Nothing is shown in slow motion here. A quiet part that goes by faster sounds as it was.
+    if (this.stage) this.projector.receive(seen, 1, () => this.playback?.clip ?? null);
   }
 
   /** The scenes have come, and the one of the ruling can be shown. */
@@ -292,8 +300,11 @@ export class JudgeRoom implements JudgeActions {
   }
 
   private show(ruling: Ruling): void {
-    this.ruling = ruling;
-    if (ruling.violation && isDecided(ruling.violation)) this.send({ type: 'review' });
+    const { violation } = ruling;
+    this.ruling = violation
+      ? { ...ruling, doBothPay: doBothPay(violation, this.truth.log) }
+      : ruling;
+    if (violation && isDecided(violation)) this.send({ type: 'review' });
   }
 
   /** Something that was judged already. */

@@ -3,12 +3,17 @@
   --panel: min(69rem, 100vw);
 }
 
-.key-check {
+.home[data-page='check'] .page > .scroll {
   display: flex;
   flex: 1;
   flex-direction: column;
+}
+
+.key-check {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   gap: 1.1rem;
-  min-height: 0;
 }
 
 .check-task {

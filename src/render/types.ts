@@ -16,6 +16,8 @@ export interface PlayerView {
 export interface ViewOptions extends PlayerView {
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
+  /** People have come to watch, and the hall is full. Without it: empty, as behind the menu. */
+  readonly crowd?: boolean;
   /** For the half of the friend. */
   readonly friend?: PlayerView;
 }
@@ -69,7 +71,10 @@ export interface IdleOptions {
 export type ReplayCamera = 'spot' | CameraMode;
 
 /** What somebody who judges a match looks at: all of it, or what belongs to one team. */
-export type Overview = 'field' | { readonly team: Team; readonly part: 'side' | 'containers' };
+export type Overview =
+  | 'field'
+  /** `robot`: what is round the robot of this team, wherever it drives. */
+  | { readonly team: Team; readonly part: 'robot' | 'side' | 'containers' };
 
 /** How the camera at the spot walks while keys are held down, each from -1 to 1. */
 export interface SpotWalk {
@@ -175,7 +180,8 @@ export interface GameView {
   playerAt(x: number): Team;
   /** Draws one picture; call it from requestAnimationFrame. */
   render(nowMs: number): void;
-  resize(width: number, height: number): void;
+  /** The window, and 1 rem of the page, in CSS pixels. */
+  resize(width: number, height: number, rem: number): void;
   stats(): ViewStats;
   dispose(): void;
 }

@@ -10,8 +10,7 @@ import { keycap } from '../../parts/keycaps';
 import { linkFor } from '../../parts/penalty-card';
 import { repaint, rulePicture } from '../../parts/rule-pictures';
 import type { EndPicture, JudgeActions, Ruling } from '../../types';
-import { answerButton } from './calling';
-import { mainKeyButton } from './key-button';
+import { keyButton, mainKeyButton } from './key-button';
 import { signOf } from './watching';
 
 const WORDS: Record<EndAnswer['kind'], string> = {
@@ -35,7 +34,7 @@ export function createEndPicture(judge: () => JudgeActions) {
   const rows = END_RULES.map((rule, i) => {
     const words = el('small', {});
     const sign = el('span', { class: 'end-sign' });
-    const button = answerButton(
+    const button = keyButton(
       'call-rule',
       ruleKey(i),
       () => judge().mark(rule),
@@ -73,7 +72,7 @@ export function createEndPicture(judge: () => JudgeActions) {
   return {
     element: el(
       'div',
-      { class: 'judge-page judge-end' },
+      { class: 'judge-page' },
       title,
       text,
       below,

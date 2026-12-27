@@ -1,16 +1,12 @@
+/** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
+import type { Standstill } from '../control/bot/types';
 import type { Pace, PlayerInput } from '../control/types';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
 import { isKeepingFree, isTouchFree } from '../rules';
 import { isOpening } from '../rules/hands';
 import { length } from '../shared/math';
-import type {
-  RobotCommand,
-  RobotState,
-  SceneFrame,
-  World,
-  WorldSetup,
-  WorldState,
-} from '../sim/types';
+import { robotOf } from '../sim/robot-of';
+import type { RobotCommand, SceneFrame, World, WorldSetup, WorldState } from '../sim/types';
 import { otherTeam, TEAMS, type Team } from '../spec/field';
 import { takeSeats, type BotFactory, type Player, type PlayerMemory, type Seats } from './drivers';
 import { clipsOf, type Review } from './clips';
@@ -69,7 +65,6 @@ interface SessionMemory {
   readonly rescues: RescueMemory;
 }
 
-/** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
 export class Session {
   /** Every picture so far, with what the display showed at that moment. */
   readonly recording: Recorder<SessionStatus>;
@@ -95,6 +90,8 @@ export class Session {
   private rewinds = 0;
   /** Only against a bot. Nobody goes back there, so nothing has to be forgotten. */
   private readonly work: ReadonlyMap<Team, WorkWatch>;
+  /** Why the bot's robot stands still. */
+  private rivalStandstill: Standstill | null = null;
 
   /** Fails when the mode or a robot does not exist or the physics cannot start. */
   static async create(
@@ -224,6 +221,7 @@ export class Session {
     for (const player of this.seats.players.values()) player.forgetPresses();
   }
 
+  /** How it stands, and everything new since the last call: news and result are told only once. */
   update(): SessionUpdate {
     const { result } = this;
     this.result = null;
@@ -232,7 +230,7 @@ export class Session {
       status: this.status(),
       scene: this.world.frame(),
       events,
-      moments: this.shown(moments),
+      moments: this.judge?.tell?.(this.shown(moments)) ?? this.shown(moments),
       result,
     };
   }
@@ -264,7 +262,7 @@ export class Session {
 
   private watchWork(): void {
     for (const [team, watch] of this.work) {
-      watch.see(this.robotOf(team), this.board.held(this.state, team).length, this.elapsed);
+      watch.see(robotOf(this.state, team), this.board.held(this.state, team).length, this.elapsed);
     }
   }
 
@@ -361,9 +359,10 @@ export class Session {
   private askDrivers(): Partial<Record<Team, RobotCommand>> {
     const commands: Partial<Record<Team, RobotCommand>> = {};
     for (const [team, driver] of this.seats.all) {
-      const { command, rescue } = driver.update(this.state, 1 / this.world.rate);
+      const { command, rescue, standstill = null } = driver.update(this.state, 1 / this.world.rate);
       commands[team] = command;
       if (rescue) this.world.rescue(team);
+      if (team !== this.options.team) this.rivalStandstill = standstill;
     }
     return commands;
   }
@@ -401,10 +400,6 @@ export class Session {
     return player;
   }
 
-  private robotOf(team: Team): RobotState {
-    return this.state.robots.find((robot) => robot.team === team)!;
-  }
-
   /** Match time played, in seconds. */
   get elapsed(): number {
     return this.played / this.world.rate;
@@ -416,6 +411,9 @@ export class Session {
     const { team } = this.options;
     const friend = otherTeam(team);
     const rescues = this.rescues.at(this.state.tick);
+    const { rivalStandstill } = this;
+    // Two bots have a match of their own, and the board of a drill says other things.
+    const isPlayed = this.work.size > 0 && !this.options.pilot;
     return {
       phase,
       pace: this.playerOf().fastest,
@@ -426,6 +424,7 @@ export class Session {
       robot: this.robotStatus(team),
       ...(this.seats.players.has(friend) && { friend: this.robotStatus(friend) }),
       ...(damage && { damage }),
+      ...(isPlayed && rivalStandstill && { rivalStandstill }),
       ...(rescues && { rescues }),
       ...(this.judge && {
         drill: this.instruction.hold(this.judge.status, this.elapsed, this.outcome !== null),
@@ -444,10 +443,11 @@ export class Session {
 
   private robotStatus(team: Team): RobotStatus {
     const { board, state } = this;
-    const { velocity, current, toolPoint, gripClosed, rescueIn } = this.robotOf(team);
+    const robot = robotOf(state, team);
+    const { velocity, current, toolPoint, gripClosed, rescueIn } = robot;
     const player = this.playerOf(team);
     const { isStuckOnBumper, isHandAtBumper, isHandInContainer } = player;
-    const { wayOffCone, wayFree, isRescueAsked } = player;
+    const { hasFallen, wayOffCone, wayFree, isRescueAsked } = player;
     const held = board.held(state, team);
     return {
       team,
@@ -459,14 +459,15 @@ export class Session {
       carrying: held.length,
       cones: held.filter(({ kind }) => kind === 'cone').length,
       rescueIn,
+      hasFallen,
       isStuckOnBumper,
       isHandAtBumper,
       isHandInContainer,
       wayOffCone,
       wayFree,
       isRescueAsked,
-      isRescueFree: isTouchFree(this.robotOf(team)),
-      isKeepingFree: this.judge !== null || isKeepingFree(this.robotOf(team)),
+      isRescueFree: isTouchFree(robot),
+      isKeepingFree: this.judge !== null || isKeepingFree(robot),
       loose: board.loose(state, team),
     };
   }

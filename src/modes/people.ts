@@ -18,6 +18,14 @@ export const allowsCrew = ({
 }: Pick<ModeDefinition, 'opponent' | 'drill' | 'isJudged'>): boolean =>
   opponent !== 'friend' && !drill && !isJudged;
 
+/** People come to watch when two robots play against each other. A match to judge is for practice. */
+export const hasSpectators = ({
+  opponent,
+  drill,
+  isJudged,
+}: Pick<ModeDefinition, 'opponent' | 'drill' | 'isJudged'>): boolean =>
+  opponent !== undefined && !drill && !isJudged;
+
 /**
  * The options without what this mode does not know. Fails when the opponent is of the wrong kind.
  * A drill has a start of its own: its stars and best runs are about one and the same start.

@@ -1,5 +1,6 @@
+/** What a mode is, what a match is started with, what it tells while it runs, and its result. */
 import type { WayOff } from '../control';
-import type { BotOptions, BotSkill } from '../control/bot/types';
+import type { BotOptions, BotSkill, Standstill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { Damage, SceneFrame, WorldSetup } from '../sim/types';
@@ -23,11 +24,12 @@ export interface ModeDefinition {
   readonly summary: string;
   /** Without one the mode starts from a page of its own, like a match against a friend. */
   readonly group?: ModeGroup;
-  readonly teaches: string;
   /** Null plays without a clock. */
   readonly seconds: number | null;
   /** A second robot is on the field, driven by a bot or by a friend at the same keyboard. */
   readonly opponent?: 'bot' | 'friend';
+  /** One match of a tournament. The tournament says against whom, and nobody starts it alone. */
+  readonly isTournament?: true;
   /** Nobody drives. Bots play the match, and the player judges it. */
   readonly isJudged?: true;
   /** The mode is a drill: a judge measures one skill and ends it. */
@@ -104,6 +106,8 @@ export interface RobotStatus {
   /** How many of the carried pieces are cones. */
   readonly cones: number;
   readonly rescueIn: number | null;
+  /** It has lain on its back or its side for a second. True until it stands or a rescue begins. */
+  readonly hasFallen: boolean;
   /** It has driven on the bumper for two seconds without getting on. True until it is off. */
   readonly isStuckOnBumper: boolean;
   /** Its low hand has met the bumper, and for two seconds it has not got on. True until it is off. */
@@ -150,6 +154,10 @@ export interface SessionStatus {
   readonly friend?: RobotStatus;
   /** What hard hits did to each robot. Only in a match with breakdowns. */
   readonly damage?: Readonly<Partial<Record<Team, Damage>>>;
+  /**
+   * Only in a match against a bot: its robot has stood still for a while, and this is why.
+   */
+  readonly rivalStandstill?: Standstill;
   /** The robots that their teams have in their hands, for the picture. */
   readonly rescues?: Rescues;
   /** Only in drills. */

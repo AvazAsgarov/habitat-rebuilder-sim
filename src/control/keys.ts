@@ -1,3 +1,4 @@
+/** Which key does what: for one player, and on every page around the match. */
 import type { Action } from './types';
 
 /** Which key asks for what, by KeyboardEvent.code, so that it works on every keyboard layout. */
@@ -43,6 +44,8 @@ export const PAGE_KEYS = {
    * works only in the pause.
    */
   back: 'Backspace',
+  /** Sound off, and on again. It works on every page. */
+  sound: 'KeyM',
 } as const;
 
 /** Keys of the replay screen, where nobody drives. The keys for camera and pause stay the same. */

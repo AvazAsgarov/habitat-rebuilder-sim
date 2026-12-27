@@ -1,6 +1,5 @@
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import { ROBOTS } from '../../robots/index';
 import { jointPositions, partTransforms, posePositions } from '../../robots/placing';
 import {
   conjugate,
@@ -17,6 +16,7 @@ import { apply } from '../../shared/transform';
 import { placeGear } from './gearing';
 import { robotBuilder } from './index';
 import { gearRadius } from './kit';
+import { DRAWN } from '../testing/drawn';
 
 /** Corners of a shape in the world, once each. */
 function cornersOf(shape: BufferGeometry, place: Transform): Vec3[] {
@@ -30,7 +30,7 @@ function cornersOf(shape: BufferGeometry, place: Transform): Vec3[] {
 }
 
 describe('gears', () => {
-  const all = ROBOTS.flatMap((robot) => {
+  const all = DRAWN.flatMap((robot) => {
     const { gearing, gears, parts } = robotBuilder(robot.id)(robot, 'blue');
     return Object.entries(gearing).map(([id, gear]) => ({ robot, id, gear, gears, parts }));
   });
@@ -49,8 +49,8 @@ describe('gears', () => {
         by,
       })),
     );
-  it('of every robot are tested here', () => {
-    expect(pairs.map(({ robot }) => robot.id)).toEqual(ROBOTS.map(({ id }) => id));
+  it('of every drawn robot are tested here', () => {
+    expect(pairs.map(({ robot }) => robot.id)).toEqual(DRAWN.map(({ id }) => id));
     expect(pushed.map(({ robot, by }) => `${robot.id} ${by}`)).toEqual([
       'class-bot-plus jaw-left',
       'class-bot-plus jaw-right',

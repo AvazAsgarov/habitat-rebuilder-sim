@@ -31,7 +31,7 @@ export const headingOn = (from: Point, { to, backwards }: Leg): number =>
 export const BEND = degrees(25);
 
 /** The robot can steer from this leg into the next one. */
-export function flowsInto(start: Point, leg: Leg, next: Leg): boolean {
+function flowsInto(start: Point, leg: Leg, next: Leg): boolean {
   const corner = { x: leg.to[0], z: leg.to[1] };
   const change = wrapAngle(headingOn(corner, next) - headingOn(start, leg));
   return leg.backwards === next.backwards && Math.abs(change) < BEND;
@@ -42,13 +42,13 @@ export function flowsInto(start: Point, leg: Leg, next: Leg): boolean {
  * The numbers were fitted to the finished robots at full pace, which all have the same chassis. At a
  * gentler pace the power goes away sooner.
  */
-function rollOut(player: Player): number {
+export function rollOut(player: Player): number {
   const power = player.command.forward;
   const { driveStop, drive } = PACINGS[player.options.pace];
   const share = driveStop / drive / (PACINGS.full.driveStop / PACINGS.full.drive);
   return 0.108 * speedOf(player) + share * (0.16 + 0.04 * power * power) * power * Math.abs(power);
 }
-function swingOut(player: Player): number {
+export function swingOut(player: Player): number {
   const power = player.command.turn;
   const { turnStop, turn } = PACINGS[player.options.pace];
   const share = turnStop / turn / (PACINGS.full.turnStop / PACINGS.full.turn);

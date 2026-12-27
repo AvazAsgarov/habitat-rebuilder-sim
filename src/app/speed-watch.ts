@@ -10,16 +10,11 @@ const BREAK = 1500;
 /** The last seconds of a match belong to the match. */
 const QUIET = 30;
 
+/** One for each match: in the next one the line may come again. */
 export class SpeedWatch {
   private slowSince: number | null = null;
   private shownSince: number | null = null;
   private lastMs = 0;
-
-  /** A new match: the line may come again, once. */
-  start(): void {
-    this.slowSince = null;
-    this.shownSince = null;
-  }
 
   /** Call it with every picture of a running match. True while the line belongs on the screen. */
   update(fps: number, remaining: number | null, nowMs: number): boolean {

@@ -4,6 +4,7 @@ import type { Mark } from '../../progress/marks';
 import { shareOf } from '../../progress/marks';
 import type { PenaltyId } from '../../spec/rules';
 import type { Ruling } from '../types';
+import { formatCount } from './format';
 import { reasonFor, SIDE_NAMES } from './team-words';
 
 export interface RulingWords {
@@ -18,9 +19,12 @@ const OURS = 'We count it, but the official rules leave it open. So it does not 
 /** The same below the last picture, where there is less room. */
 export const OURS_IN_SHORT = `${NOT_CLEAR}: we count it, but the official rules leave it open.`;
 
-export function rulingWords({ kind, call, violation }: Ruling): RulingWords {
+const BOTH = 'They ran into each other, so both pay.';
+
+export function rulingWords({ kind, call, violation, doBothPay }: Ruling): RulingWords {
   const who = call ? SIDE_NAMES[call.team] : '';
-  const reason = violation ? reasonFor(violation.rule, violation.team, 1, violation) : '';
+  const what = violation ? reasonFor(violation.rule, violation.team, 1, violation) : '';
+  const reason = doBothPay ? `${what} ${BOTH}` : what;
   switch (kind) {
     case 'right':
       return { title: 'Right!', text: reason };
@@ -51,9 +55,8 @@ export function rulingWords({ kind, call, violation }: Ruling): RulingWords {
 /** How many of all mistakes were seen. */
 export const seenLine = ({ right, missed }: Mark): string => `${right} of ${right + missed} seen`;
 
-const count = (many: number, one: string, more: string): string =>
-  many === 0 ? `no ${more}` : `${many} ${many === 1 ? one : more}`;
-export const wrongLine = ({ wrong }: Mark): string => count(wrong, 'wrong call', 'wrong calls');
+export const wrongLine = ({ wrong }: Mark): string =>
+  wrong === 0 ? 'no wrong calls' : formatCount(wrong, 'wrong call');
 
 /** The rule to look out for in the next match. Null when nothing was missed. */
 export function missedMost({ missed }: Pick<Judgement, 'missed'>): PenaltyId | null {

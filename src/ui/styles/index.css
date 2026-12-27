@@ -8,7 +8,7 @@
 @import './menus.css';
 @import './keyboard.css';
 @import './rules.css';
-@import './calls.css';
+@import './crew-calls.css';
 @import './phone.css';
 @import './home.css';
 @import './front.css';
@@ -20,6 +20,7 @@
 @import './results.css';
 @import './two-players.css';
 @import './key-check.css';
+@import './tournament.css';
 @import './match.css';
 @import './duel.css';
 @import './match-for-two.css';
@@ -32,3 +33,4 @@
 @import './replay.css';
 @import './judge.css';
 @import './step-done.css';
+@import './forced-colors.css';

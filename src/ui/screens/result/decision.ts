@@ -1,17 +1,17 @@
 /** The result of a drill about deciding: what was won, and what every choice would have brought. */
 import { situationStars, type Situations } from '../../../modes';
 import type { DrillResult, MatchResult, ModeDefinition } from '../../../modes/types';
+import { robotName } from '../../logic/catalogue';
 import { choiceLines, headlineOf } from '../../logic/decision';
 import { formatChange } from '../../logic/format';
-import { pageKey } from '../../logic/key-names';
 import { withHelp } from '../../logic/names';
-import { COUNT_MS, countUp } from '../../parts/count-up';
-import { el, reducedMotion } from '../../parts/dom';
-import { keycaps } from '../../parts/keycaps';
+import { button } from '../../parts/button';
+import { countUp } from '../../parts/count-up';
+import { el } from '../../parts/dom';
 import { starRow } from '../../parts/stars';
 import type { AboutResult, UiActions, UiData } from '../../types';
-import { SCORE_ID, STAR_MS, TITLE_ID, type ResultPage } from './page';
-import { hitsNote, robotName, savedNote } from './parts';
+import { SCORE_ID, stampsMs, TITLE_ID, type ResultPage } from './page';
+import { hitsNote, savedNote } from './parts';
 
 export function decisionResult(
   data: UiData,
@@ -66,14 +66,18 @@ export function decisionResult(
       ),
       hitsNote(result),
       savedNote(saved),
-    ].filter((item) => item !== null),
+    ],
     advice: null,
-    bill: situationList(situations, seed, starsOf(situations, id, robotId, now), (chosen) =>
-      actions.playSituation(chosen),
+    bill: el(
+      'div',
+      {},
+      situationList(situations, seed, starsOf(situations, id, robotId, now), (chosen) =>
+        actions.playSituation(chosen),
+      ),
+      el('p', { class: 'choice-note' }, 'A choice shows the points that an average driver gets.'),
     ),
     billTitle: 'All situations',
-    takesMs: reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
-    again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('back')])),
+    takesMs: stampsMs(stars),
     next: { label: 'Next situation', start: () => actions.playSituation() },
   };
 }
@@ -97,15 +101,17 @@ function situationList(
   return el(
     'ol',
     { class: 'situations' },
-    ...prepared.map(({ title, seed }, i) => {
-      const button = el(
-        'button',
-        { type: 'button', 'aria-current': seed === played ? 'true' : false },
-        el('span', {}, title),
-        starRow(stars[i]!, `${stars[i]} of 3 stars`),
-      );
-      button.addEventListener('click', () => choose(seed));
-      return el('li', {}, button);
-    }),
+    ...prepared.map(({ title, seed }, i) =>
+      el(
+        'li',
+        {},
+        button(
+          { 'aria-current': seed === played ? 'true' : false },
+          () => choose(seed),
+          el('span', {}, title),
+          starRow(stars[i]!, `${stars[i]} of 3 stars`),
+        ),
+      ),
+    ),
   );
 }

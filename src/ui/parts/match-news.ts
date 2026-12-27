@@ -7,7 +7,14 @@ import type { RuleEvent } from '../../rules/types';
 import type { Team } from '../../spec/field';
 import { createLossWatch } from '../logic/lasting-losses';
 import { leaderOf } from '../logic/leader';
-import { leadTitle, lossTitle, sideOf, type Sides } from '../logic/team-words';
+import {
+  leadTitle,
+  lossTitle,
+  SIDE_NAMES,
+  sideOf,
+  withName,
+  type Sides,
+} from '../logic/team-words';
 import { el } from './dom';
 import { createNewsDesk } from './news-desk';
 import { botLine, lossCard, penaltyCard } from './penalty-card';
@@ -22,6 +29,7 @@ export function createMatchNews() {
   let player: Team = 'blue';
   let isFriends = false;
   let isDuel = false;
+  let rival: string | null = null;
   let scores: Scores = {};
   const losses = createLossWatch();
 
@@ -57,7 +65,7 @@ export function createMatchNews() {
     if (team === player) losses.add(moment);
     if (!isDuel) return;
     if (kind === 'lead') {
-      const text = leadTitle(sideOf(team, { team: player, isFriends }));
+      const text = withName(leadTitle(sideOf(team, { team: player, isFriends })), rival);
       desk.add({ kind, points: 0, content: { type: 'banner', text, place: team } });
     } else if (kind === 'last-seconds') {
       const content = { type: 'banner', text: 'Last 30 seconds', place: 'clock' } as const;
@@ -68,13 +76,13 @@ export function createMatchNews() {
   return {
     cards,
     banner,
-    /** `isDuel`: also what the two teams do to each other. */
-    start({ team, ...duel }: Sides & { readonly isDuel: boolean }) {
+    /** `isDuel`: also what the two teams do to each other. `rival`: the name of the other one. */
+    start({ team, ...duel }: Sides & { readonly isDuel: boolean; readonly rival?: string | null }) {
       desk.clear();
       losses.clear();
       cards.hidden = false;
       player = team;
-      ({ isFriends, isDuel } = duel);
+      ({ isFriends, isDuel, rival = null } = duel);
       scores = {};
     },
     update(status: SessionStatus) {
@@ -86,7 +94,9 @@ export function createMatchNews() {
     addEvents(events: readonly RuleEvent[]) {
       for (const event of events) {
         const own = event.team === player;
-        const card = own ? penaltyCard(event, isDuel) : botLine(event);
+        const card = own
+          ? penaltyCard(event, isDuel)
+          : botLine(event, withName(SIDE_NAMES.bot, rival));
         desk.add({
           kind: own ? 'own-loss' : 'bot-penalty',
           points: own ? event.points : 0,

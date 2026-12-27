@@ -8,6 +8,7 @@ import { nurseryRush } from './nursery-rush';
 import { precision } from './precision';
 import { rampRun } from './ramp-run';
 import { soloMatch } from './solo-match';
+import { tournamentMatch } from './tournament/match';
 import type { ModeDefinition } from './types';
 
 export const MODES: readonly ModeDefinition[] = [
@@ -16,6 +17,7 @@ export const MODES: readonly ModeDefinition[] = [
   botMatch,
   judging,
   friendMatch,
+  tournamentMatch,
   precision,
   rampRun,
   nurseryRush,

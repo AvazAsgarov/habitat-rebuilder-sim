@@ -1,13 +1,15 @@
 /** What the page says about the number of a drill, during the run and after it. */
 import {
+  situationStars,
   starsFor,
   type Driven,
   type DrillStatus,
   type Measure,
   type ModeDefinition,
+  type Situations,
   type Stars,
 } from '../../modes';
-import { isOutdated, type BestRun } from '../../progress';
+import { isOutdated, type BestRun, type Course } from '../../progress';
 import type { Advice } from './advice';
 import { formatMeasure } from './format';
 
@@ -21,25 +23,42 @@ export const starsInReach = (drill: Drill, driven: Driven, value: number | null)
   value === null ? 3 : starsFor(drill, driven, value);
 
 /** A target as it stands on the board, so that "6.0 s" is as long as "6.1 s". */
-const targetText = (target: number, { unit }: Measure): string =>
-  `${unit === 's' ? target.toFixed(1) : target} ${unit}`;
+function targetText(drill: Drill, driven: Driven, stars: Exclude<Stars, 0>): string | null {
+  const target = drill.targets(driven)[stars - 1]!;
+  const { unit } = drill.measure;
+  return Number.isNaN(target) ? null : `${unit === 's' ? target.toFixed(1) : target} ${unit}`;
+}
+
+/** Instead of a target, for a drill or a robot that is still being built. */
+const NOT_MEASURED = 'not measured yet';
 
 /** The value that keeps the stars which are still in reach, or an empty text when none is left. */
 export function limitFor(drill: Drill, driven: Driven, stars: Stars): string {
-  const { measure } = drill;
   if (stars === 0) return '';
   if (stars === 1 && drill.firstStar) return drill.firstStar;
-  const target = targetText(drill.targets(driven)[stars - 1]!, measure);
-  return measure.better === 'lower' ? `until ${target}` : `from ${target}`;
+  const target = targetText(drill, driven, stars);
+  if (target === null) return NOT_MEASURED;
+  return drill.measure.better === 'lower' ? `until ${target}` : `from ${target}`;
 }
 
 const STAR_WORDS = { 1: 'One star', 2: 'Two stars', 3: 'Three stars' } as const;
+
+/** "14 of 24 stars": all prepared situations together, with this robot at any speed. */
+export function starSum(
+  situations: Situations,
+  runs: readonly BestRun[],
+  course: Pick<Course, 'modeId' | 'robotId'>,
+): string {
+  const stars = situationStars(situations, runs, course);
+  return `${stars.reduce<number>((sum, one) => sum + one, 0)} of ${3 * stars.length} stars`;
+}
 
 /** What earns this star: "9.7 s or less". */
 export function starGoal(drill: Drill, driven: Driven, star: Exclude<Stars, 0>): string {
   if (drill.situations) return `${STAR_WORDS[star]} in one situation`;
   if (star === 1 && drill.firstStar) return drill.firstStar;
-  const target = targetText(drill.targets(driven)[star - 1]!, drill.measure);
+  const target = targetText(drill, driven, star);
+  if (target === null) return NOT_MEASURED;
   return `${target} or ${drill.measure.better === 'lower' ? 'less' : 'more'}`;
 }
 

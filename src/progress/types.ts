@@ -2,12 +2,15 @@ import type { BotSkill } from '../control/bot/types';
 import type { KeySetId, Side } from '../control/key-sets';
 import type { AssistLevel, Pace } from '../control/types';
 import type { Facing, Team } from '../spec/field';
-import type { TreeValue } from '../spec/rules';
+import type { PenaltyId, TreeValue } from '../spec/rules';
 
 export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
 export type PieceLook = 'white' | 'colour';
+export type TextSize = 'normal' | 'large' | 'largest';
 /** The keys below the field: `auto` shows them until the first match is finished. */
 export type KeyBar = 'auto' | 'shown' | 'hidden';
+/** 0 is off, 3 is the loudest. */
+export type Volume = 0 | 1 | 2 | 3;
 export type CameraMode = 'driver' | 'chase' | 'top' | 'claw';
 
 export interface Settings {
@@ -19,8 +22,10 @@ export interface Settings {
   readonly breakdowns: boolean;
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
+  readonly textSize: TextSize;
   readonly camera: CameraMode;
   readonly keyBar: KeyBar;
+  readonly volume: Volume;
   readonly robotId: string;
   /** Where the player starts. Two friends sit as they play: the left one is blue. */
   readonly side: Team;
@@ -110,4 +115,44 @@ export interface SavedOpponent {
   /** Missing for a friend at the same keyboard. */
   readonly skill?: BotSkill;
   readonly total: number;
+}
+
+/** Five matches in a row, as on the day of the finals. How it goes on: src/modes/tournament. */
+export interface Tournament {
+  /** The teams, the pieces of every match and the results of the others are drawn with it. */
+  readonly seed: number;
+  /** A team has one robot for the whole day. */
+  readonly robotId: string;
+  /** Two people share it. */
+  readonly crew: boolean;
+  /** Points for a finished tree, the same in all matches. */
+  readonly treeValue: TreeValue;
+  /** In every round each of the six teams plays once. */
+  readonly rounds: readonly Round[];
+}
+
+export interface Round {
+  /** Id of the team that the player meets. */
+  readonly rival: string;
+  /** The other two matches of this round. */
+  readonly others: readonly OtherMatch[];
+  /** How often the player began the match. Every time the pieces lie in other places. */
+  readonly starts: number;
+  /** Null until the match was played to the end. */
+  readonly result: RoundResult | null;
+}
+
+export type OtherMatch = readonly [TeamPoints, TeamPoints];
+
+export interface TeamPoints {
+  readonly team: string;
+  readonly points: number;
+}
+
+export interface RoundResult {
+  readonly points: number;
+  readonly trees: number;
+  readonly rivalPoints: number;
+  /** What the player lost by each rule, as negative points. */
+  readonly costs: Readonly<Partial<Record<PenaltyId, number>>>;
 }

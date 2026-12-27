@@ -46,7 +46,7 @@
 .front h1 span {
   display: block;
   margin-top: 0.35rem;
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font-size: 1.5rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -119,17 +119,11 @@
   cursor: pointer;
 }
 
-.group input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .group > span {
   position: relative;
   display: block;
   padding-bottom: 0.4rem;
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font: 700 1.875rem/1.1 var(--display);
   transition: color var(--quick);
 }
@@ -137,15 +131,6 @@
 .group:hover > span,
 .group input:checked + span {
   color: #fff;
-}
-
-.group input:checked + span::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -0.2rem;
-  height: 0.35rem;
-  background: var(--blue);
-  clip-path: var(--torn);
 }
 
 .group input:focus-visible + span {
@@ -186,7 +171,7 @@
 }
 
 .mode-page small {
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font: 600 1rem/1 var(--text);
 }
 
@@ -235,7 +220,7 @@
 }
 
 :is(.best span, .bot-speed) {
-  color: #c3ccd1;
+  color: var(--rubber-text);
 }
 
 /* Yellow belongs to the next step. This starts whatever was chosen above. */
@@ -287,7 +272,7 @@
 }
 
 .two-link:hover {
-  filter: brightness(1.12);
+  filter: brightness(0.9);
 }
 
 .two-link strong {
@@ -336,7 +321,7 @@
 
 .front footer {
   margin-top: -0.7rem;
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font-size: 0.875rem;
 }
 
@@ -357,7 +342,7 @@
 }
 
 /* A low window: the title stands in one line. */
-@media (max-height: 800px) {
+@container page (height <= 47rem) {
   .front h1 {
     font-size: 2.2rem;
   }
@@ -368,7 +353,7 @@
   }
 }
 
-@media (max-height: 700px) {
+@container page (height <= 44.3rem) {
   .front {
     gap: 0.65rem;
     padding-top: 1rem;
@@ -376,7 +361,7 @@
 }
 
 /* A small window: every line counts. */
-@media (max-height: 560px) {
+@container page (height <= 40rem) {
   .front {
     gap: 0.45rem;
     padding: 0.6rem 1rem 0.4rem 3.5rem;
@@ -469,7 +454,7 @@
 }
 
 /* Hardly any window: the path stands beside its next step, and both ways to play share a line. */
-@media (max-height: 420px) {
+@container page (height <= 32rem) {
   .next {
     display: flex;
     gap: 0.8rem;

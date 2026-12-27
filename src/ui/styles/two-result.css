@@ -103,13 +103,18 @@
 
 /* The results page */
 .team-score {
-  display: block;
-  width: 3.4rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 5.4rem;
   margin-left: auto;
   padding: 0.2rem 0.5rem 0.25rem;
   background: var(--owner);
   color: var(--on-owner);
   font: 700 1.25rem/1 var(--display);
   font-feature-settings: 'tnum';
-  text-align: center;
+}
+
+.team-score small {
+  font: 600 0.9375rem/1 var(--text);
 }

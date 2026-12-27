@@ -1,4 +1,15 @@
-import { Matrix4, Texture, Vector3, WebGLRenderTarget, Mesh, type Material } from 'three';
+import {
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  Texture,
+  Vector3,
+  WebGLRenderTarget,
+  type Camera,
+  type EventDispatcher,
+  type Material,
+  type Scene,
+} from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Clip } from '../modes/clips';
 import type { DrillStatus, Mark } from '../modes/drill';
@@ -17,6 +28,8 @@ import { standAt } from './testing/hiding';
 import { piecesFrame, placeRobot } from './stage';
 import { ORDER } from './spot/light';
 import { View } from './view';
+import { strokesFor } from './world/venue/board';
+import { PARTS } from './world/venue/parts';
 
 /** What the view asks the graphics card to do. */
 const asked = vi.hoisted(() => ({
@@ -26,9 +39,24 @@ const asked = vi.hoisted(() => ({
   at: [] as readonly number[],
   /** Only a part of the picture is drawn on. */
   isPart: false,
+  /** What was in the last picture of the outlines. */
+  outlined: [] as Mesh[],
   /** The card has done all that it was asked for. */
   isFinished: true,
+  /** Shapes, copies and materials that were drawn and not thrown away. */
+  held: new Set<object>(),
 }));
+
+/** The card keeps what it draws until it is told that nobody needs it any more. */
+const hold = (thing: EventDispatcher<{ dispose: object }>): void => {
+  if (asked.held.has(thing)) return;
+  asked.held.add(thing);
+  const letGo = (): void => {
+    asked.held.delete(thing);
+    thing.removeEventListener('dispose', letGo);
+  };
+  thing.addEventListener('dispose', letGo);
+};
 
 // Everything but the graphics card is real.
 vi.mock('three', async (original) => ({
@@ -59,8 +87,20 @@ vi.mock('three', async (original) => ({
     setScissorTest(isPart: boolean): void {
       asked.isPart = isPart;
     }
-    render(_scene: unknown, camera: unknown): void {
+    render(scene: Scene, camera: Camera): void {
       asked.pictures++;
+      scene.traverseVisible((thing) => {
+        if (!(thing instanceof Mesh)) return;
+        for (const part of [thing.geometry, thing.material].flat()) hold(part);
+        if (thing instanceof InstancedMesh) hold(thing);
+      });
+      if (scene.overrideMaterial) {
+        asked.outlined = [];
+        scene.traverseVisible((thing) => {
+          const isDrawn = thing instanceof Mesh && thing.layers.test(camera.layers);
+          if (isDrawn) asked.outlined.push(thing);
+        });
+      }
       asked.halves = [...asked.halves.slice(-3), { at: asked.at, camera }];
     }
     dispose(): void {}
@@ -129,7 +169,8 @@ const run = (seconds: number): string[] => {
 };
 const start = (): void => {
   view.load(setup, ['blue']);
-  view.push(scene, { elapsed: 0 } as SessionStatus, now);
+  const status = { elapsed: 0, remaining: null, scores: {} };
+  view.push(scene, status as unknown as SessionStatus, now);
 };
 /** Metres from the camera to the box round a drawn part, 0 inside of it. */
 const gapTo = ({ geometry, matrix }: Mesh): number =>
@@ -147,6 +188,7 @@ const news: Moment[] = [moment({ points: 30, rule: 'S-BLOCK2', at: [-0.7, 0.04, 
 
 beforeEach(() => {
   view?.dispose();
+  asked.isFinished = true;
   const canvas = { addEventListener() {}, removeEventListener() {} };
   view = new View(canvas as unknown as HTMLCanvasElement, {
     quality: 'fast',
@@ -154,7 +196,7 @@ beforeEach(() => {
     camera: 'top',
     aimGuide: true,
   });
-  view.resize(1280, 720);
+  view.resize(1280, 720, 16);
   start();
   run(0.1);
 });
@@ -397,7 +439,7 @@ describe('the view', () => {
     [1366, 641],
     [640, 360],
   ])('never cuts a robot in the menu open, however a hand holds it (%i x %i)', (width, height) => {
-    view.resize(width, height);
+    view.resize(width, height, 16);
     for (const { id } of ROBOTS) {
       view.showIdle(id);
       run(0.1);
@@ -416,7 +458,7 @@ describe('the view', () => {
   });
 
   it('still lets the hand come near enough to see a screw', () => {
-    view.resize(1366, 641);
+    view.resize(1366, 641, 16);
     for (const { id } of ROBOTS) {
       view.showIdle(id);
       run(0.1);
@@ -427,6 +469,128 @@ describe('the view', () => {
       // The head of an M3 screw is 5.5 mm wide.
       expect(0.0055 * lines, id).toBeGreaterThan(25);
     }
+  });
+
+  describe('in a full hall', () => {
+    const statusAt = (total: number, remaining: number): SessionStatus =>
+      ({ elapsed: 0, remaining, scores: { blue: { total } } }) as unknown as SessionStatus;
+    const boardOf = (): unknown => view['venue']['board'].mesh.material.uniforms['strokes']!.value;
+    const options = { pieceLook: 'colour', camera: 'driver', aimGuide: true } as const;
+    /** A view of its own, as the page has it at the beginning. */
+    const openView = (quality: 'fast' | 'balanced'): View =>
+      new View(
+        { addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement,
+        { ...options, quality, crowd: true },
+      );
+    /** Draws until this is true. The graphics card answers between two pictures. */
+    const drawUntil = (one: View, isDone: () => boolean): Promise<void> =>
+      vi.waitFor(
+        () => {
+          one.render((now += 1000 / 60));
+          expect(isDone()).toBe(true);
+        },
+        { timeout: 20_000, interval: 1 },
+      );
+    beforeEach(async () => {
+      view.setOptions({ ...options, quality: 'balanced', crowd: true });
+      start();
+      await view.firstPicture();
+    });
+
+    it('shows the time and the score of the match, and in a replay those of its moment', () => {
+      view.push(scene, statusAt(140, 61), now);
+      expect(boardOf()).toEqual(strokesFor(statusAt(140, 61)));
+      view.show(scene, statusAt(40, 122));
+      run(0.1);
+      expect(boardOf()).toEqual(strokesFor(statusAt(40, 122)));
+      view.push(scene, statusAt(140, 60), now);
+      expect(boardOf()).toEqual(strokesFor(statusAt(140, 60)));
+    });
+
+    it('sends everybody home for the menu, for a practice and for the lowest quality', () => {
+      const seen = (): number => view['venue'].group.children.filter((mesh) => mesh.visible).length;
+      const all = seen();
+      expect(all).toBeGreaterThan(5);
+      view.setOptions({ ...options, quality: 'fast', crowd: true });
+      expect(seen()).toBe(0);
+      view.setOptions({ ...options, quality: 'balanced', crowd: true });
+      expect(seen()).toBe(all);
+      view.setOptions({ ...options, quality: 'balanced', crowd: false });
+      expect(seen()).toBe(0);
+      view.setOptions({ ...options, quality: 'balanced', crowd: true });
+      view.showIdle(robots[0]);
+      expect(seen()).toBe(0);
+    });
+
+    it('is there in both halves, but not in the small picture of a hand', () => {
+      view.load(setup, ['blue', 'red']);
+      const { all } = view['seats'];
+      expect(all).toHaveLength(2);
+      const things = view['venue'].group.children.filter((mesh) => mesh.visible);
+      expect(things.length).toBeGreaterThan(3);
+      for (const mesh of things) {
+        for (const { camera, inset } of all) {
+          expect(mesh.layers.test(camera.layers)).toBe(true);
+          expect(mesh.layers.test(inset.camera.layers)).toBe(false);
+        }
+      }
+    });
+
+    it('gets ready in the menu: built, and drawn once where nobody sees it', async () => {
+      const next = openView('balanced');
+      const venue = next['venue'];
+      next.showIdle(robots[0]);
+      // The robots come first. That takes long, and here they are done.
+      vi.spyOn(next['shelf'], 'work').mockReturnValue(true);
+      const isDrawn = (): boolean => venue['built'].size === PARTS.length && !venue['unseen'].size;
+      await drawUntil(next, isDrawn);
+      expect(venue.group.children.some((mesh) => mesh.visible)).toBe(false);
+      next.dispose();
+    });
+
+    it('is complete in the first picture of a match that starts at once', async () => {
+      const next = openView('balanced');
+      next.load(setup, ['blue']);
+      next.push(scene, statusAt(0, 180), now);
+      let answers = 0;
+      const page = setInterval(() => answers++);
+      await next.firstPicture();
+      clearInterval(page);
+      expect(answers, 'the page can answer in the meantime').toBeGreaterThan(3);
+      expect(next['venue'].group.children.every((mesh) => mesh.visible)).toBe(true);
+      next.dispose();
+    });
+
+    it('stays as it is when the same robots start again', async () => {
+      const venue = view['venue'];
+      const before = [...venue.group.children];
+      const work = vi.spyOn(venue, 'work');
+      asked.isFinished = false;
+      let isDone = false;
+      view.load(setup, ['blue']);
+      const first = view.firstPicture().then(() => (isDone = true));
+      await new Promise((go) => setTimeout(go));
+      expect(isDone, 'nobody waits').toBe(true);
+      asked.isFinished = true;
+      await first;
+      view.push(scene, statusAt(0, 180), now);
+      view.render((now += 16));
+      expect(work).not.toHaveBeenCalled();
+      expect(venue.group.children).toEqual(before);
+      expect(before.every((mesh) => mesh.visible)).toBe(true);
+    });
+
+    it('fills up in the middle of a match when the player wants a better picture', async () => {
+      const next = openView('fast');
+      const venue = next['venue'];
+      next.load(setup, ['blue']);
+      next.push(scene, statusAt(0, 180), now);
+      expect(venue.isReady).toBe(true);
+      next.setOptions({ ...options, quality: 'balanced', crowd: true });
+      expect(venue.isReady).toBe(false);
+      await drawUntil(next, () => venue.isReady && venue.group.children.every((m) => m.visible));
+      next.dispose();
+    });
   });
 
   describe('in a replay', () => {
@@ -526,6 +690,25 @@ describe('the view', () => {
       expect(robots()).toBe(0);
     });
 
+    it('draws no outline round people and things in the hall', async () => {
+      view.setOptions({
+        quality: 'balanced',
+        pieceLook: 'colour',
+        camera: 'driver',
+        aimGuide: true,
+        crowd: true,
+      });
+      view.load(setup, ['blue']);
+      const status = { elapsed: 0, remaining: 180, scores: {} } as SessionStatus;
+      view.push(scene, status, now);
+      await view.firstPicture();
+      view.show(scene, status);
+      view.mark(decision);
+      run(0.5);
+      expect(asked.outlined.length).toBeGreaterThan(0);
+      expect(asked.outlined.filter(({ userData }) => !userData.role)).toHaveLength(0);
+    });
+
     it('leaves nothing dark or lit behind when it is closed at the decision', () => {
       const traces = (): Mesh[] => {
         const left: Mesh[] = [];
@@ -573,6 +756,43 @@ describe('the view', () => {
     expect(run(0.1)).toEqual([]);
     view.celebrate(news);
     expect(run(0.2)).toEqual(['+30']);
+  });
+
+  it('holds no more after many matches than after the first ones', () => {
+    const [own, ...others] = ROBOTS.map(({ id }) => id);
+    const show = (status: object): void => {
+      view.push(scene, { elapsed: now / 1000, scores: {}, ...status } as SessionStatus, now);
+      run(0.1);
+    };
+    const round = (): number => {
+      // In the menu, with a look at every robot.
+      for (const id of [...others, own!]) {
+        view.showIdle(id);
+        run(0.05);
+      }
+      // A match in which a chain jumps off, a robot is rescued and the referee is asked.
+      start();
+      show({ damage: { red: { hardHits: 1, hitAgo: 0, broken: ['left-front-chain'], worn: [] } } });
+      show({ rescues: { red: { since: 1 } } });
+      view.show(scene, { elapsed: 0 } as SessionStatus);
+      view.mark({
+        ...{ kind: 'penalty', team: 'blue', rule: 'P-LOOSE', points: -50, count: 1, pieces: [0] },
+        ...{ time: 10, first: 10, from: 7, to: 12, at: [0, 0, 0.8] },
+      });
+      run(0.5);
+      // A drill against the best run.
+      const area = { minX: -1, maxX: -0.9, minZ: -1, maxZ: -0.9 };
+      view.load({ pieces: [], robots: [setup.robots[0]!] }, ['blue']);
+      const poseAt = (): Float32Array => scene.robots[0]!;
+      view.setGhost(packTrack(own!, 'blue', { seconds: 9, poseAt }));
+      const drill = { value: 1, marks: [{ kind: 'goal', area }] };
+      const alone = { pieces: new Float32Array(), robots: [scene.robots[0]!] };
+      view.push(alone, { elapsed: 1, drill } as unknown as SessionStatus, now);
+      run(0.5);
+      return asked.held.size;
+    };
+    const first = round();
+    expect([round(), round()]).toEqual([first, first]);
   });
 
   it('celebrates nothing in the menu', () => {

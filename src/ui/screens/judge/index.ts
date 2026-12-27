@@ -2,7 +2,7 @@
 import { judgeKey, pageKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
-import { el, liveText, onChange } from '../../parts/dom';
+import { el, keepTabIn, liveText, onChange } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import { LOOK_AROUND } from '../../parts/keys';
 import { listenToRuleLinks } from '../../parts/rule-link';
@@ -26,8 +26,7 @@ export interface JudgeScreen {
 
 const nameOfLook = (look: Overview): string => {
   if (look === 'field') return 'Whole field';
-  const side = SIDE_NAMES[look.team];
-  return look.part === 'side' ? `${side}\u2019s side` : `${side}\u2019s containers`;
+  return `${SIDE_NAMES[look.team]}\u2019s ${look.part}`;
 };
 
 export function createJudge(actions: UiActions): JudgeScreen {
@@ -67,8 +66,8 @@ export function createJudge(actions: UiActions): JudgeScreen {
   const tape = createJudgeTape();
   const look = el('strong', {});
   const setLook = onChange((name: string) => (look.textContent = name));
-  const faster = keyButton('Faster', judgeKey('faster'));
-  // It is for holding, as its key is.
+  // It is for holding, as its key is. A click alone does nothing.
+  const faster = keyButton('deck-button', judgeKey('faster'), () => {}, 'Faster');
   faster.addEventListener('pointerdown', () => judge().setFaster(true));
   for (const end of ['pointerup', 'pointerleave', 'pointercancel']) {
     faster.addEventListener(end, () => judge().setFaster(false));
@@ -84,11 +83,16 @@ export function createJudge(actions: UiActions): JudgeScreen {
       'div',
       { class: 'deck-row' },
       faster,
-      keyButton(el('span', {}, 'Camera: ', look), pageKey('camera'), () => judge().nextCamera()),
+      keyButton(
+        'deck-button',
+        pageKey('camera'),
+        () => judge().nextCamera(),
+        el('span', {}, 'Camera: ', look),
+      ),
       el(
         'div',
         { class: 'deck-end' },
-        keyButton('Pause', pageKey('pause'), () => judge().setPaused(true)),
+        keyButton('deck-button', pageKey('pause'), () => judge().setPaused(true), 'Pause'),
       ),
     ),
   );
@@ -103,6 +107,7 @@ export function createJudge(actions: UiActions): JudgeScreen {
     pause.element,
     result.element,
   );
+  keepTabIn(element);
 
   const setStage = onChange((stage: JudgeState['stage']) => {
     const isOver = stage === 'over';

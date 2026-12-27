@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EDITION } from '../replay/edition';
 import type { BestRun } from './best-runs';
-import { SKILLS, isReached, lacks, lostToRewinds, nextStep, pathOf, type Evidence } from './path';
+import {
+  SKILLS,
+  isReached,
+  lacks,
+  lostToRewinds,
+  nextStep,
+  pathOf,
+  proves,
+  type Evidence,
+} from './path';
 import { loadResults, saveResult } from './results';
 import type { SavedResult, Stars } from './types';
 
@@ -35,10 +44,14 @@ const done = (evidence: Partial<Evidence>): string[] =>
     .map(({ skill }) => skill.id);
 const next = (evidence: Partial<Evidence>) => nextStep(pathOf({ ...NOTHING, ...evidence }));
 
+/** Every drill that some step asks for, and those of them that one drives against the clock. */
+const DRILLS = SKILLS.flatMap(({ target, modeIds }) => (target.kind === 'stars' ? modeIds : []));
+const DRIVING = SKILLS.find(({ id }) => id === 'all-stars')!.modeIds;
+
 const EVERYTHING: Evidence = {
   results: [match({ trees: 3, earned: 420 }), against('champion', 900, 500)],
-  runs: ['ramp-run', 'precision', 'nursery-rush', 'last-seconds'].map((id) => run(id, 3)),
-  steps: [],
+  runs: [...new Set(DRILLS)].map((id) => run(id, 3)),
+  steps: ['tournament'],
 };
 
 describe('the next step', () => {
@@ -125,6 +138,15 @@ describe('the next step', () => {
   });
 });
 
+test('a tournament is done when its table says so, and no single match shows it', () => {
+  const skill = SKILLS.at(-1)!;
+  expect(skill.id).toBe('tournament');
+  expect(next({ ...EVERYTHING, steps: [] })).toMatchObject({ skill, modeId: 'tournament' });
+  for (const result of EVERYTHING.results) expect(proves(result, skill)).toBe(false);
+  // Whoever has played one has not beaten everybody.
+  expect(done({ steps: ['tournament'] })).toEqual(['tournament']);
+});
+
 test('what was reached in the middle of a match is done, whatever the match ended with', () => {
   const results = [match({ total: -50 })];
   expect(done({ results, steps: ['first-block'] })).toEqual(['first-block']);
@@ -148,8 +170,11 @@ test('during a match only what a driver carries and builds can be reached', () =
 test('a skill grows on the way to its target', () => {
   const share = (id: string, evidence: Partial<Evidence>) =>
     pathOf({ ...NOTHING, ...evidence }).find(({ skill }) => skill.id === id)!.share;
-  expect(share('two-stars', { runs: [run('ramp-run', 1), run('precision', 3)] })).toBe(0.5);
-  expect(share('all-stars', { runs: [run('ramp-run', 3)] })).toBeCloseTo(1 / 3);
+  const [half, whole, all] = [0.5, 1, DRIVING.length];
+  expect(share('two-stars', { runs: [run('ramp-run', 1), run('precision', 3)] })).toBeCloseTo(
+    (half + whole) / all,
+  );
+  expect(share('all-stars', { runs: [run('ramp-run', 3)] })).toBeCloseTo(whole / all);
   expect(share('three-trees', { results: [match({ trees: 2 })] })).toBeCloseTo(2 / 3);
   expect(share('three-trees', { results: [match({ trees: 8, seconds: 999 })] })).toBe(0);
   expect(share('beat-rookie', { results: [against('rookie', 10, 90)] })).toBe(0);
@@ -159,8 +184,7 @@ test('a skill grows on the way to its target', () => {
 describe('a skill is reached', () => {
   test('by the stars of a drill, and two stars reach what needs one', () => {
     expect(done({ runs: [run('precision', 1)] })).toContain('no-touch');
-    const drills = SKILLS.find(({ id }) => id === 'all-stars')!.modeIds;
-    expect(done({ runs: drills.map((id) => run(id, 2)) })).toEqual([
+    expect(done({ runs: DRIVING.map((id) => run(id, 2)) })).toEqual([
       ...['bumper', 'first-block', 'first-tree', 'no-touch', 'rival', 'two-stars'],
     ]);
     expect(done({ runs: [run('precision', 0)] })).not.toContain('no-touch');

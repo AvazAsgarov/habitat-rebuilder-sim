@@ -5,6 +5,7 @@ import { formatPoints } from '../../src/ui/logic/format';
 import { event } from '../../src/ui/logic/testing';
 import { drawRarely } from './draw-rarely';
 import { tabTo } from './keyboard';
+import { lostPoints, pauseMenu } from './pages';
 import { expect, test } from './problems';
 import { playFor } from './play-for';
 
@@ -52,7 +53,7 @@ test('a card leads to its rule, or says that it is not clear, and the match wait
   const say = await playFor(page, 'first-block');
   const rules = rulesOf(page);
   const asked = rules.locator('.is-asked');
-  const cards = page.getByRole('log', { name: 'Lost points' });
+  const cards = lostPoints(page);
 
   await say({ events: [event('P-CROSS')] });
   await cards.getByRole('button', { name: 'The rule' }).click();
@@ -63,7 +64,7 @@ test('a card leads to its rule, or says that it is not clear, and the match wait
   await expect(rules.getByText('Aim for about 3 cm')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(rules).toBeHidden();
-  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect(pauseMenu(page)).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await say({ events: [event('P-CROSS', { inLane: true })] });

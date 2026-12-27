@@ -1,20 +1,11 @@
 /** A break while the match stands still. */
-import { el, onChange, walkWithArrows } from '../../parts/dom';
+import { button } from '../../parts/button';
+import { el, keepTabIn, onChange, walkWithArrows } from '../../parts/dom';
 import { ruleLink } from '../../parts/rule-link';
 import { mainButton } from '../../parts/sheet';
 import type { UiActions } from '../../types';
 
 export function createJudgePause(actions: UiActions) {
-  const button = (label: string, act: () => void, note?: HTMLElement): HTMLElement => {
-    const element = el(
-      'button',
-      { type: 'button', class: 'button' },
-      el('strong', {}, label),
-      note,
-    );
-    element.addEventListener('click', act);
-    return element;
-  };
   const lost = el('small', {}, 'Your calls are lost');
   const goOn = mainButton('Continue');
   goOn.addEventListener('click', () => actions.judge.setPaused(false));
@@ -22,8 +13,8 @@ export function createJudgePause(actions: UiActions) {
     'div',
     { class: 'menu' },
     goOn,
-    button('Start again', () => actions.restart()),
-    button('Leave', () => actions.quit(), lost),
+    button('button', () => actions.restart(), el('strong', {}, 'Start again')),
+    button('button', () => actions.quit(), el('strong', {}, 'Leave'), lost),
   );
   walkWithArrows(menu);
   const element = el(
@@ -37,6 +28,7 @@ export function createJudgePause(actions: UiActions) {
     ),
   );
   element.hidden = true;
+  keepTabIn(element);
   const open = onChange((isPaused: boolean) => {
     element.hidden = !isPaused;
     if (isPaused) goOn.focus({ preventScroll: true });

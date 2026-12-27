@@ -8,6 +8,7 @@ import { Cameraman } from './cameraman';
 import { USUAL_EDGES, type CameraPose } from './cameras';
 import { Effects } from './effects/index';
 import { Inset, type Box } from './inset';
+import { LAYERS } from './layers';
 import { aimAt } from './lens';
 import type { Own } from './match';
 import { aimOf } from './reach';
@@ -36,6 +37,7 @@ export class Eye {
     private view: PlayerView,
     isCalm: () => boolean,
   ) {
+    this.camera.layers.enable(LAYERS.scenery);
     this.cameraman = new Cameraman(view.camera, isCalm);
     this.effects = new Effects(isCalm);
     this.inset = new Inset(isCalm);
@@ -61,8 +63,9 @@ export class Eye {
     return this.width / this.height;
   }
 
-  resize(width: number, height: number, ratio: number): void {
+  resize(width: number, height: number, ratio: number, rem: number): void {
     [this.width, this.height, this.ratio] = [width, height, ratio];
+    this.effects.resize(rem);
     this.aim.resize(width * ratio, height * ratio);
   }
 

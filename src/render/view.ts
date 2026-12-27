@@ -1,5 +1,11 @@
 /** Puts the picture together: one lasting place, a match or the menu, and an eye for each player. */
-import { NeutralToneMapping, PCFShadowMap, WebGLRenderer, type MeshStandardMaterial } from 'three';
+import {
+  NeutralToneMapping,
+  PCFShadowMap,
+  WebGLRenderer,
+  type MeshStandardMaterial,
+  type Object3D,
+} from 'three';
 import type { Clip } from '../modes/clips';
 import type { Moment, SessionStatus } from '../modes/types';
 import type { Track } from '../replay/track';
@@ -36,6 +42,7 @@ import type {
   ViewOptions,
   ViewStats,
 } from './types';
+import { Venue } from './world/venue';
 
 /** Milliseconds per picture that the menu can spare to draw the robots that are not on screen. */
 const SPARE = 5;
@@ -62,6 +69,10 @@ export function openCard(canvas: HTMLCanvasElement): WebGLRenderer {
 }
 
 export class View implements GameView {
+  /** The other people and things in the hall. */
+  private readonly venue = new Venue(isCalm);
+  /** Settles when the graphics card is ready for the part of the hall that was built last. */
+  private fitting: Promise<void> | null = null;
   private readonly contacts = new ContactShadows(56);
   private readonly drill: DrillField;
   private readonly replay: ReplayPicture;
@@ -85,6 +96,7 @@ export class View implements GameView {
   private frameMs = 1000 / 60;
   private width = 1;
   private height = 1;
+  private rem = 16;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -102,17 +114,17 @@ export class View implements GameView {
     this.replay = new ReplayPicture(options, isCalm, this.arena.containers);
     const { scene } = this.arena;
     scene.add(this.contacts.mesh, this.hands.group, ...this.drill.groups);
-    scene.add(this.replay.group, this.replay.eye.group);
+    scene.add(this.replay.group, this.replay.eye.group, this.venue.group);
     this.seats = new Seats(options, isCalm, scene);
     this.applyLevel();
     canvas.addEventListener('webglcontextrestored', this.restore);
   }
 
   /** Settles when the graphics card has translated the programs for what was built last. */
-  async ready(): Promise<void> {
+  async ready(part: Object3D = this.arena.scene): Promise<void> {
     await this.painted;
     const { renderer } = this;
-    await renderer.compileAsync(this.arena.scene, this.seats.of().camera);
+    await renderer.compileAsync(part, this.seats.of().camera, this.arena.scene);
     // three.js asks each program for its inputs when it is used first: all at once in one picture.
     const rest = portions();
     for (const program of renderer.info.programs ?? []) {
@@ -122,7 +134,11 @@ export class View implements GameView {
   }
 
   async firstPicture(): Promise<void> {
-    if (this.isAgain) return;
+    const { venue } = this;
+    if (this.isAgain && venue.isReady) return;
+    await this.fitting;
+    // Whoever starts at once waits for the hall as well. In the match there is no time for it.
+    for (const rest = portions(); !venue.isReady; await rest()) venue.work(SPARE);
     await this.ready();
     // The wait before it and behind it says nothing about how fast this computer draws.
     this.lastMs = NaN;
@@ -156,6 +172,7 @@ export class View implements GameView {
       });
     this.build(setup, players);
     for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
+    this.venue.begin(setup.robots.map(({ team }) => team));
   }
 
   showIdle(robotId: string, options: IdleOptions = {}): void {
@@ -166,11 +183,13 @@ export class View implements GameView {
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void {
     if (!this.played) return;
     if (this.replay.isOpen) this.endReplay();
+    this.venue.show(status);
     this.blender.push(this.dress(scene, status), atMs, status.elapsed * 1000, status);
   }
 
   show(scene: SceneFrame, status: SessionStatus): void {
     if (!this.played) return;
+    this.venue.show(status);
     this.blender.set(this.dress(scene, status), status);
     this.replay.show();
   }
@@ -206,6 +225,7 @@ export class View implements GameView {
   celebrate(moments: readonly Moment[]): void {
     if (!this.played) return;
     for (const { effects } of this.seats.all) effects.show(moments);
+    this.venue.celebrate(moments);
   }
 
   coverMatch(edges: Edges, player?: Team): void {
@@ -215,6 +235,7 @@ export class View implements GameView {
 
   goRound(tree: Vec3 | null, covered: Covered, player?: Team): void {
     if (!this.played) return;
+    if (!this.isOver) this.venue.cheer(0.8);
     this.isOver = true;
     this.drill.end();
     const eye = this.seats.of(player);
@@ -224,6 +245,7 @@ export class View implements GameView {
 
   pause(paused: boolean): void {
     for (const { effects } of this.seats.all) effects.pause(paused);
+    this.venue.pause(paused);
   }
 
   turn(right: number, down: number, player?: Team): void {
@@ -257,13 +279,15 @@ export class View implements GameView {
     this.options = options;
     this.governor.set(options.quality);
     if (level !== this.governor.level) this.applyLevel();
+    if (before.crowd !== options.crowd) this.furnish();
     this.seats.setOptions(options);
     if (before.pieceLook !== options.pieceLook) this.match?.pieces.setLook(options.pieceLook);
   }
 
-  resize(width: number, height: number): void {
+  resize(width: number, height: number, rem: number): void {
     this.width = Math.max(1, Math.floor(width));
     this.height = Math.max(1, Math.floor(height));
+    this.rem = rem;
     this.governor.settle();
     this.applySize();
   }
@@ -272,7 +296,7 @@ export class View implements GameView {
     const passed = Number.isNaN(this.lastMs) ? 1000 / 60 : Math.max(0, nowMs - this.lastMs);
     this.lastMs = nowMs;
     if (passed > 0 && passed < 1000) this.frameMs += (passed - this.frameMs) * 0.05;
-    if (this.governor.update(passed)) this.applyLevel();
+    if (this.governor.update(passed, this.venue.isFull)) this.applyLevel();
 
     const { match, menu, blender, replay } = this;
     const dt = Math.min(passed / 1000, 0.1);
@@ -292,12 +316,18 @@ export class View implements GameView {
       this.drill.update(match, match.own(team), blender, camera, dt);
       // Not cut short: after a hidden tab the news have to know how long nobody was looking.
       this.drawSigns(match, passed / 1000);
+      // A replay that stands still is a frozen moment for everybody.
+      if (!replay.isOn) this.venue.update(dt, match.own(team)?.base.position ?? null);
+      else if (hasMoved) this.venue.update(dt, null);
     }
     // Not with the first picture of the menu: somebody waits for that one.
     const mayRehearse = !replay.isOn && (!menu.isOn || this.isStocked);
     // A new match has no positions yet. Until they come, the last picture stays.
     if (blender.ready) this.draw(mayRehearse && replay.rehearse());
     if (menu.isOn && match) this.isStocked = this.shelf.work(SPARE, this.seats.of().team);
+    // The menu gets the hall ready after the robots. In a match it only goes on with it after a
+    // change of the quality.
+    if (menu.isOn ? this.isStocked : !this.venue.isReady) this.buildHall();
   }
 
   stats(): ViewStats {
@@ -315,6 +345,7 @@ export class View implements GameView {
     this.unload();
     this.shelf.dispose();
     this.arena.dispose();
+    this.venue.dispose();
     this.robotMaterial.dispose();
     this.contacts.dispose();
     this.hands.dispose();
@@ -345,6 +376,8 @@ export class View implements GameView {
     scene.add(...this.match.meshes);
     this.isOver = false;
     this.seats.begin(players);
+    this.furnish();
+    this.venue.show(null);
     this.replay.begin(this.match, this.hands, players[0]!);
     this.blender.reset();
     this.drill.begin(players[0]!, this.shelf);
@@ -390,6 +423,23 @@ export class View implements GameView {
     if (watched) replay.eye.follow(watched, dt);
   }
 
+  /** Builds a little of the hall. A part that is done waits until its programs are translated. */
+  private buildHall(): void {
+    if (this.fitting || !this.venue.work(SPARE)) return;
+    this.fitting = this.ready(this.venue.group).then(() => void (this.fitting = null));
+  }
+
+  /** Under the next picture, which covers it at once. One pixel of it is enough. */
+  private rehearseHall(): void {
+    const { renderer, seats, venue } = this;
+    venue.rehearse(() => {
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.setScissorTest(true);
+      seats.drawEye(renderer, seats.of());
+      renderer.setScissorTest(false);
+    });
+  }
+
   /** What stands on the picture: points in a match, and in a replay the numbers of the pieces. */
   private drawSigns(match: Match, seconds: number): void {
     const { replay, menu, isOver, seats } = this;
@@ -404,6 +454,7 @@ export class View implements GameView {
   /** `isRehearsal`: also what only a replay needs, so that its first picture takes no longer. */
   private draw(isRehearsal: boolean): void {
     const { renderer, replay, seats } = this;
+    if (!this.fitting) this.rehearseHall();
     renderer.info.reset();
     if (replay.isOn) seats.drawEye(renderer, replay.eye);
     else seats.draw(renderer);
@@ -427,17 +478,24 @@ export class View implements GameView {
 
   private applyLevel(): void {
     this.arena.setDetail(LEVELS[this.governor.level]);
+    this.furnish();
     this.applySize();
   }
 
+  /** People come to a match, not to a practice. */
+  private furnish(): void {
+    const hasCrowd = this.options.crowd === true && !this.menu.isOn;
+    this.venue.choose(hasCrowd, this.governor.hall);
+  }
+
   private applySize(): void {
-    const { width, height, renderer } = this;
+    const { width, height, rem, renderer } = this;
     const ratio = pixelRatio(this.governor.level, width, height, globalThis.devicePixelRatio || 1);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     this.drill.resize(width * ratio, height * ratio);
-    this.seats.resize(width, height, ratio);
-    this.replay.resize(width, height, ratio);
+    this.seats.resize(width, height, ratio, rem);
+    this.replay.resize(width, height, ratio, rem);
   }
 
   private readonly restore = (): void => void this.arena.paint();

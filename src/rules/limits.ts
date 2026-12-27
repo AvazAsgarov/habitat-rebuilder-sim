@@ -33,9 +33,9 @@ export const HIT_EQUAL_SHARE = 0.8;
 export const HIT_PAUSE = 1;
 /**
  * Two robots with this much more room between them than at their last touch are clearly apart, in
- * metres. If they run into each other again, that is a new hit. One crash alone does not bring them
- * so far: in 384 measured ones they bounced at most 9 mm before they touched again, and rolled at most
- * 4 cm apart when the driver let go of the keys.
+ * metres. If one runs into the other or pushes it again, that is a new hit. One crash alone does not
+ * bring them so far: in 384 measured ones they bounced at most 9 mm before they touched again, and
+ * rolled at most 4 cm apart when the driver let go of the keys.
  */
 export const HIT_ROOM = 0.05;
 /**
@@ -62,8 +62,6 @@ export const ROLLS_ON = 0.5;
 /** The most that the drive of our robots can do, measured and rounded up: m/s and radians per second. */
 export const FULL_SPEED = 1.5;
 export const FULL_TURN = 6.5;
-/** A robot turns about its front axle, which is 14 cm from its middle. In metres. */
-export const TURNS_ABOUT = 0.14;
 /** A crossing is over when the robot has left and is this far back from its deepest point. */
 export const CROSS_BACK = 0.1;
 /** Seconds that a robot has to drive back after something else moved it over the border. */

@@ -1,7 +1,20 @@
+/** A match against a bot, with the real physics. What the display says in it: two-teams.spec.ts. */
 import type { Locator, Page } from '@playwright/test';
 import { ROBOTS } from '../../src/robots';
+import { event, side, trees } from '../../src/ui/logic/testing';
 import { drawRarely } from './draw-rarely';
 import { pressTab, tabTo } from './keyboard';
+import { makeUp } from './made-up';
+import {
+  clock,
+  display,
+  FIRST_PICTURE,
+  leaveMatch,
+  lostPoints,
+  pauseMenu,
+  resultPage,
+  startButton,
+} from './pages';
 import { expect, test } from './problems';
 import { waitForButtons } from './quiet-keys';
 import { result, visitWith } from './visit';
@@ -9,8 +22,7 @@ import { result, visitWith } from './visit';
 const [classBot, treeLifter] = ROBOTS;
 
 const choices = (page: Page, name: string) => page.getByRole('group', { name, exact: true });
-const board = (page: Page, name: string) =>
-  page.getByLabel('Match display').getByRole('group', { name, exact: true });
+const board = (page: Page, name: string) => display(page).getByRole('group', { name, exact: true });
 const record = (page: Page) => page.getByRole('region', { name: 'Play' }).locator('.best');
 
 /** The options that are painted as chosen, whatever the radio buttons behind them say. */
@@ -29,6 +41,19 @@ const painted = (group: Locator) =>
 const expectPainted = (group: Locator, name: string, options?: { timeout: number }) =>
   expect.poll(() => painted(group), options).toEqual([name]);
 
+/**
+ * Whether a penalty card is there and none covers the scoreboard. A card leaves by itself, so both
+ * are measured at the same moment.
+ */
+const cardsClearOfBoard = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const { right, bottom } = document.querySelector('.scoreboard.duel')!.getBoundingClientRect();
+    const cards = [...document.querySelectorAll('.card')].map((card) =>
+      card.getBoundingClientRect(),
+    );
+    return cards.length > 0 && cards.every(({ left, top }) => left >= right || top >= bottom);
+  });
+
 test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhere', async ({
   page,
 }) => {
@@ -42,6 +67,9 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhe
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Mode'), 'Full match');
   await expectPainted(choices(page, 'Bot'), 'Rookie');
+  // The tournament stands between the modes and the bot.
+  await pressTab(page);
+  await expect(page.getByRole('button', { name: 'Tournament' })).toBeFocused();
   await pressTab(page);
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Bot'), 'Regular');
@@ -58,12 +86,11 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhe
   await page.keyboard.press('Enter');
 
   const own = board(page, 'You').locator('.score-number');
-  await expect(own).toHaveText('0', { timeout: 30_000 });
+  await expect(own).toHaveText('0', FIRST_PICTURE);
   await expect(board(page, 'Regular bot')).toBeVisible();
-  const timer = page.getByRole('timer');
-  await expect(timer).toHaveText(/2:5\d/, { timeout: 30_000 });
+  await expect(clock(page)).toHaveText(/2:5\d/, FIRST_PICTURE);
   const secondsLeft = async (): Promise<number> => {
-    const [minutes, seconds] = (await timer.innerText()).split(':').map(Number);
+    const [minutes, seconds] = (await clock(page).innerText()).split(':').map(Number);
     return minutes! * 60 + seconds!;
   };
   // By the clock of the match: on a slow machine the robot would still stand in its Starting Plot.
@@ -72,13 +99,13 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhe
   await expect.poll(secondsLeft, { timeout: 60_000 }).toBeLessThanOrEqual(until);
   await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyT');
-  await expect(page.getByRole('log', { name: 'Lost points' })).toHaveText(
+  await expect(lostPoints(page)).toHaveText(
     /^\u221250YouRobot rescuedThe team had to touch the robot/,
   );
   await expect(own).toHaveText('\u221250');
 
   await page.keyboard.press('Escape');
-  const pause = page.getByRole('dialog', { name: 'Paused' });
+  const pause = pauseMenu(page);
   await expect(pause).toContainText('Full match against the Regular bot.');
   await expect(pause).toContainText('Your penalties \u221250');
   await pause.getByRole('tab', { name: 'Two robots' }).click();
@@ -87,7 +114,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhe
   await expect(stop).toContainText('Then nobody wins');
   await stop.click();
 
-  const end = page.getByLabel('Result', { exact: true });
+  const end = resultPage(page);
   const title = end.getByRole('heading', { level: 1 });
   await expect(title).toBeVisible({ timeout: 20_000 });
   await expect(title).toHaveText(/^Stopped after 0:\d\d$/);
@@ -100,14 +127,13 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhe
   // The first second after the match belongs to keys that are still held.
   await waitForButtons(page);
   await page.keyboard.press('Enter');
-  await expect(board(page, 'Regular bot')).toBeVisible({ timeout: 30_000 });
+  await expect(board(page, 'Regular bot')).toBeVisible(FIRST_PICTURE);
   await expect(own).toHaveText('0');
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Leave/ }).click();
+  await leaveMatch(page);
 
   await page.reload();
   // Without a graphics card the first picture of a page takes many seconds.
-  await expectPainted(choices(page, 'Bot'), 'Regular', { timeout: 30_000 });
+  await expectPainted(choices(page, 'Bot'), 'Regular', FIRST_PICTURE);
   await expect(robotOfBot).toContainText(treeLifter!.name);
   // Only a whole match counts.
   await expect(record(page)).toHaveText('');
@@ -137,24 +163,34 @@ test('earlier matches say who won, against which bot, and how often', async ({ p
 test('a match without an opponent shows no trace of one', async ({ page }) => {
   await page.goto('/');
   await choices(page, 'Mode').getByText('Solo match').click();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByLabel('Match display').getByText('Score', { exact: true })).toBeVisible({
-    timeout: 30_000,
-  });
+  await startButton(page).click();
+  await expect(display(page).getByText('Score', { exact: true })).toBeVisible(FIRST_PICTURE);
   await expect(board(page, 'You')).toBeHidden();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect(pauseMenu(page)).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Two robots' })).toBeHidden();
 });
 
-test('the scoreboard stays in the middle and clear of the other plates in every window', async ({
+test('in every window the scoreboard shows the work of both, clear of the other plates', async ({
   page,
 }) => {
+  const say = await makeUp(page);
   await page.goto('/');
   await choices(page, 'Mode').getByText('Full match').click();
   await choices(page, 'Bot').getByText('Champion').click();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(board(page, 'Champion bot')).toBeVisible({ timeout: 30_000 });
+  await startButton(page).click();
+  await expect(board(page, 'Champion bot')).toBeVisible(FIRST_PICTURE);
+  const scores = {
+    blue: side('blue', trees(2, { 'P-CROSS': 1 })).score,
+    red: side('red', trees(1, { 'P-HIT': 1 })).score,
+  };
+  await say({ status: { scores } });
+  // The small pictures say in words what they show, and where they have no room the words stand there.
+  const work = (name: string, count: RegExp) =>
+    board(page, name)
+      .getByRole('img', { name: count })
+      .or(board(page, name).getByText(count))
+      .filter({ visible: true });
 
   for (const [width, height] of [
     [1920, 1080],
@@ -172,5 +208,12 @@ test('the scoreboard stays in the middle and clear of the other plates in every 
     expect(middle!.x + middle!.width / 2, size).toBeCloseTo(width / 2, 0);
     expect(left!.x + left!.width, size).toBeLessThan(middle!.x);
     expect(middle!.x + middle!.width, size).toBeLessThan(right!.x);
+
+    await expect(work('You', /^2 (finished )?trees$/), size).toBeInViewport({ ratio: 1 });
+    await expect(work('Champion bot', /^1 (finished )?tree$/), size).toBeInViewport({ ratio: 1 });
+    await expect(board(page, 'You').getByText('−50'), size).toBeInViewport({ ratio: 1 });
+    await expect(board(page, 'Champion bot').getByText('−100'), size).toBeInViewport({ ratio: 1 });
+    await say({ events: [event('P-CROSS')] });
+    await expect.poll(() => cardsClearOfBoard(page), `a card at ${size}`).toBe(true);
   }
 });

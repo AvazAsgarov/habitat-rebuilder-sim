@@ -38,15 +38,6 @@
   display: none;
 }
 
-/* Two rows are compared by their places. The numbers are for those who listen. */
-.has-rival .drill-row strong {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 /* Beside the big number the clock of the match is only the latest end. */
 .drill-steps .clock {
   display: flex;
@@ -179,7 +170,7 @@
 }
 
 /* The board is wide here, so a penalty finds its place below it. */
-@media (max-width: 1100px) {
+@container page (width <= 75rem) {
   .is-drill:not([hidden]) ~ .speed-line {
     max-width: 15rem;
   }
@@ -189,7 +180,7 @@
   }
 }
 
-@media (max-width: 1000px) {
+@container page (width <= 71rem) {
   .scoreboard.drill-board {
     grid-template-columns: 7.6rem auto 7.6rem;
   }

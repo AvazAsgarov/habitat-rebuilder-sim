@@ -1,6 +1,8 @@
+/** Eyes and fingers: sees the world as it is now and presses keys. Every other file uses it. */
 import type { RobotDefinition } from '../../robots/types';
 import { headingOf } from '../../shared/math';
 import { createRandom, type Random } from '../../shared/random';
+import { robotOf } from '../../sim/robot-of';
 import { IDLE, type RobotCommand, type RobotState, type WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
 import { ArmDriver } from '../arm-driver';
@@ -20,7 +22,6 @@ export interface Stand {
 
 const NONE: ReadonlySet<Action> = new Set();
 
-/** Eyes and fingers: sees the world as it is now and presses keys. Every other file uses it. */
 export class Player {
   state!: WorldState;
   /** What the keys of the last step tell the robot. It follows them with a delay. */
@@ -60,7 +61,7 @@ export class Player {
   }
 
   get own(): RobotState {
-    return this.state.robots.find((robot) => robot.team === this.team)!;
+    return robotOf(this.state, this.team);
   }
 
   get stand(): Stand {

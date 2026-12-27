@@ -2,59 +2,67 @@
 import type { SavedOpponent, SavedResult } from '../../../progress/types';
 import type { Team } from '../../../spec/field';
 import type { TreeValue } from '../../../spec/rules';
+import { modeOf, modeTitle, robotName } from '../../logic/catalogue';
 import { formatDate, formatMeasure, formatPoints } from '../../logic/format';
 import { conditionsOf, opponentName } from '../../logic/names';
 import { duelLine, friendsLine } from '../../logic/record';
+import { SIDE_NAMES } from '../../logic/team-words';
+import { askOnce } from '../../parts/ask-once';
+import { button } from '../../parts/button';
 import { el } from '../../parts/dom';
 import { starRow } from '../../parts/stars';
 import type { UiData } from '../../types';
 import { createBests, headRow } from './bests';
-import { createRemove } from './remove';
 import type { HomeState } from './state';
 
 /** What fits next to the best scores without scrolling. */
 const SHOWN_AT_FIRST = 7;
 
+/** Every browser with the engine of Safari does it. Their maker stands in `navigator.vendor`. */
+const FORGETS = 'Safari deletes your results when you do not open this page for 7 days.';
+const isForgetful = (): boolean => navigator.vendor.startsWith('Apple');
+
 export function createResultList(data: UiData, clear: () => void) {
-  const { modes, robots } = data;
   const bests = createBests(data);
   const rows = el('tbody', {});
   let all = false;
   let last: readonly SavedResult[] = [];
   let countsFor: TreeValue = 140;
-  const more = el('button', { type: 'button', class: 'link-button' });
-  more.addEventListener('click', () => {
+  const more = button('link-button', () => {
     all = !all;
     listMatches();
   });
   const filled = el(
     'div',
-    { class: 'filled' },
+    {},
     el('h2', {}, 'Your best'),
     bests.element,
     el('h2', {}, 'Played last'),
     el('table', { class: 'matches' }, headRow('When', 'What', 'Trees', 'Penalties', 'Score'), rows),
     more,
+    isForgetful() ? el('p', { class: 'choice-note' }, FORGETS) : null,
   );
   const empty = el(
     'p',
     { class: 'empty', tabindex: -1 },
     'No results yet. Finish a match or a drill to see it here.',
   );
-  const remove = createRemove(() => {
-    clear();
-    // The button that had the focus is gone; what is there instead gets it.
-    empty.focus();
-  });
-
-  const modeOf = (id: string) => modes.find((mode) => mode.id === id);
-  const robotName = (id: string): string =>
-    robots.find((robot) => robot.id === id)?.name ?? 'Retired robot';
+  const remove = askOnce(
+    {
+      ...{ button: 'Delete all results', question: 'Delete every result and every star?' },
+      ...{ yes: 'Yes, delete', no: 'No, keep them' },
+    },
+    () => {
+      clear();
+      // The button that had the focus is gone; what is there instead gets it.
+      empty.focus();
+    },
+  );
 
   /** How a match against a bot ended, with the bot's robot when it was another one. */
   function duel({ opponent, drill, ...own }: SavedResult): HTMLElement | null {
     if (!opponent?.skill || drill) return null;
-    const other = opponent.robotId === own.robotId ? '' : ` (${robotName(opponent.robotId)})`;
+    const other = opponent.robotId === own.robotId ? '' : ` (${robotName(data, opponent.robotId)})`;
     const name = `${opponentName(opponent)}${other}`;
     return el('span', {}, duelLine({ ...own, opponent }, name));
   }
@@ -67,7 +75,7 @@ export function createResultList(data: UiData, clear: () => void) {
 
   function drillCell({ modeId, drill }: SavedResult): HTMLElement {
     const { value, stars } = drill!;
-    const unit = modeOf(modeId)?.drill?.measure.unit;
+    const unit = modeOf(data, modeId).drill?.measure.unit;
     if (value === null || !unit) return el('td', { colspan: 3 }, 'Did not count');
     return el(
       'td',
@@ -79,7 +87,8 @@ export function createResultList(data: UiData, clear: () => void) {
 
   /** Says when a tree gave other points than now: such a score is missing in the table above. */
   function conditions(result: SavedResult): string {
-    const { title, drill } = modeOf(result.modeId) ?? { title: result.modeId };
+    const { drill } = modeOf(data, result.modeId);
+    const title = modeTitle(data, result.modeId);
     const { situation } = result.drill ?? {};
     // One of today's situations, or a new one.
     const name = situation && drill?.situations?.prepared.find(({ id }) => id === situation)?.title;
@@ -96,8 +105,13 @@ export function createResultList(data: UiData, clear: () => void) {
   /** Two friends, each in their colour. Of the other one only the score is saved. */
   function friendsRow(result: SavedResult, opponent: SavedOpponent): HTMLElement {
     const score = (team: Team, points: number): HTMLElement =>
-      el('b', { class: 'team-score', 'data-owner': team }, formatPoints(points));
-    const [blue, red] = [result, opponent].map(({ robotId }) => robotName(robotId));
+      el(
+        'b',
+        { class: 'team-score', 'data-owner': team },
+        el('small', {}, `${SIDE_NAMES[team]} `),
+        el('span', {}, formatPoints(points)),
+      );
+    const [blue, red] = [result, opponent].map(({ robotId }) => robotName(data, robotId));
     return el(
       'tr',
       {},
@@ -125,7 +139,7 @@ export function createResultList(data: UiData, clear: () => void) {
       el(
         'td',
         {},
-        el('strong', {}, robotName(result.robotId)),
+        el('strong', {}, robotName(data, result.robotId)),
         el('span', {}, conditions(result)),
         duel(result),
       ),

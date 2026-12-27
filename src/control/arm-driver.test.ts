@@ -4,7 +4,7 @@ import { scene } from '../rules/testing/scene';
 import { rotate, scale } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { DRIVE_MOTOR, WHEEL } from '../spec/kit';
-import { isOnBumper } from './bumper-hint';
+import { isOnBumper } from './bumper';
 import { ArmDriver, KEYS } from './index';
 import type { Action, AssistLevel } from './types';
 

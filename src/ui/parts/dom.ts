@@ -1,7 +1,8 @@
 /** The few helpers that build and update the page. */
+import { walk } from '../logic/walk';
 
-type Attributes = Readonly<Record<string, string | number | boolean | undefined>>;
-type Child = Node | string | null | undefined;
+export type Attributes = Readonly<Record<string, string | number | boolean | undefined>>;
+export type Child = Node | string | null | undefined;
 
 /** Creates an element. `true` sets an empty attribute; `false` and `undefined` leave it out. */
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -47,10 +48,13 @@ export const liveText = (node: Node): ((text: string) => void) =>
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const reducedMotion = (): boolean => calm.matches;
 
-/** While this page is shown, Tab goes round in it, and never out of it to the browser. */
+/**
+ * While this page is shown, Tab goes round in it, and never out of it to the browser. A dialog in a page
+ * that does the same has to be made first.
+ */
 export function keepTabIn(page: HTMLElement): void {
   window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab' || !page.checkVisibility()) return;
+    if (event.key !== 'Tab' || event.defaultPrevented || !page.checkVisibility()) return;
     const stops = [...page.querySelectorAll('button')].filter(
       (button) => button.tabIndex >= 0 && !button.disabled && button.checkVisibility(),
     );
@@ -61,6 +65,10 @@ export function keepTabIn(page: HTMLElement): void {
   });
 }
 
+/** It grows with the window and with the text size that the player has chosen. */
+export const remInPixels = (): number =>
+  parseFloat(getComputedStyle(document.documentElement).fontSize);
+
 /** The up and down arrows walk through a column of buttons, as in a game menu. */
 export function walkWithArrows(column: HTMLElement): void {
   column.addEventListener('keydown', (event) => {
@@ -70,6 +78,6 @@ export function walkWithArrows(column: HTMLElement): void {
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (at < 0) return;
     event.preventDefault();
-    buttons[(at + step + buttons.length) % buttons.length]?.focus();
+    buttons[walk(at, step, buttons.length)]?.focus();
   });
 }

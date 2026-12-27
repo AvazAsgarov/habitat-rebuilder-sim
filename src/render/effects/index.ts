@@ -13,17 +13,16 @@ import type { StakeMark } from '../marks';
 import { Leaves } from './leaves';
 import { stanceAt } from './motion';
 import { effectOf, sizeOf, textOf } from './plan';
-import { Screen } from './screen';
+import { Screen, type Line } from './screen';
 import { MOST_SHOWN, Stories, type Story } from './stories';
 
-/** Height of the points as a share of the picture, and its limits in CSS pixels. */
-const TEXT = { share: 0.044, least: 19, most: 46 } as const;
-/** Height of the number of a rule, in the same way. */
-const NUMBER = { share: 0.032, least: 14, most: 32 } as const;
+const POINTS: Line = { share: 0.044, most: 46, least: 1.36 };
+/** The number of a rule. */
+const NUMBER: Line = { share: 0.032, most: 32, least: 1 };
 /** What is at stake at a place, and the metres that it stands over it. */
-const STAKE = { share: 0.034, least: 19, most: 34, over: 0.03 } as const;
-/** Height of the numbers that count pieces in a replay. */
-const COUNT = { share: 0.036, least: 15, most: 36 } as const;
+const STAKE = { share: 0.034, most: 34, least: 1.36, over: 0.03 } as const;
+/** The numbers that count pieces in a replay. */
+const COUNT: Line = { share: 0.036, most: 36, least: 1.08 };
 /** The opponent's effects are smaller and paler. */
 const OTHER = { size: 0.76, strength: 0.9 } as const;
 /** Metres between the place and the text beside it: room for the claw and the aim ring. */
@@ -88,6 +87,8 @@ export class Effects {
   private paused = false;
   /** Seconds for which a banner still hangs under the boards. */
   private banner = 0;
+  /** Of the page, in CSS pixels. */
+  private rem = 16;
   /** Pictures in which everything is drawn unseen, so that the first real effect costs nothing. */
   private rehearsal = 0;
 
@@ -106,6 +107,10 @@ export class Effects {
     this.forget();
     this.numbers = [];
     this.rehearsal = 2;
+  }
+
+  resize(rem: number): void {
+    this.rem = rem;
   }
 
   /** All news that is on screen, or waits for a place there, never happened. */
@@ -149,7 +154,7 @@ export class Effects {
     painter.begin(width, height);
     for (const leaves of this.leaves) leaves.hide();
     if (this.rehearsal > 0) this.rehearse();
-    const screen = new Screen(camera, width, height, this.banner > 0);
+    const screen = new Screen(camera, width, height, this.rem, this.banner > 0);
     const taken: Box[] = [];
     for (const robot of robots) {
       if (robot.team !== this.player) taken.push(...this.mark(robot, screen));
@@ -180,8 +185,8 @@ export class Effects {
     camera.updateMatrixWorld();
     painter.begin(width, height);
     for (const leaves of this.leaves) leaves.hide();
-    const screen = new Screen(camera, width, height, false);
-    const tall = clamp(height * COUNT.share, COUNT.least, COUNT.most);
+    const screen = new Screen(camera, width, height, this.rem);
+    const tall = screen.heightOf(COUNT);
     const seen = pieces
       .map(({ at, rims }, i) => ({ i, at, ...boxAround(rims, screen) }))
       .filter(({ at }) => screen.find(at).isSeen);
@@ -219,7 +224,7 @@ export class Effects {
     // What the opponent does outside of the picture is no news. Own news waits at the edge.
     if (!own && !place.isSeen) return [];
 
-    const line = clamp(screen.height * TEXT.share, TEXT.least, TEXT.most);
+    const line = screen.heightOf(POINTS);
     const full = line * sizeOf(points) * (own ? 1 : OTHER.size);
     const sign: Sign = { kind, team, text: textOf(story), word: own ? 'YOU' : this.others[team] };
     const size = this.painter.extent(sign, full);
@@ -247,7 +252,7 @@ export class Effects {
 
   /** Each stands over its place, and higher when another one is there. */
   private drawStakes(stakes: readonly StakeMark[], screen: Screen, taken: Box[]): void {
-    const height = clamp(screen.height * STAKE.share, STAKE.least, STAKE.most);
+    const height = screen.heightOf(STAKE);
     const near = [...stakes].sort((a, b) => screen.distanceTo(a.at) - screen.distanceTo(b.at));
     for (const { at, points } of near) {
       const place = screen.find(at);
@@ -262,7 +267,7 @@ export class Effects {
   }
 
   private drawNumbers({ rooms, keepClear }: Measured, screen: Screen, taken: Box[]): void {
-    const height = clamp(screen.height * NUMBER.share, NUMBER.least, NUMBER.most);
+    const height = screen.heightOf(NUMBER);
     const sizeOf = ({ mm }: RoomMark): Size => this.painter.numberExtent(textFor(mm), height);
     const clear = keepClear.map((corners) => boxAround(corners, screen));
     this.numbers = placeNumbers(rooms, screen, sizeOf, [...taken, ...clear], this.numbers);

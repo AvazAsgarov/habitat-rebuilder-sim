@@ -1,3 +1,4 @@
+/** One state of the world with its contacts sorted by what the rules ask for. */
 import type { BodyRef, PieceState, WorldState } from '../sim/types';
 import { CONTAINER_SPOTS, type Team } from '../spec/field';
 
@@ -52,7 +53,6 @@ function addTo(lists: Map<number, number[]>, key: number, value: number): void {
   else lists.set(key, [value]);
 }
 
-/** One state of the world with its contacts sorted by what the rules ask for. */
 export class StateView {
   /** Pieces on the mat or the bumper. */
   readonly onGround = new Set<number>();

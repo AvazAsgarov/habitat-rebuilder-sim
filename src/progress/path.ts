@@ -24,7 +24,9 @@ export type Target =
   /** A whole match with so many trees and without a penalty. */
   | { readonly kind: 'clean'; readonly trees: number }
   /** More points than this bot, or than a better one. */
-  | { readonly kind: 'win'; readonly bot: BotSkill };
+  | { readonly kind: 'win'; readonly bot: BotSkill }
+  /** All matches of a tournament, whoever won them. */
+  | { readonly kind: 'tournament' };
 
 export interface Skill {
   readonly id: string;
@@ -151,6 +153,13 @@ export const SKILLS: readonly Skill[] = [
     target: { kind: 'win', bot: 'champion' },
     bot: 'champion',
   },
+  {
+    id: 'tournament',
+    title: 'Play a tournament',
+    why: 'One good match is luck. Five are skill.',
+    modeIds: ['tournament'],
+    target: { kind: 'tournament' },
+  },
 ];
 
 /** Everything that is known about a player. */
@@ -201,10 +210,11 @@ export const proofs = (results: readonly SavedResult[]): readonly SavedResult[] 
 /**
  * Whether a match can still do this step after its driver went back so often. Who goes back can try
  * as often as it takes, so from the first time on only the first things that a new player does count.
+ * Nobody can go back in a tournament, so that never closes its step.
  * This is the one place that knows it: the match asks here, and `lacks` does for a match that is over.
  */
 export const isOpenAfter = ({ target }: Skill, rewinds: number): boolean =>
-  rewinds === 0 || isEarly(target);
+  rewinds === 0 || target.kind === 'tournament' || isEarly(target);
 
 /** What a new player does first. It counts wherever it is done: in practice and in a drill, too. */
 const isEarly = (target: Target): boolean =>
@@ -317,7 +327,9 @@ export type Lack =
   /** The bot had as many points or more, or it was an easier one. */
   | 'points'
   /** Only drills give them, see `shareOf`. */
-  | 'stars';
+  | 'stars'
+  /** No single match shows it: whoever keeps the table tells when the last one is over. */
+  | 'tournament';
 
 /**
  * Everything that this result lacks for a skill. What a new player does first counts in every mode,
@@ -367,6 +379,8 @@ export function lacks(result: SavedResult, skill: Skill): readonly Lack[] {
         BOT_SKILLS.indexOf(opponent.skill) >= BOT_SKILLS.indexOf(target.bot);
       return [...rewind, ...whole, ...lack('points', !isBeaten)];
     }
+    case 'tournament':
+      return ['tournament'];
   }
 }
 

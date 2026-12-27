@@ -1,3 +1,4 @@
+/** Drives what it holds along a way, and aims at each stop as it aims at a piece. */
 import type { RobotDefinition } from '../../robots/types';
 import type { Team } from '../../spec/field';
 import { aimAt } from './carrying';
@@ -6,7 +7,6 @@ import { KeyDriver } from './key-driver';
 import type { AutopilotOptions } from './options';
 import type { Keys } from './player';
 
-/** Drives what it holds along a way, and aims at each stop as it aims at a piece. */
 export class Courier extends KeyDriver {
   constructor(
     robot: RobotDefinition,

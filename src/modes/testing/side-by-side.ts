@@ -1,11 +1,10 @@
 /** Matches in which each team presses the keys of a tape, alone or beside the other one. */
 import { Autopilot } from '../../control/autopilot';
 import { getRobot } from '../../robots';
-import { createWorld } from '../../sim';
-import type { World, WorldSetup, WorldState } from '../../sim/types';
+import type { WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
-import { Session, type SessionOptions, type SessionUpdate } from '../index';
-import type { Step } from './taped-match';
+import type { Session, SessionOptions, SessionUpdate } from '../index';
+import { startMatch, type Step } from './taped-match';
 
 const RATE = 120;
 /** The first block stands in its container. */
@@ -17,24 +16,10 @@ const open: Session[] = [];
 export const closeAll = (): void => open.splice(0).forEach((session) => session.dispose());
 
 export async function start(change: Partial<SessionOptions>) {
-  let seen!: WorldState;
-  const makeWorld = async (setup: WorldSetup): Promise<World> => {
-    const world = await createWorld(setup);
-    const observe = world.observe.bind(world);
-    world.observe = () => (seen = observe());
-    return world;
-  };
-  const session = await Session.create(
-    {
-      ...{ modeId: 'solo-match', robotId: ROBOTS.blue, team: 'blue', seed: 5 },
-      ...{ level: 'easy', treeValue: 140 },
-      ...change,
-    },
-    makeWorld,
-  );
+  const { session, look } = await startMatch({ robotId: ROBOTS.blue, ...change });
   open.push(session);
   while (session.update().status.phase === 'countdown') session.step();
-  return { session, look: () => seen };
+  return { session, look };
 }
 
 type Keys = Partial<Record<Team, (state: WorldState) => Step>>;

@@ -4,7 +4,7 @@ import { duelSetup } from '../setup';
 import type { ModeDefinition, SessionOptions } from '../types';
 import { MATCHES, SEEDS } from './matches';
 
-export { MATCHES } from './matches';
+export { FINGERPRINTS, MATCHES } from './matches';
 export * from './calls';
 export { CallBook, type EndAnswer } from './call-book';
 export { END_RULES } from './final';
@@ -24,7 +24,6 @@ export const judging: ModeDefinition = {
   title: 'Be the referee',
   summary: 'Two bots break the rules',
   group: 'think',
-  teaches: 'Every rule, and to see at once when somebody breaks it',
   seconds: MATCH_SECONDS,
   opponent: 'bot',
   isJudged: true,

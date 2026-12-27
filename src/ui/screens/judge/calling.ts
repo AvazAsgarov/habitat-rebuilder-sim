@@ -6,23 +6,14 @@ import { rulingWords } from '../../logic/judge-words';
 import { judgeKey, ruleKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { el, onChange, reducedMotion } from '../../parts/dom';
-import { keycap } from '../../parts/keycaps';
 import { repaint, rulePicture } from '../../parts/rule-pictures';
 import type { JudgeActions, JudgeState, Ruling } from '../../types';
 import { keyButton } from './key-button';
 
-/** One of several answers, with its key. */
-export function answerButton(look: string, key: string, act: () => void, ...content: Node[]) {
-  const button = el('button', { type: 'button', class: look }, ...content, keycap(key));
-  button.addEventListener('mousedown', (event) => event.preventDefault());
-  button.addEventListener('click', act);
-  return button;
-}
-
 export function createCalling(judge: () => JudgeActions) {
   const teams = TEAMS.map((team) => ({
     team,
-    button: answerButton(
+    button: keyButton(
       `call-team call-${team}`,
       judgeKey(team),
       () => judge().chooseTeam(team),
@@ -31,7 +22,7 @@ export function createCalling(judge: () => JudgeActions) {
   }));
   const rules = PLAY_RULES.map((rule, i) => ({
     rule,
-    button: answerButton(
+    button: keyButton(
       'call-rule',
       ruleKey(i),
       () => judge().chooseRule(rule),
@@ -83,7 +74,7 @@ export function createCalling(judge: () => JudgeActions) {
         rules.map(({ button }) => button),
       ),
       answer,
-      keyButton('Go on', judgeKey('whistle'), () => judge().goOn(), 'button button-with-key'),
+      keyButton('button button-with-key', judgeKey('whistle'), () => judge().goOn(), 'Go on'),
     ),
     draw({ team, rule, ruling }: JudgeState) {
       setAnswer(ruling);

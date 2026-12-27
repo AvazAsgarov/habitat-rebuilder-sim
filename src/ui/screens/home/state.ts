@@ -1,3 +1,4 @@
+import type { Tournament } from '../../../modes/tournament';
 import type { ModeDefinition } from '../../../modes/types';
 import type { BestRun, Marks, Step } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
@@ -14,4 +15,6 @@ export interface HomeState {
   readonly path: readonly Step[];
   /** Of the matches that the player has judged. */
   readonly marks: Marks;
+  /** The tournament that goes on, or one with other teams that nobody has begun. */
+  readonly day: Tournament;
 }

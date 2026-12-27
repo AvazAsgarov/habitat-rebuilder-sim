@@ -130,13 +130,3 @@
 .results .empty {
   max-width: 24rem;
 }
-
-.remove p {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.remove p span {
-  margin-right: auto;
-}

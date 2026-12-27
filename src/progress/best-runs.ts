@@ -4,6 +4,7 @@
  * - `Logbook` holds the list. It comes from `loadBestRuns()`, grows with `keepBestRun(...)`, and
  *   reaches the menus with `showHome` and the result with `AboutResult.bestRun`.
  * - `bestRun(runs, { modeId, robotId, pace })` is the one to beat, or null.
+ * - `drillRecord(runs, modeId, robotId)` is the best one of all speeds, or null.
  * - `isOutdated(run)`: the robots drove differently then. Show it and say from which version it is
  *   (`run.version`). The first run of today that counts takes its place, better or not.
  * - `run.steps`: when each step was done, to say live how far ahead the player is. The clock of the
@@ -68,6 +69,23 @@ export const bestRun = (runs: readonly BestRun[], course: Course): BestRun | nul
 
 const nameOf = ({ modeId, robotId, pace, situation }: Course): string =>
   JSON.stringify([modeId, robotId, pace, situation]);
+
+/**
+ * The best run with this robot, at any speed: the run says at which. One of an older version counts only
+ * until there is one of this version.
+ */
+export function drillRecord(
+  runs: readonly BestRun[],
+  modeId: string,
+  robotId: string,
+): BestRun | null {
+  const own = runs.filter((run) => run.modeId === modeId && run.robotId === robotId);
+  const present = own.filter((run) => !isOutdated(run));
+  return (present.length > 0 ? present : own).reduce<BestRun | null>(
+    (best, run) => (best && !isBetter(run, best) ? best : run),
+    null,
+  );
+}
 
 export const isOutdated = (run: Pick<BestRun, 'edition'>): boolean => run.edition !== EDITION;
 
@@ -143,8 +161,11 @@ function onePerCourse(runs: readonly BestRun[]): BestRun[] {
 function beats(run: BestRun, other: BestRun): boolean {
   if (isOutdated(run) !== isOutdated(other)) return isOutdated(other);
   if (run.edition !== other.edition) return Date.parse(run.date) > Date.parse(other.date);
-  return run.better === 'higher' ? run.value > other.value : run.value < other.value;
+  return isBetter(run, other);
 }
+
+const isBetter = (run: BestRun, other: BestRun): boolean =>
+  run.better === 'higher' ? run.value > other.value : run.value < other.value;
 
 /** Older than every edition: such a run is shown as outdated. */
 const BEFORE_EDITIONS = 0;

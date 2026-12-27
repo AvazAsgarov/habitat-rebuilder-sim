@@ -1,33 +1,24 @@
 /** A match for a step of the path that ends without it says what was missing, and what to do before. */
 import type { Page } from '@playwright/test';
-import type { MatchResult, SessionStatus } from '../../src/modes/types';
+import type { MatchResult } from '../../src/modes/types';
 import { ROBOTS } from '../../src/robots';
-import { side, trees, type Counts } from '../../src/ui/logic/testing';
+import { matchResult, robotStatus, side, trees, type Counts } from '../../src/ui/logic/testing';
+import { display, expectAboveButtons, hintLine, resultPage } from './pages';
 import { playFor } from './play-for';
 import { expect, test } from './problems';
+import { pressUntil } from './quiet-keys';
 
-const display = (page: Page) => page.getByLabel('Match display');
-const line = (page: Page) => display(page).locator('.message');
-const end = (page: Page) => page.getByLabel('Result', { exact: true });
-const missing = (page: Page) => end(page).locator('.not-yet');
+const missing = (page: Page) => resultPage(page).locator('.not-yet');
 
-const ended = (counts: Counts, change: Partial<MatchResult> = {}): MatchResult => ({
-  ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm', team: 'blue' },
-  ...{ seed: 1, treeValue: 140, seconds: 180, rewinds: 0, ...side('blue', counts), ...change },
-});
+const ended = (counts: Counts, change: Partial<MatchResult> = {}): MatchResult =>
+  matchResult({ ...side('blue', counts), ...change });
 
 /** Reads what was missing without scrolling, and the buttons cover nothing of it. */
 async function expectMissing(page: Page, title: string, text: string | RegExp): Promise<void> {
   await expect(missing(page).getByRole('heading')).toHaveText(`Not yet: ${title}`);
   await expect(missing(page).locator('p')).toHaveText(text);
-  await expect(end(page).locator('.next-step')).toHaveCount(1);
-  await expect(missing(page)).toBeInViewport({ ratio: 1 });
-  for (const button of await end(page).getByRole('button').all()) {
-    await expect(button).toBeInViewport({ ratio: 1 });
-  }
-  const words = (await missing(page).boundingBox())!;
-  const menu = (await end(page).locator('.menu').boundingBox())!;
-  expect(words.y + words.height).toBeLessThanOrEqual(menu.y);
+  await expect(resultPage(page).locator('.next-step')).toHaveCount(1);
+  await expectAboveButtons(page, missing(page));
 }
 
 for (const [width, height] of [
@@ -39,20 +30,17 @@ for (const [width, height] of [
 
     test('a match without a penalty goes on after the tree, to the end', async ({ page }) => {
       const say = await playFor(page, 'clean-match');
-      await expect(line(page)).toHaveText('Build a tree. Get no penalty until 0:00.');
+      await expect(hintLine(page)).toHaveText('Build a tree. Get no penalty until 0:00.');
       await say({ status: { scores: { blue: side('blue', trees(1)).score } } });
-      await expect(line(page)).toHaveText('Now no penalty, nothing loose or held at 0:00.');
+      await expect(hintLine(page)).toHaveText('Now no penalty, nothing loose or held at 0:00.');
       const loose = trees(1, { 'P-LOOSE': 1 });
       await say({ status: { scores: { blue: side('blue', loose).score } } });
-      await expect(line(page)).toHaveText('A piece lies loose on your side. Put it away.');
+      await expect(hintLine(page)).toHaveText('A piece lies loose on your side. Put it away.');
 
       await say({ result: ended(loose, { seconds: 39 }) });
       const title = 'Play without a penalty';
       await expectMissing(page, title, 'It ended 2:21 too early. Penalty: Loose piece.');
-      await expect(async () => {
-        await page.keyboard.press('Enter');
-        await expect(display(page)).toBeVisible({ timeout: 500 });
-      }).toPass({ timeout: 30_000 });
+      await pressUntil(page, 'Enter', () => expect(display(page)).toBeVisible({ timeout: 500 }));
     });
 
     test('a drill says which stars the step needs', async ({ page }) => {
@@ -64,7 +52,7 @@ for (const [width, height] of [
 
     test('a match against a bot that nobody won', async ({ page }) => {
       const say = await playFor(page, 'beat-rookie');
-      await expect(line(page)).toHaveText('Get more points than Rookie.');
+      await expect(hintLine(page)).toHaveText('Get more points than Rookie.');
       const { score, log } = side('red', trees(1));
       const opponent = {
         robotId: ROBOTS[0]!.id,
@@ -105,37 +93,20 @@ for (const [width, height] of [
       } as const;
       await say({ result: ended({}, { modeId: 'bot-match', opponent, seconds: 60 }) });
       await expectMissing(page, 'Beat Rookie', 'It ended 2:00 too early.');
-      await expect(end(page).getByText('No winner')).toHaveCount(0);
+      await expect(resultPage(page).getByText('No winner')).toHaveCount(0);
     });
   });
 }
 
 test('a cone in the hand is not a first block', async ({ page }) => {
   const say = await playFor(page, 'first-block');
-  const robot: SessionStatus['robot'] = {
-    team: 'blue',
-    ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: true, isHandOpening: false },
-    ...{
-      carrying: 1,
-      cones: 1,
-      rescueIn: null,
-      isStuckOnBumper: false,
-      isHandAtBumper: false,
-      isHandInContainer: false,
-      wayOffCone: null,
-      wayFree: null,
-      isRescueAsked: false,
-      isRescueFree: false,
-      isKeepingFree: false,
-    },
-    loose: 0,
-  };
+  const robot = robotStatus({ gripClosed: true, carrying: 1, cones: 1 });
   await say({ status: { robot } });
-  await expect(line(page)).toHaveText('A block comes first. Put the cone back:2Space');
+  await expect(hintLine(page)).toHaveText('A block comes first. Put the cone back:2Space');
   await say({ status: { robot: { ...robot, toolPoint: [-1, 0.2, -1] } } });
-  await expect(line(page)).toHaveText('A block comes first. Take the cone back.');
+  await expect(hintLine(page)).toHaveText('A block comes first. Take the cone back.');
   await say({ status: { robot: { ...robot, cones: 0, toolPoint: [-1, 0.2, -1] } } });
-  await expect(line(page)).toHaveText('Drive to a blue container and set it in:4Space3');
+  await expect(hintLine(page)).toHaveText('Drive to a blue container and set it in:4Space3');
 
   await say({ result: ended({}, { seconds: 50 }) });
   await expectMissing(page, 'Place a block', 'No block stands flat in a container.');

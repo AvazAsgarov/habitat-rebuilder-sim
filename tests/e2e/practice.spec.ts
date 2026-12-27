@@ -1,37 +1,17 @@
 /** Going back makes a match practice. The player is told before, at the press and on the result. */
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { MatchResult } from '../../src/modes/types';
 import { SKILLS } from '../../src/progress/path';
-import { ROBOTS } from '../../src/robots';
-import { side, trees } from '../../src/ui/logic/testing';
+import { matchResult, side, trees } from '../../src/ui/logic/testing';
 import { makeUp } from './made-up';
+import { display, expectAboveButtons, hintLine, pauseMenu, resultPage, startMatch } from './pages';
 import { playFor } from './play-for';
 import { expect, test } from './problems';
+import { pressUntil } from './quiet-keys';
 import { result, visitWith } from './visit';
 
-const display = (page: Page) => page.getByLabel('Match display');
-const line = (page: Page) => display(page).locator('.message');
-const end = (page: Page) => page.getByLabel('Result', { exact: true });
-
-const finished = (
-  count: number,
-  rewinds: number,
-  change: Partial<MatchResult> = {},
-): MatchResult => ({
-  ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm', team: 'blue' },
-  ...{ seed: 1, treeValue: 140, seconds: 100, rewinds, ...side('blue', trees(count)), ...change },
-});
-
-/** All the buttons are in view, and nothing covers these words. */
-async function expectAboveButtons(page: Page, words: Locator): Promise<void> {
-  await expect(words).toBeInViewport({ ratio: 1 });
-  for (const button of await end(page).getByRole('button').all()) {
-    await expect(button).toBeInViewport({ ratio: 1 });
-  }
-  const text = (await words.boundingBox())!;
-  const menu = (await end(page).locator('.menu').boundingBox())!;
-  expect(text.y + text.height).toBeLessThanOrEqual(menu.y);
-}
+const finished = (count: number, rewinds: number, change: Partial<MatchResult> = {}): MatchResult =>
+  matchResult({ seconds: 100, rewinds, ...side('blue', trees(count)), ...change });
 
 for (const [width, height] of [
   [1280, 720],
@@ -42,7 +22,7 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     const say = await playFor(page, 'three-trees');
-    await expect(line(page)).toHaveText('Build 3 trees. You have 0.');
+    await expect(hintLine(page)).toHaveText('Build 3 trees. You have 0.');
     // Before the press.
     const keys = display(page).locator('.key-help');
     await expect(keys).toContainText('5 s back (practice)');
@@ -53,33 +33,30 @@ for (const [width, height] of [
     const plate = display(page).locator('.rewinds');
     await expect(plate).toHaveText('1 rewindPractice: no best score');
     await expect(plate).toBeInViewport({ ratio: 1 });
-    await expect(line(page)).toHaveText('You went back. This step needs a new match:Esc');
+    await expect(hintLine(page)).toHaveText('You went back. This step needs a new match:Esc');
     await expect(display(page).getByRole('status')).toHaveText(/^You went back\..*new match: Esc$/);
 
     // Three trees do nothing now, and the line does not count them.
     await say({ status: { scores: { blue: side('blue', trees(3)).score } } });
     await expect(display(page).getByText('420', { exact: true })).toBeVisible();
-    await expect(line(page)).toHaveText('You went back. This step needs a new match:Esc');
+    await expect(hintLine(page)).toHaveText('You went back. This step needs a new match:Esc');
     await expect(display(page).locator('.banner')).toBeHidden();
 
     await say({ result: finished(3, 1) });
     // One place says what the step was missing, and the note on practice does not say it again.
-    const missing = end(page).locator('.not-yet');
+    const missing = resultPage(page).locator('.not-yet');
     await expect(missing.getByRole('heading')).toHaveText('Not yet: Three trees in one match');
     await expect(missing.locator('p')).toHaveText('It counts only without going back.');
-    const verdict = end(page).getByText('With rewinds it is practice, not a best score.');
-    await expect(end(page).locator('.step-done')).toHaveCount(0);
-    await expect(end(page).locator('.next-step')).toHaveCount(1);
+    const verdict = resultPage(page).getByText('With rewinds it is practice, not a best score.');
+    await expect(resultPage(page).locator('.step-done')).toHaveCount(0);
+    await expect(resultPage(page).locator('.next-step')).toHaveCount(1);
     await expectAboveButtons(page, missing);
     await expectAboveButtons(page, verdict);
 
     // The next match is for the same step, and it is open again.
     await say({ status: { rewinds: 0, scores: { blue: side('blue', {}).score } } });
-    await expect(async () => {
-      await page.keyboard.press('Enter');
-      await expect(display(page)).toBeVisible({ timeout: 500 });
-    }).toPass({ timeout: 30_000 });
-    await expect(line(page)).toHaveText('Build 3 trees. You have 0.');
+    await pressUntil(page, 'Enter', () => expect(display(page)).toBeVisible({ timeout: 500 }));
+    await expect(hintLine(page)).toHaveText('Build 3 trees. You have 0.');
     await expect(plate).toBeHidden();
   });
 }
@@ -134,14 +111,14 @@ for (const [width, height] of [
     const loose = side('blue', trees(3, { 'P-LOOSE': 1, 'P-WALL': 1 }));
     await say({ status: { rewinds: 1, scores: { blue: loose.score } } });
     // Going back wins over everything else that is wrong for the step.
-    await expect(line(page)).toHaveText('You went back. This step needs a new match:Esc');
+    await expect(hintLine(page)).toHaveText('You went back. This step needs a new match:Esc');
     await say({ result: finished(3, 1, { seconds: 180, ...loose }) });
-    const missing = end(page).locator('.not-yet');
+    const missing = resultPage(page).locator('.not-yet');
     await expect(missing.getByRole('heading')).toHaveText('Not yet: Play without a penalty');
     await expect(missing.locator('p')).toHaveText(
       'It counts only without going back. Penalties: Touching the wall, Loose piece.',
     );
-    const verdict = end(page).getByText(
+    const verdict = resultPage(page).getByText(
       'With rewinds it is practice, and "Three trees in one match" is not done.',
     );
     await expectAboveButtons(page, missing);
@@ -153,21 +130,23 @@ test('a first tree counts, however often the player went back', async ({ page })
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await playFor(page, 'first-tree');
   const goal = 'Build a tree: two blocks and a cone on top.';
-  await expect(line(page)).toHaveText(goal);
+  await expect(hintLine(page)).toHaveText(goal);
   await say({ status: { rewinds: 2 } });
   await expect(display(page).locator('.rewinds')).toHaveText('2 rewindsPractice: no best score');
   await expect(display(page).getByRole('status')).toHaveText('2 rewinds. Practice: no best score');
-  await expect(line(page)).toHaveText(goal);
+  await expect(hintLine(page)).toHaveText(goal);
   await say({ status: { scores: { blue: side('blue', trees(1)).score } } });
   await expect(display(page).locator('.banner')).toHaveText('Step 3 done');
-  await expect(line(page)).toHaveText('Play on, or end the match:Esc');
+  await expect(hintLine(page)).toHaveText('Play on, or end the match:Esc');
 
   // The longest thing to say: one step is done, and two others are not.
   await say({ result: finished(3, 2, { seconds: 180 }) });
-  await expect(end(page).locator('.step-done')).toHaveText('Step 3 of 13 doneFinish a tree');
+  await expect(resultPage(page).locator('.step-done')).toHaveText(
+    `Step 3 of ${SKILLS.length} doneFinish a tree`,
+  );
   await expectAboveButtons(
     page,
-    end(page).getByText(
+    resultPage(page).getByText(
       'With rewinds it is practice, and "Play without a penalty" and "Three trees in one match" are not done.',
     ),
   );
@@ -192,24 +171,22 @@ for (const { name, results, verdict } of [
       steps: SKILLS.map(({ id }) => id),
       results,
     });
-    await page.getByRole('button', { name: /^Start/ }).click();
-    await expect(display(page)).toBeVisible({ timeout: 30_000 });
+    await startMatch(page, page.getByRole('button', { name: /^Start/ }));
     await say({ status: { rewinds: 1 } });
     await expect(display(page).locator('.rewinds')).toBeVisible();
-    await expect(line(page)).toBeHidden();
+    await expect(hintLine(page)).toBeHidden();
     await say({ result: finished(7, 1) });
-    await expect(end(page).getByText(verdict)).toBeVisible();
+    await expect(resultPage(page).getByText(verdict)).toBeVisible();
     // What to try next is still there: no step was lost.
-    await expect(end(page).locator('.next-step')).toBeVisible();
+    await expect(resultPage(page).locator('.next-step')).toBeVisible();
   });
 }
 
 test('the pause names the price before the button is pressed', async ({ page }) => {
   await visitWith(page, { settings: { modeId: 'solo-match' } });
-  await page.getByRole('button', { name: /^Start/ }).click();
-  await expect(display(page)).toBeVisible({ timeout: 30_000 });
+  await startMatch(page, page.getByRole('button', { name: /^Start/ }));
   await page.keyboard.press('Escape');
-  const pause = page.getByRole('dialog', { name: 'Paused' });
+  const pause = pauseMenu(page);
   await expect(pause.getByRole('button', { name: /^5 seconds back/ })).toContainText('Practice');
   await expect(pause.getByText('5 seconds back (practice: no best score)')).toBeVisible();
 });

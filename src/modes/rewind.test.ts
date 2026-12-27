@@ -95,7 +95,7 @@ const HARD: Record<string, (second: Second) => boolean> = {
 
 /** Plays the match once from start to end and writes down what there was. */
 async function playOnce(robotId: string) {
-  const { session, look } = await startMatch(robotId);
+  const { session, look } = await startMatch({ robotId, breakdowns: true });
   const driver = createRoughDriver(robotId);
   const steps: Step[] = [];
   const digests: number[] = [];
@@ -133,7 +133,8 @@ async function playOnce(robotId: string) {
 const missing = new Set(Object.keys(HARD));
 
 describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
-  test('goes on as if the lost seconds had never been', { timeout: 120_000 }, async () => {
+  // It goes back up to 20 times. GitHub needs 20 seconds for that, a busy notebook once took 170.
+  test('goes on as if the lost seconds had never been', { timeout: 400_000 }, async () => {
     const original = await playOnce(robotId);
     const { steps, digests, memories, hard } = original;
     const random = createRandom(11);
@@ -146,7 +147,7 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     ].sort((a, b) => a - b);
     for (const { name } of hard) missing.delete(name);
 
-    const { session } = await startMatch(robotId);
+    const { session } = await startMatch({ robotId, breakdowns: true });
     while (session.update().status.phase === 'countdown') session.step();
     let i = 0;
     const play = (until: number, name: string): void => {

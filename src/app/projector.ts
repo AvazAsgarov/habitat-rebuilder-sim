@@ -1,6 +1,11 @@
-/** Shows the past of a match: it asks the worker for one picture after the other. */
+/**
+ * Fetches pictures of the past from the worker, one question at a time, and puts them on the screen.
+ * The replay and a match to judge both use it.
+ */
+import type { ReplaySpeed } from '../control';
 import type { Clip } from '../modes/clips';
 import type { GameView } from '../render/types';
+import type { SoundView } from '../sound/types';
 import type { FromWorker, ToWorker } from './protocol';
 
 export type Seen = Extract<FromWorker, { type: 'scene' }>;
@@ -24,6 +29,7 @@ export class Projector {
 
   constructor(
     private readonly view: () => GameView,
+    private readonly sound: Pick<SoundView, 'show'>,
     private readonly send: (message: ToWorker) => void,
     /** The camera is at the spot of a scene now. */
     private readonly opened: () => void,
@@ -60,8 +66,11 @@ export class Projector {
     this.send({ type: 'look', time: this.waiting.time });
   }
 
-  /** `shown`: the scene that the pictures belong to now. In its decision it gets its light. */
-  receive({ scene, status }: Seen, shown: () => Clip | null): void {
+  /**
+   * `speed`: how fast the pictures follow each other, for the sound. `shown`: the scene that they
+   * belong to now. In its decision it gets its light.
+   */
+  receive({ scene, status }: Seen, speed: ReplaySpeed, shown: () => Clip | null): void {
     if (!this.waiting) return;
     const { spotOf, time } = this.waiting;
     this.waiting = null;
@@ -73,6 +82,7 @@ export class Projector {
       return this.opened();
     }
     this.view().show(scene, status);
+    this.sound.show(scene, status, time, speed);
     const clip = shown();
     const isDecision = clip !== null && hasSpot(clip) && Math.abs(time - clip.time) < SAME;
     this.view().mark(isDecision ? clip : null);

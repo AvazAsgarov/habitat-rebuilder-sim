@@ -181,7 +181,7 @@
 }
 
 .chart-grid .zero {
-  stroke: #75818a;
+  stroke: var(--ink-faint);
 }
 
 .chart-grid text {
@@ -264,7 +264,7 @@
   width: 100%;
   height: 1.3rem;
   margin: 0;
-  background: linear-gradient(#75818a 0 0) center / calc(100% - 1.25rem) 0.15rem no-repeat;
+  background: linear-gradient(var(--ink-faint) 0 0) center / calc(100% - 1.25rem) 0.15rem no-repeat;
   appearance: none;
   cursor: ew-resize;
 }
@@ -435,7 +435,7 @@
   color: var(--ink-soft);
 }
 
-@media (max-width: 860px) {
+@container page (width <= 61.4rem) {
   .lab-choices {
     grid-template-columns: 1fr 1fr;
   }

@@ -2,6 +2,76 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 1.0.0, not released yet
+
+**Better**
+
+- On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
+- A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
+- A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.
+- The page of each robot also says what a real robot needs and the simulator leaves out: a guard below the chains, a program that saves the fuse, and a full battery.
+
+**For contributors**
+
+- All measuring tools have one start, `tools/measure/run.mjs`, and one way to share their work: `--part 2/6 --save part.json` plays a sixth, and `--join <folder>` puts all of them together. When a part is missing, that is an error.
+- GitHub measures robots, drills, matches to judge and the tournament with one workflow, `measure-parts.yml`. The matches of the robots are new there: push a branch `measure-robots/<anything>`. No workflow for them names a robot or a drill any more, so none can be forgotten.
+- `src/sim/frame.ts` says how the numbers of a picture lie. `src/robots/claw.ts` holds what two claws have in common. Each hint for a stuck robot has a file in `src/control/hints`.
+- Gravity, the edges of the nursery and the teeth of the gears are written down once, in `src/spec`.
+- You can play a new drill or a new robot before anybody has measured it. Before, the game stopped with an error, and so did the measuring itself. The place of the stars says "not measured yet".
+- A new robot passes the tests as soon as it is measured. Some of them had lists with our three robots. A new test says when an arm is too short to reach into a container.
+- [The notes for contributors](../AGENTS.md#adding-things) say step by step how to add a drill and a robot and how the numbers come back from GitHub. We followed them once, from a fresh copy of the project to a measured drill and a measured robot.
+
+## 0.8.0 Tournament day, 2026-12-27
+
+Five matches in a row, as on the day of the finals, in a hall that looks and sounds like it.
+
+**New**
+
+- Tournament: five matches against five other teams, and one table. The teams get stronger, and each has a robot and a way to play of its own. What they score against each other comes from 216 matches that our bots really played. One person can play it, or a crew of two on one robot.
+- Between two matches you see the table, the robot of the next opponent and one thing to do better. Before the last match you also read who is within reach, above and below you. In the end you see how steady you were, and a button leads to the mode that helps you most.
+- You can stop after any match and go on another day. A match that you leave begins again with other pieces, and the table says so.
+- The learning path ends with a tournament, as its fourteenth step.
+- Sound. Motors sing as fast as they turn and get louder when they work hard. You hear the claw, the bumper under your wheels, foam that falls, a wall and another robot, each as loud as it was hard. A servo that holds a piece hums.
+- Short signals for the countdown, the last ten seconds, every placed piece, a finished tree, lost points, a penalty, a new leader and the end.
+- Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause.
+- Two players hear their robots side by side. Replays can be heard, too, and so can the match that you judge.
+- A full hall when two robots play against each other: barriers, a referee, tables of other teams, a scoreboard, children on the floor in front, and people who murmur and lift their arms for a finished tree. A practice still has the hall to itself.
+- Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too, and the signs over the field grow with it.
+
+**Better**
+
+- Every scene in a replay and after a judged match says in a word whose it is. Before, only its colour did.
+- With little room, a match for two robots says in words below the scores how many trees and penalties both have. Before, that was left out.
+- When one match does many steps of the path at once, the buttons of the result stay in view.
+- Two players in a small window see the row that their keys change, and a window that is too narrow says what helps.
+- With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which.
+- While you judge a match, the Tab key stays on the page.
+- After a match of two friends your results say "Blue 230" and "Red 340".
+- A screen reader hears your points and the last 30 seconds in a solo match, and how many pieces you carry.
+- On a slow computer a match keeps up better with its clock. When it still runs in slow motion, the display says so. The clock slows down too, so you lose no time.
+- After you leave the strategy lab, its memory is free again.
+- When a chain is off, the display says which way the robot turns and which way to steer.
+- The referee sees when a robot pushes the other one through several pieces in a row. A robot that drives back by 5 cm and pushes again pays again, also within a second.
+- The bot no longer drives into a robot that stands still. It let go of the key too late, because a robot that is still getting faster rolls much farther. When two Champions play each other, a penalty for a hit is rare now: 2 in 54 matches, before 7.
+- When the robot of the bot is stuck or has finished, the display says so. Before, it stood still without a word, as if the game had stopped.
+- When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
+- Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
+- Be the referee: `C` follows one robot from near by. Before, it only moved the field aside.
+- Be the referee: a mark belongs to the match that you judged. Nine of the ten matches are new, so a mark from version 0.7.0 counts for the first match only.
+- Be the referee: when two robots drive into each other, the answer says that both teams pay.
+- Be the referee: at the end you look into the containers from far above. So a gap between two trees or beside a wall is one in the picture, too.
+- Be the referee: a mistake that lasted less than a second is "Hard to say". When two robots drive into each other and you call one of them, you have missed nothing.
+- In a replay a piece that lies in the light no longer has dark streaks.
+- The place where a limit matters now says it: what the last 30 seconds expect from you, how a real match is harder to judge, that no team has the small picture of the claw, and in Safari how long your results stay.
+
+**For contributors**
+
+- `src/modes/tournament` holds the teams and the table as pure functions. `npm run measure:tournament` plays the matches of the other teams. [How it works](design/simulator-design.md#tournament).
+- `src/sound` is a new layer beside `src/render`. The page makes all sounds itself with the Web Audio API, without sound files and without packages. [How and why](design/simulator-design.md#sound).
+- Style sheets ask for room with `@container page (width <= 71rem)` and not with a media query in pixels. [Why](design/simulator-design.md#for-everybody).
+- Matches of a bot that nobody watches go through the same `Session` as those in the app. So all measured numbers have the same end: everything comes to rest first, for three seconds at most. The player for them is `src/modes/testing/play-bot.ts`.
+- GitHub shares the tests out by the seconds they take, so every group needs about the same time. `tests/groups` does it, and `node tools/checks/times.ts <runs>` reads the seconds anew from finished checks.
+
 ## 0.7.0 Think like a team, 2026-12-27
 
 Compare plans, decide in the last 30 seconds, and judge a match yourself.

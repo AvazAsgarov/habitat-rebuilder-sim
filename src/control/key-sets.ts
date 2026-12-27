@@ -22,7 +22,9 @@ export interface KeySet {
   /** Keys of the page that each of them has for themselves. */
   readonly page: Readonly<Record<Side, Readonly<Record<'camera' | 'rescue', string>>>>;
   /** Keys of the page that belong to both. */
-  readonly both: Readonly<Record<'help' | 'replay' | 'penalties' | 'pause' | 'back', string>>;
+  readonly both: Readonly<
+    Record<'help' | 'replay' | 'penalties' | 'pause' | 'back' | 'sound', string>
+  >;
 }
 
 /**
@@ -46,6 +48,8 @@ const RIGHT_PAGE = {
   letters: { camera: 'ArrowLeft', rescue: 'KeyB' },
 } as const;
 const { help, replay, penalties, pause, back } = PAGE_KEYS;
+/** The usual one is a rescue with the arrows, and with the letters it lies beside keys that are held. */
+const sound = 'KeyY';
 
 /** In the same order as 1 to 6. */
 const DIGITS: KeyMap = {
@@ -79,7 +83,7 @@ export const KEY_SETS: readonly [KeySet, ...KeySet[]] = [
       },
     },
     page: { left: LEFT_PAGE, right: RIGHT_PAGE.arrows },
-    both: { help, replay, penalties, pause, back },
+    both: { help, replay, penalties, pause, back, sound },
   },
   {
     // For keyboards that lose a key of the first set: letters are wired in another way than arrows.
@@ -101,7 +105,7 @@ export const KEY_SETS: readonly [KeySet, ...KeySet[]] = [
       },
     },
     page: { left: LEFT_PAGE, right: RIGHT_PAGE.letters },
-    both: { help, replay, penalties: 'KeyG', pause, back },
+    both: { help, replay, penalties: 'KeyG', pause, back, sound },
   },
 ];
 

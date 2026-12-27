@@ -6,10 +6,12 @@
 import {
   AddEquation,
   AdditiveBlending,
+  BufferGeometry,
   Camera,
   Color,
   CustomBlending,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
   LinearMipmapLinearFilter,
   LinearSRGBColorSpace,
@@ -31,6 +33,7 @@ import {
 } from 'three';
 import { clamp, type Vec3 } from '../../shared/math';
 import { Screen } from '../effects/screen';
+import { LAYERS } from '../layers';
 
 /** Drawn after every solid thing, and what is lit after that. */
 export const ORDER = { veil: 90, lit: 91, solid: 0 } as const;
@@ -49,8 +52,6 @@ export const SEE_THROUGH = {
   blendSrcAlpha: ZeroFactor,
   blendDstAlpha: OneFactor,
 } as const;
-/** Layer of the camera for the outlines. Everything is in layer 0 as well. */
-const LIT_LAYER = 1;
 /** The channel of the mask: red for the first things, green for the second ones. */
 const CHANNEL = { first: new Vector2(1, 0), second: new Vector2(0, 1) } as const;
 export type Role = keyof typeof CHANNEL;
@@ -61,7 +62,7 @@ const FADE = { on: 0.22, off: 0.3 } as const;
 const CLOSING = 0.4;
 /** Half the size of the ring, as a share of the height of the picture, and its limits in pixels. */
 const RING = { share: 0.032, least: 15, most: 34 } as const;
-export const MOST_SPOTS = 6;
+const MOST_SPOTS = 6;
 const HINT = 1e-6;
 
 /** Marks a mesh as lit, or puts it back among the others. */
@@ -70,7 +71,7 @@ export function setLit(mesh: Mesh, role: Role | null): void {
   mesh.renderOrder = (role ? ORDER.lit : ORDER.solid) + (isFading ? FADES_LATER : 0);
   mesh.layers.set(0);
   mesh.userData.role = role;
-  if (role) mesh.layers.enable(LIT_LAYER);
+  if (role) mesh.layers.enable(LAYERS.lit);
 }
 
 export class SpotLight {
@@ -238,7 +239,7 @@ export class SpotLight {
     const clearAlpha = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(this.mask);
-    camera.layers.set(LIT_LAYER);
+    camera.layers.set(LAYERS.lit);
     scene.overrideMaterial = this.flatPaint;
     renderer.render(scene, camera);
     scene.overrideMaterial = null;
@@ -249,7 +250,7 @@ export class SpotLight {
 
   private placeSpots(camera: PerspectiveCamera): void {
     const { width, height } = this;
-    const screen = new Screen(camera, width, height, false);
+    const screen = new Screen(camera, width, height);
     const radius = clamp(RING.share * height, RING.least, RING.most);
     const closing = this.isCalm() ? 1 : clamp(this.age / CLOSING, 0, 1);
     const wide = 1 + 2.2 * (1 - closing) ** 3;
@@ -276,7 +277,7 @@ export class LitCopies {
     private readonly source: InstancedMesh,
     role: Role,
   ) {
-    this.mesh = new InstancedMesh(source.geometry, source.material, source.count);
+    this.mesh = new InstancedMesh(withOwnDents(source.geometry), source.material, source.count);
     this.mesh.count = 0;
     this.mesh.visible = false;
     this.mesh.frustumCulled = false;
@@ -294,6 +295,11 @@ export class LitCopies {
       source.getColorAt(from, color);
       mesh.setColorAt(to, color);
     });
+    for (const [name, dents] of dentsOf(source.geometry)) {
+      const own = mesh.geometry.getAttribute(name) as InstancedBufferAttribute;
+      indexes.forEach((from, to) => own.copyAt(to, dents, from));
+      own.needsUpdate = true;
+    }
     mesh.count = indexes.length;
     mesh.visible = indexes.length > 0;
     mesh.instanceMatrix.needsUpdate = true;
@@ -301,8 +307,29 @@ export class LitCopies {
   }
 
   dispose(): void {
+    const { geometry } = this.mesh;
+    if (geometry !== this.source.geometry) geometry.dispose();
     this.mesh.dispose();
   }
+}
+
+/** What a shape knows about each of its copies: where the foam of a piece is pressed in. */
+const dentsOf = ({ attributes }: BufferGeometry): [string, InstancedBufferAttribute][] =>
+  Object.entries(attributes).flatMap(([name, values]) =>
+    values instanceof InstancedBufferAttribute ? [[name, values]] : [],
+  );
+
+/**
+ * The same shape, with room for other dents. A copy in the light has another number than its
+ * original. With the dents of the wrong piece the dark original would show through it.
+ */
+function withOwnDents(shape: BufferGeometry): BufferGeometry {
+  const dents = dentsOf(shape);
+  if (dents.length === 0) return shape;
+  const own = new BufferGeometry().setIndex(shape.getIndex());
+  for (const [name, values] of Object.entries(shape.attributes)) own.setAttribute(name, values);
+  for (const [name, values] of dents) own.setAttribute(name, values.clone());
+  return own;
 }
 
 const matrix = new Matrix4();

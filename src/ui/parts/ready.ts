@@ -6,7 +6,7 @@ import { icon } from './icons';
 import { keycap } from './keycaps';
 
 export function createReady() {
-  const key = el('span', { class: 'ready-key' });
+  const key = el('span', {});
   const word = el('strong', {}, 'Ready?');
   const element = el('button', { type: 'button', class: 'ready', 'aria-pressed': 'false' });
   element.append(key, word, el('span', { class: 'ready-tick' }, icon('tick')));

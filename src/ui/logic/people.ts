@@ -5,7 +5,8 @@ import { chooseFor, friendOn, paceOf } from '../../progress';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { Facing } from '../../spec/field';
-import { JOB_NAMES } from './calls';
+import { JOB_NAMES } from './crew-calls';
+import { robotOf } from './catalogue';
 import type { Owner, Person } from './key-zones';
 
 export interface OwnChoice {
@@ -49,7 +50,7 @@ export function peopleOf(
 ): Record<Side, Person & { readonly robot: RobotDefinition }> {
   const person = (side: Side) => {
     const { robotId, level } = choiceOf(settings, side);
-    const robot = robots.find(({ id }) => id === robotId) ?? robots[0]!;
+    const robot = robotOf({ robots }, robotId);
     return { owner: ownerOf(settings, side), robot, level };
   };
   return { left: person('left'), right: person('right') };

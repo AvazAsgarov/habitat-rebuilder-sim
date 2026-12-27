@@ -3,16 +3,15 @@ import { IdleScene, IDLE_ROOM, IDLE_SPOTS } from './idle';
 import { LOOP_SECONDS } from './showcase';
 import { robotCorners } from './testing';
 import { ROBOTS } from '../robots/index';
-import type { Quat, Vec3 } from '../shared/math';
+import type { Vec3 } from '../shared/math';
 import { apply } from '../shared/transform';
+import { STRIDE, transformAt } from '../sim/frame';
 import type { SceneFrame } from '../sim/types';
 import { FIELD_SIZE, TEAMS } from '../spec/field';
 import { BLOCK_COUNT, CONE_COUNT, pieceHeight, pieceRadius } from '../spec/pieces';
 
 const robots = ROBOTS.map((robot) => [robot.id, robot] as const);
-const pieceAt = ({ pieces }: SceneFrame, i: number): number[] => [
-  ...pieces.slice(i * 7, i * 7 + 3),
-];
+const pieceAt = ({ pieces }: SceneFrame, i: number): Vec3 => transformAt(pieces, i).position;
 const STEP = 1 / 60;
 
 describe('scene behind the menu', () => {
@@ -22,7 +21,7 @@ describe('scene behind the menu', () => {
     const count = (kind: string): number =>
       setup.pieces.filter((piece) => piece.kind === kind).length;
     expect([count('block'), count('cone')]).toEqual([BLOCK_COUNT, CONE_COUNT]);
-    expect(frame.pieces.length).toBe(setup.pieces.length * 7);
+    expect(frame.pieces.length).toBe(setup.pieces.length * STRIDE);
     setup.pieces.forEach(({ kind }, i) => {
       const [x, y, z] = pieceAt(frame, i) as [number, number, number];
       expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(FIELD_SIZE / 2);
@@ -49,7 +48,7 @@ describe('scene behind the menu', () => {
         [before.pieces, now.pieces],
         [before.robots[0]!, now.robots[0]!],
       ] as const) {
-        for (let o = 0; o < a.length; o += 7) {
+        for (let o = 0; o < a.length; o += STRIDE) {
           const moved = Math.hypot(b[o]! - a[o]!, b[o + 1]! - a[o + 1]!, b[o + 2]! - a[o + 2]!);
           // 0.6 m/s: a piece that slides out of the tube falls that fast.
           expect(moved).toBeLessThan(0.01);
@@ -75,10 +74,8 @@ describe('scene behind the menu', () => {
     expect(lowest(scene.frame(10))).toBeCloseTo(0, 5);
 
     const carrying = scene.frame(0);
-    const o = robot.parts.findIndex(({ id: part }) => part === robot.gripper.part) * 7;
-    const [px, py, pz, ...turn] = carrying.robots[0]!.slice(o, o + 7);
-    const hand = { position: [px!, py!, pz!] as Vec3, rotation: turn as unknown as Quat };
-    const tool = apply(hand, robot.gripper.toolPoint);
+    const hand = robot.parts.findIndex(({ id: part }) => part === robot.gripper.part);
+    const tool = apply(transformAt(carrying.robots[0]!, hand), robot.gripper.toolPoint);
     for (const i of load) {
       const [x, , z] = pieceAt(carrying, i);
       expect(Math.hypot(x! - tool[0], z! - tool[2])).toBeLessThan(0.001);

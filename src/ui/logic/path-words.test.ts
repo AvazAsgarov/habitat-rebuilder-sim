@@ -2,26 +2,22 @@ import { describe, expect, test } from 'vitest';
 import { MODES } from '../../modes';
 import { SKILLS, pathOf, type BestRun, type Step } from '../../progress';
 import type { SavedResult } from '../../progress/types';
-import { EDITION } from '../../replay';
 import { ROBOTS } from '../../robots';
 import { goalOf, offerOf, stepsDone } from './path-words';
+import { bestRun, savedResult } from './testing';
 
 const robot = ROBOTS[0]!;
 const modeOf = (step: Step) => MODES.find(({ id }) => id === step.modeId)!;
 const drills = MODES.filter(({ drill }) => drill);
-const run = (modeId: string, change: Partial<BestRun> = {}): BestRun => ({
-  ...{ modeId, robotId: robot.id, pace: 'calm', level: 'easy', value: 9.7, better: 'lower' },
-  ...{ stars: 3, mostStars: 3, date: '2027-01-02T10:00:00.000Z' },
-  ...{ version: '0.4.0', edition: EDITION },
-  ...change,
+const run = (modeId: string, change: Partial<BestRun> = {}) => bestRun({ modeId, ...change });
+const won = savedResult({
+  ...{ modeId: 'bot-match', total: 900, earned: 900, trees: 3 },
+  opponent: { robotId: robot.id, skill: 'champion', total: 1 },
 });
-const won: SavedResult = {
-  ...{ date: '2027-01-02T10:00:00.000Z', modeId: 'bot-match', robotId: robot.id, level: 'easy' },
-  ...{ pace: 'calm', treeValue: 140, seconds: 180, total: 900, earned: 900, penalties: 0 },
-  ...{ trees: 3, opponent: { robotId: robot.id, skill: 'champion', total: 1 } },
-};
+/** The table of a tournament tells when it was played, and no result shows it. */
+const steps = ['tournament'];
 const offer = (results: SavedResult[], runs: BestRun[]) =>
-  offerOf(pathOf({ results, runs, steps: [] }), MODES, runs, robot);
+  offerOf(pathOf({ results, runs, steps }), MODES, runs, robot);
 
 test('every skill is played in a mode that exists, and has a goal for every robot', () => {
   for (const step of pathOf({ results: [], runs: [], steps: [] })) {
@@ -118,7 +114,7 @@ describe('a result that finishes a step', () => {
   });
 
   test('says so when it was the last one', () => {
-    const before = { results: [won], runs: all.slice(1), steps: [] };
+    const before = { results: [won], runs: all.slice(1), steps };
     expect(stepsDone(before, { ...before, runs: all })?.title).toBe(
       `All ${SKILLS.length} steps done`,
     );

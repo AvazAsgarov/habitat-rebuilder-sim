@@ -1,5 +1,12 @@
 /** The questions behind `Settings`, shared by the home screen and the pause menu. */
-import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/types';
+import type {
+  CameraMode,
+  PieceLook,
+  Quality,
+  Settings,
+  TextSize,
+  Volume,
+} from '../../progress/types';
 import type { Pace } from '../../control/types';
 import type { Facing, Team } from '../../spec/field';
 import type { TreeValue } from '../../spec/rules';
@@ -94,7 +101,7 @@ export const cameraChoice = (screen: string, change: Change): Choice<CameraMode>
       {
         value: 'driver',
         label: CAMERA_NAMES.driver,
-        note: 'As in the real match.',
+        note: 'As in the real match. The small picture is extra help.',
       },
       { value: 'chase', label: CAMERA_NAMES.chase, note: 'Follows the robot.' },
       { value: 'top', label: CAMERA_NAMES.top, note: 'The whole field.' },
@@ -102,6 +109,36 @@ export const cameraChoice = (screen: string, change: Change): Choice<CameraMode>
     ],
     onChoose: (camera) => change({ camera }),
   });
+
+export const volumeChoice = (screen: string, change: Change): Choice<Volume> =>
+  choice({
+    name: `${screen}-volume`,
+    title: 'Sound',
+    options: [
+      { value: 0, label: 'Off' },
+      { value: 1, label: 'Low' },
+      { value: 2, label: 'Medium' },
+      { value: 3, label: 'High' },
+    ],
+    onChoose: (volume) => change({ volume }),
+  });
+
+export const textChoice = (screen: string, change: Change): Choice<TextSize> => {
+  // The style sheet shows it only where the text cannot grow any more.
+  const note = 'Larger text needs a larger window.';
+  const made = choice<TextSize>({
+    name: `${screen}-text`,
+    title: 'Text size',
+    options: [
+      { value: 'normal', label: 'Normal', note },
+      { value: 'large', label: 'Large', note },
+      { value: 'largest', label: 'Very large', note },
+    ],
+    onChoose: (textSize) => change({ textSize }),
+  });
+  made.element.classList.add('choice-text');
+  return made;
+};
 
 export const pieceChoice = (screen: string, change: Change): Choice<PieceLook> =>
   choice({

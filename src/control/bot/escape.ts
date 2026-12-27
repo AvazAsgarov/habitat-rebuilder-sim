@@ -118,7 +118,7 @@ export class Escape {
     guard.reset();
     // Nobody flees from a robot that has given up.
     const isOver = () => (outlook.chase && !this.outlook().chase ? 'over' : null);
-    if (way) yield* guard.unless(follow(player, way), isOver, isInTheWay);
+    if (way) yield* guard.unless(follow(player, way), isOver, stopsTheWay);
     else yield* player.wait(LOOK_AGAIN);
     if (!outlook.chase) yield* player.wait(LET_PASS);
   }
@@ -130,7 +130,7 @@ export class Escape {
     const outlook = this.outlook();
     const way = yield* wayHome(player, outlook);
     guard.reset();
-    if (way) yield* guard.unless(follow(player, way), () => null, isInTheWay);
+    if (way) yield* guard.unless(follow(player, way), () => null, stopsTheWay);
     else if (outlook.mayPush) yield* this.hold(this.keysHome(), TRIES_KEY);
     else yield* player.wait(LOOK_AGAIN);
     guard.reset();
@@ -235,6 +235,14 @@ export class Escape {
     return time - this.rescuedAt >= pause && MATCH_SECONDS - time >= LAST_RESCUE;
   }
 
+  /** When nothing changes, a rescue still comes, at the latest after the longest stand and pause. */
+  get isHelpComing(): boolean {
+    if (!this.trouble || (this.rescued && !this.hasMovedSince(this.rescued))) return false;
+    const { time } = this.player;
+    const at = Math.max(time, this.trouble.since + LONGEST_STAND, this.rescuedAt + NEXT_RESCUE);
+    return MATCH_SECONDS - at >= LAST_RESCUE;
+  }
+
   private hasMovedSince(places: readonly Vec3[]): boolean {
     return this.player.state.robots.some(
       ({ position: [x, , z] }, i) => Math.hypot(x - places[i]![0], z - places[i]![2]) > FREE,
@@ -264,5 +272,5 @@ function roomFrom({ x, z, heading }: Stand, sign: number): number {
 
 const distance = (a: Stand, b: Stand): number => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** A robot that drives away from another one may still touch it for a while. */
-const isInTheWay = (trouble: Trouble): boolean => trouble !== 'pushed' && trouble !== 'across';
+/** Being pushed does not: a robot that drives away from another one may still touch it for a while. */
+const stopsTheWay = (trouble: Trouble): boolean => trouble !== 'pushed' && trouble !== 'across';

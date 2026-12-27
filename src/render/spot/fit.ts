@@ -17,7 +17,7 @@ const LEAST = 0.08;
 /** Metres round the middle of a piece that a plate in a corner must not hide. */
 const PIECE = 0.06;
 
-export interface Fit {
+interface Fit {
   readonly distance: number;
   readonly fov: number;
   /** The scene stands in the middle between them. */
@@ -32,13 +32,15 @@ export interface Extent {
   /** Places that all have to be seen, however small that makes them, and the metres round each. */
   readonly whole: readonly Vec3[];
   readonly around: number;
+  /** Height of the picture as an angle, if not `FOV`. The smaller, the farther away it is taken. */
+  readonly fov?: number;
 }
 
 /** A spot in the picture, from the point in its middle: to the right, up and towards the camera. */
 type Place = readonly [number, number, number];
 
 export function fitOf(extent: Extent, angle: Angle, aspect: number, edges: Edges): Fit {
-  const { middle, radius, whole, around } = extent;
+  const { middle, radius, whole, around, fov = FOV } = extent;
   if (whole.length === 0) return fitBall(radius, aspect, edges);
   const { position, up } = placeOn({ target: [0, 0, 0], distance: 1, ...angle });
   const right = cross(up, position);
@@ -46,9 +48,9 @@ export function fitOf(extent: Extent, angle: Angle, aspect: number, edges: Edges
     const from = sub(point, middle);
     return [dot(from, right), dot(from, up), dot(from, position)];
   });
-  const fit = fitAll(places, around, aspect, edges, edges);
+  const fit = fitAll(places, around, fov, aspect, edges, edges);
   if (!places.some((place) => isUnderCorner(place, aspect, fit))) return fit;
-  return fitAll(places, around, aspect, edges, withoutCorners(edges));
+  return fitAll(places, around, fov, aspect, edges, withoutCorners(edges));
 }
 
 function fitBall(radius: number, aspect: number, edges: Edges): Fit {
@@ -65,6 +67,7 @@ function fitBall(radius: number, aspect: number, edges: Edges): Fit {
 function fitAll(
   places: readonly Place[],
   around: number,
+  fov: number,
   aspect: number,
   edges: Edges,
   clear: Edges,
@@ -84,7 +87,7 @@ function fitAll(
         (wide - y) / room.down,
       ]),
     );
-  const usual = Math.tan(FOV / 2);
+  const usual = Math.tan(fov / 2);
   const needed = Math.max(...places.map((place) => lensFor(place) / usual + place[2]));
   const distance = clamp(needed, NEAREST, FARTHEST);
   const lens = Math.max(usual, ...places.map((place) => lensFor(place) / (distance - place[2])));

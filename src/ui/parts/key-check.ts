@@ -9,6 +9,7 @@ import type { RobotDefinition } from '../../robots/types';
 import { nameOf } from '../logic/key-names';
 import { keyZones } from '../logic/key-zones';
 import { peopleOf } from '../logic/people';
+import { button } from './button';
 import { choice } from './choice';
 import { el } from './dom';
 import { icon } from './icons';
@@ -63,7 +64,11 @@ export function createKeyCheck(
   const go = mainButton('');
   const goLabel = go.querySelector('.lid')!;
   const other = el('button', { type: 'button', class: 'button' });
-  const skip = el('button', { type: 'button', class: 'button' }, 'Skip');
+  const skipIt = (): void => {
+    finish(keySet(settings!.keySet));
+    onEnd();
+  };
+  const skip = button('button', skipIt, 'Skip');
   const second = el('p', {});
   const element = el(
     'div',
@@ -79,8 +84,8 @@ export function createKeyCheck(
       el(
         'p',
         {},
-        el('strong', {}, 'Sticky Keys? '),
-        'If Windows asks, say No. Off for good: Settings, Accessibility, Keyboard.',
+        el('strong', {}, 'Does Windows ask about Sticky Keys? '),
+        'Click No. To turn the question off, open Windows Settings, Accessibility, Keyboard.',
       ),
     ),
   );
@@ -156,10 +161,6 @@ export function createKeyCheck(
   go.addEventListener('click', () => {
     if (step === 'lost' && next) return take(next);
     if (step === 'lost') finish(check.best);
-    onEnd();
-  });
-  skip.addEventListener('click', () => {
-    finish(keySet(settings!.keySet));
     onEnd();
   });
 

@@ -4,8 +4,9 @@ import { lacks, type Lack, type SavedResult, type Step } from '../../progress';
 import { MATCH_SECONDS } from '../../spec/rules';
 import type { Advice } from './advice';
 import { makeBill } from './bill';
+import { modeOf, modeTitle } from './catalogue';
 import { starGoal } from './drill';
-import { formatClock } from './format';
+import { formatClock, formatCount } from './format';
 import { opponentName } from './names';
 
 export interface EndedMatch {
@@ -71,13 +72,15 @@ function sentence(
     }
     case 'stars': {
       const { stars } = target as Extract<typeof target, { kind: 'stars' }>;
-      const mode = modes.find(({ id }) => id === result.modeId)!;
+      const mode = modeOf({ modes }, result.modeId);
       if (missing.includes(mode.id)) {
         const goal = starGoal(mode.drill!, result, stars);
-        return `${stars === 1 ? '1 star' : `${stars} stars`}: ${goal}.`;
+        return `${formatCount(stars, 'star')}: ${goal}.`;
       }
-      const others = missing.map((id) => modes.find((one) => one.id === id)!.title);
+      const others = missing.map((id) => modeTitle({ modes }, id));
       return `Still open: ${others.join(' and ')}.`;
     }
+    case 'tournament':
+      return 'It needs all five matches of one tournament.';
   }
 }

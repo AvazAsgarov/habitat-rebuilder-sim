@@ -5,6 +5,7 @@
 import { keySet } from '../../control';
 import type { Pace } from '../../control/types';
 import type { Instruction } from '../../modes/drill';
+import type { NextMatch } from '../../modes/tournament';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import { paceOf, SKILLS, type BestRun, type Skill } from '../../progress';
 import type { CameraMode, Settings } from '../../progress/types';
@@ -12,15 +13,18 @@ import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
-import { CALLS, CallWatch } from '../logic/calls';
-import { pullNow } from '../logic/damage';
+import { CALLS, CallWatch } from '../logic/crew-calls';
+import { robotOf } from '../logic/catalogue';
 import { formatCount } from '../logic/format';
 import { goalLine } from '../logic/goal';
-import { NO_HINT, treeHint, warningNow, type Hint } from '../logic/hints';
+import { firstOf, hintsNow, NO_HINT, type Hint } from '../logic/hints';
 import { ALONE, crewSigns, keyFor, nameOf as nameOfKey, pageKey } from '../logic/key-names';
+import { SKILL_NAMES } from '../logic/names';
+import { createRivalLine } from '../logic/rival-line';
 import { spokenWords } from '../logic/spoken';
 import { createSteadyLine } from '../logic/steady';
-import { SIDE_NAMES, sideOf } from '../logic/team-words';
+import { SIDE_NAMES, sideOf, withName } from '../logic/team-words';
+import { matchName } from '../logic/tournament-words';
 import { createCountdown } from '../parts/countdown';
 import { createCounters } from '../parts/counters';
 import { createDecisionBoard } from '../parts/decision-board';
@@ -31,35 +35,30 @@ import { createHintLine, spokenHint } from '../parts/hint-line';
 import { crewKeyList, keycaps, matchKeys } from '../parts/keycaps';
 import { createMatchNews } from '../parts/match-news';
 import { placeNews } from '../parts/news-place';
-import { SKILL_NAMES } from '../parts/opponent-choice';
+import { pauseButton } from '../parts/pause-button';
 import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
 import { createSoloBoard } from '../parts/solo-board';
 import { wipe } from '../parts/wipe';
+import type { UiData } from '../types';
 
 export interface StartedMatch {
   readonly mode: ModeDefinition;
-  readonly robotOf: (robotId: string) => RobotDefinition;
+  readonly robots: UiData['robots'];
   readonly settings: Settings;
   /** The step of the learning path that the match is played for. */
   readonly step: Skill | null;
   /** Two people share the robot. */
   readonly isCrew: boolean;
+  /** In a tournament: which match it is, and against whom. */
+  readonly round: NextMatch | null;
 }
 
 export interface MatchScreen {
   readonly element: HTMLElement;
   start(match: StartedMatch): void;
-  /** `next`: the display goes on with this step. */
-  reachStep(next: Skill | null): void;
   /** `isFree`: the player holds the camera instead of using the chosen one, or the friend does. */
   update(status: SessionStatus, isFree: boolean, isFriendFree: boolean): void;
-  /** The best run of a drill so far. */
-  setBest(best: BestRun | null): void;
-  /** Seconds behind it, negative for ahead. */
-  setGap(gap: number | null): void;
-  /** The player went back: nothing may speak of the lost seconds any more. */
-  forgetAfter(time: number): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -72,16 +71,29 @@ export interface MatchScreen {
   toggleLog(): void;
 }
 
+/** Two friends play for no step, in no drill, and cannot go back. */
+export interface SoloMatchScreen extends MatchScreen {
+  /** `next`: the display goes on with this step. */
+  reachStep(next: Skill | null): void;
+  /** The best run of a drill so far. */
+  setBest(best: BestRun | null): void;
+  /** Seconds behind it, negative for ahead. */
+  setGap(gap: number | null): void;
+  /** The player went back: nothing may speak of the lost seconds any more. */
+  forgetAfter(time: number): void;
+}
+
 /** After a step with none to follow it in this match, for this many seconds of play: what now? */
 const WHAT_NOW_SECONDS = 12;
 const WHAT_NOW: Hint = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
 /** What going back costs, on the plate that counts it. */
 const PRACTICE = 'Practice: no best score';
 
-export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): MatchScreen {
+export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): SoloMatchScreen {
   let mode: ModeDefinition | null = null;
   let team: Team = 'blue';
-  let botName = '';
+  /** The team of the other robot, in a tournament. */
+  let rival: string | null = null;
   let last: SessionStatus | null = null;
   let step: Skill | null = null;
   let level: Settings['level'] = 'easy';
@@ -122,21 +134,11 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const camera = el('strong', {});
   const setCamera = liveText(camera);
   let chosenCamera: CameraMode = 'driver';
-  // Reachable with the mouse only: the keyboard has Escape, and focus must stay off the page.
-  const pauseButton = el(
-    'button',
-    { type: 'button', tabindex: -1, class: 'pause-button' },
-    el('span', {}, 'Pause'),
-    keycaps([pageKey('pause')]),
-  );
-  pauseButton.addEventListener('pointerdown', (event) => event.preventDefault());
-  pauseButton.addEventListener('mousedown', (event) => event.preventDefault());
-  pauseButton.addEventListener('click', onPause);
   const tools = el(
     'div',
     { class: 'plate tools' },
     el('p', {}, el('span', {}, 'Camera: ', camera), keycaps([pageKey('camera')])),
-    pauseButton,
+    pauseButton(onPause, el('span', {}, 'Pause'), keycaps([pageKey('pause')])),
   );
 
   // Keys
@@ -160,7 +162,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     keyHint.hidden = shown;
   };
 
-  const nameOf = (one: Team): string => SIDE_NAMES[sideOf(one, { team, isFriends: false })];
+  const nameOf = (one: Team): string =>
+    withName(SIDE_NAMES[sideOf(one, { team, isFriends: false })], rival);
   const news = createMatchNews();
   const penalties = createPenaltyList();
 
@@ -171,6 +174,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const say = onChange((line: string) => line && announce(line));
 
   let steady = createSteadyLine();
+  let rivalLine = createRivalLine();
   /** What to do now, in a drill or for a step of the path. */
   function moveOf(status: SessionStatus): Hint {
     if (status.drill) return drillLine(status.drill);
@@ -218,26 +222,23 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     onEdges,
   );
 
-  function setNames(): void {
-    const names = { [team]: 'You', [otherTeam(team)]: botName };
-    duelBoard.setNames(names as Record<Team, string>);
-  }
-
   return {
     element,
-    start({ mode: nextMode, robotOf, settings, step: nextStep, isCrew }) {
+    start({ mode: nextMode, robots, settings, step: nextStep, isCrew, round }) {
       mode = nextMode;
       last = null;
       step = nextStep;
-      ownRobot = robotOf(settings.robotId);
+      ownRobot = robotOf({ robots }, settings.robotId);
       calls = isCrew ? new CallWatch() : null;
       level = settings.level;
       pace = paceOf(settings);
       reachedAt = null;
       steady = createSteadyLine();
+      rivalLine = createRivalLine();
       team = settings.side;
-      botName = `${SKILL_NAMES[settings.botSkill]} bot`;
-      setNames();
+      rival = round?.rival.name ?? null;
+      const botName = rival ?? `${SKILL_NAMES[settings.botSkill]} bot`;
+      duelBoard.setNames({ blue: 'You', red: 'You', [otherTeam(team)]: botName });
       element.classList.toggle('is-duel', isDuel());
       element.classList.toggle('is-drill', isDrill());
       soloBoard.element.hidden = isDuel() || isDrill();
@@ -250,13 +251,13 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       if (isDrill()) drillBoard.start(mode, { robotId: ownRobot.id, pace: paceOf(settings) });
       // The steps of a drill already say what is in the hand and what lies where.
       counters.element.hidden = isDrill();
-      news.start({ team, isFriends: false, isDuel: isDuel() });
+      news.start({ team, isFriends: false, isDuel: isDuel(), rival });
       penalties.start(mode.seconds, isDuel() ? nameOf : null);
       announce('');
       say('');
       counters.reset();
       hint.set(NO_HINT);
-      countdown.start();
+      countdown.start(round ? matchName(round) : undefined);
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
       drawKeys(settings);
@@ -267,7 +268,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       );
     },
     update(status, isFree) {
-      const { remaining, drill } = status;
+      const { drill } = status;
       last = status;
       setCamera(isFree ? 'Free' : CAMERA_NAMES[chosenCamera]);
       seeFromAbove(!isFree && chosenCamera === 'top');
@@ -277,21 +278,18 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       setRewinds(status.rewinds);
       countdown.update(status);
       if (drill) announce(spokenHint(drillLine(drill)));
-      // In a drill a rescue ends the run, wherever it is.
-      const isRescueFree = !drill && status.robot.isRescueFree;
-      const driving = { level, pace, remaining, isRescueFree };
-      const warning = warningNow(status, driving, signs);
+      const { warning, tree, pull } = hintsNow(status, ownRobot, { level, pace }, signs);
       // Also behind a warning, so that no old line comes back after it.
       const goal = moveOf(status);
       const call = calls?.now(status);
       // The driver may leave when the operator has it. Then comes how to drive.
-      const tree = call === CALLS['got-it'] ? NO_HINT : treeHint(status, ownRobot, driving, signs);
-      const move = warning.text ? warning : tree.text ? tree : goal;
-      const pull = pullNow(status.damage?.[team], driving, signs);
+      const move = firstOf(warning, call === CALLS['got-it'] ? NO_HINT : tree, goal);
+      const other = rivalLine(status);
       if (move.text) hint.set(move);
       else if (call && level === 'easy') hint.set({ ...NO_HINT, call });
-      else hint.set({ ...NO_HINT, text: pull });
-      if (!warning.text && !drill && reachedAt === null) say(spokenHint(move));
+      // Whatever the own robot needs is more important than the other one.
+      else hint.set(firstOf(pull, other));
+      if (!warning.text && !drill && reachedAt === null) say(spokenHint(firstOf(move, other)));
     },
     reachStep(next) {
       if (!step || !last) return;
@@ -320,10 +318,10 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       // Points come and go in a drill too, but nobody counts them there.
       if (isDrill()) return;
       news.addMoments(moments);
-      if (!isDuel() || !last) return;
+      if (!last) return;
       for (const moment of moments) {
         const words = spokenWords(moment, last.scores, { team, isFriends: false });
-        if (words) announce(words);
+        if (words) announce(withName(words, rival));
       }
     },
     setSettings(settings) {

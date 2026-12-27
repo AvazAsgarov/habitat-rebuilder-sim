@@ -1,3 +1,4 @@
+/** The films check themselves for words that are cut off. This tests the check: tools/films/inside.ts. */
 import { expect, test } from '@playwright/test';
 import { watcher } from '../../tools/films/inside';
 
