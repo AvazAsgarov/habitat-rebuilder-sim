@@ -130,7 +130,7 @@ export class Laboratory {
   /** The match in the middle of those with this plan, from this second on. */
   watch(plan: BuildingPlan, from: number): void {
     const keeper = this.keepers.get(plan);
-    if (!keeper?.isReady || this.isRunning) return;
+    if (!keeper || this.isRunning || this.isBusy(keeper)) return;
     this.watched = keeper.worker;
     this.watched.postMessage({ type: 'review', plan, from } satisfies ToLabWorker);
   }
@@ -147,6 +147,14 @@ export class Laboratory {
   /** The workers of the keepers. */
   private get keeping(): Worker[] {
     return [...this.keepers.values()].map(({ worker }) => worker);
+  }
+
+  /**
+   * On a small computer one worker keeps the matches of several plans. While it plays one of them
+   * again, the pictures of the others would come late.
+   */
+  private isBusy({ worker }: Keeper): boolean {
+    return [...this.keepers.values()].some((other) => other.worker === worker && !other.isReady);
   }
 
   private get runs(): readonly PlanRun[] {
@@ -255,11 +263,15 @@ export class Laboratory {
     return this.begun < MOST_FIELDS && passed + rounds * this.matchMs <= BUDGET_MS;
   }
 
-  /** The engine's own words help a developer, not a student. */
+  /**
+   * The engine's own words help a developer, not a student. After a comparison its result is there
+   * and stays right, only nothing can be watched.
+   */
   private fail(details: string): void {
     console.error('The strategy lab stopped:', details);
+    const { isRunning } = this;
     this.end();
-    this.hasFailed = true;
+    this.hasFailed = isRunning;
     this.tell();
   }
 
@@ -267,16 +279,16 @@ export class Laboratory {
     const { choice, isRunning, hasFailed, givenUp } = this;
     if (!choice) return;
     const keepers = isRunning ? [] : [...this.keepers];
-    const plansOf = (wanted: boolean): BuildingPlan[] =>
-      keepers.filter(([, { isReady }]) => isReady === wanted).map(([plan]) => plan);
+    const plansOf = (areBusy: boolean): BuildingPlan[] =>
+      keepers.filter(([, keeper]) => this.isBusy(keeper) === areBusy).map(([plan]) => plan);
     const done = this.runs.map((run): LabMatch => ({ ...run, run }));
     this.audience.show({
       choice,
       matches: [...done, ...givenUp, ...this.running.values()],
       isRunning,
       hasFailed,
-      watchable: plansOf(true),
-      coming: plansOf(false),
+      watchable: plansOf(false),
+      coming: plansOf(true),
     });
   }
 }

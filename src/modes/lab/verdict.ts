@@ -67,6 +67,20 @@ export function middleRuns(
   return new Map(plans.map((plan) => [plan, middleOf(runsOn(seeds, plan, runs))]));
 }
 
+/** At this second one plan had more points on so many fields that luck does not explain it. */
+export function isClearlyAhead(
+  runs: readonly PlanRun[],
+  plans: readonly BuildingPlan[],
+  { ahead, behind, at }: { ahead: BuildingPlan; behind: BuildingPlan; at: number },
+): boolean {
+  const seeds = sharedSeeds(runs, plans);
+  const points = (plan: BuildingPlan): number[] =>
+    runsOn(seeds, plan, runs).map(({ seconds }) => seconds[at]!.total);
+  const others = points(behind);
+  const won = points(ahead).filter((own, i) => own > others[i]!).length;
+  return chanceOf(won, seeds.length) <= LUCK;
+}
+
 /** Null until every plan has played at least one match on the same field. */
 export function verdictOn(
   runs: readonly PlanRun[],

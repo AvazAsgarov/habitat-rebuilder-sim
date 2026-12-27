@@ -240,11 +240,33 @@ test('whoever leaves does not wait for it', () => {
   clock += 100_000;
   for (const total of [200, 200, 200]) worker.finish(0, total);
   expect(view).toMatchObject({ isRunning: false, watchable: [], coming: [...BUILDING_PLANS] });
+  // This worker has all three. As long as it plays one of them, it is too busy for a replay.
+  worker.finish(0, 200);
+  expect(view).toMatchObject({ watchable: [], coming: [...BUILDING_PLANS] });
+  const { length } = worker.asked;
+  lab.watch(BUILDING_PLANS[0], 90);
+  expect(worker.asked).toHaveLength(length);
   lab.stop();
   expect(busy()).toEqual([]);
   expect(view).toMatchObject({ watchable: [], coming: [] });
   worker.finish(0, 200);
   expect(view.matches).toHaveLength(6);
+});
+
+test('when that fails, the result stays, and only nothing can be watched', () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const lab = laboratory(3);
+  lab.choose(CHOICE);
+  lab.compare();
+  const [worker] = workers as [FakeWorker];
+  for (const total of [300, 300, 300]) worker.finish(10_000, total);
+  clock += 100_000;
+  for (const total of [200, 200, 200]) worker.finish(0, total);
+  worker.say({ type: 'error', message: 'out of memory' });
+  expect(view).toMatchObject({ hasFailed: false, watchable: [], coming: [] });
+  expect(view.matches.filter(({ run }) => run)).toHaveLength(6);
+  expect(busy()).toEqual([]);
+  quiet.mockRestore();
 });
 
 test('one match with each plan stays to be watched', () => {

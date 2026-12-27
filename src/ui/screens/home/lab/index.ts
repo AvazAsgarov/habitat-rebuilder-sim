@@ -205,7 +205,7 @@ export function createLabPage(
         ({ beaten, isClearlyBeaten }) => isClearlyBeaten || beaten === verdict.matches,
       );
       // The curves still move while the bot plays.
-      const early = isRunning ? null : earlyWords(curvesOf(now));
+      const early = isRunning ? null : earlyWords(curvesOf(now), runs);
       const most =
         loser && whyWords(summary(verdict.best.plan), summary(loser.plan), choice.treeValue);
       return [most, early].filter((text) => text != null);
