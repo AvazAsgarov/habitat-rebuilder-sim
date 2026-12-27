@@ -7,6 +7,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **Better**
 
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
+- A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.
 - The page of each robot also says what a real robot needs and the simulator leaves out: a guard below the chains, a program that saves the fuse, and a full battery.
 
 **For contributors**

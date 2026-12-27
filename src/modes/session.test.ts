@@ -165,6 +165,10 @@ test('the player hears that the hand is too low for the bumper, and nothing else
   keys(['forward']);
   expect(run(1.9).status.robot.isHandAtBumper).toBe(false);
   expect(run(3).status.robot).toMatchObject({ isHandAtBumper: true, wayFree: null });
+  // A turn key alone gets it nowhere, too.
+  const turning = await start({ modeId: 'free-practice' }, atFoot);
+  turning.keys(['left']);
+  expect(turning.run(2.1).status.robot.isHandAtBumper).toBe(true);
 });
 
 test('the player hears that the hand is still in the container, but only when backing off', async () => {

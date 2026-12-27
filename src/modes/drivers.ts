@@ -149,7 +149,8 @@ export class Player implements Bot {
     const key = held.has('forward') ? 'forward' : 'back';
     const driven = held.has('forward') === held.has('back') ? null : key;
     this.bumperWatch.update(robot, driven !== null, dt);
-    this.handWatch.update(state, robot, driven !== null, dt);
+    const turns = held.has('left') !== held.has('right');
+    this.handWatch.update(state, robot, driven ? 'drive' : turns ? 'turn' : null, dt);
     this.containerWatch.update(state, robot, driven === 'back', dt);
     this.coneWatch.update(state, robot, dt);
     // The others know the reason, so they say it better.
