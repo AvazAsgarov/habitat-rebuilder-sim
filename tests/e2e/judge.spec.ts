@@ -79,10 +79,15 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   const first = (measured[0] as Violation[]).find(({ isOpen }) => !isOpen)!;
   await watchUntil(page, first);
 
+  const hint = desk(page).getByText('Drag to look around');
+  await expect(hint).toBeHidden();
   await page.keyboard.press('Space');
+  await expect(hint).toBeVisible();
   await call(page, first.team === 'blue' ? 'red' : 'blue', first);
   // It does not say what it was, and the match stays for another try.
   await expect(desk(page).getByRole('status')).toContainText('Look at the other robot');
+  // On a low desk the answer needs the room of the hint.
+  await expect(hint).toBeHidden();
   await call(page, first.team, first);
   await expect(desk(page).getByRole('heading', { name: 'Right!' })).toBeVisible();
   // Whoever reads the rule comes back to the ruling, and Space goes on as before.
@@ -98,6 +103,10 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
     await expect(desk(page).getByRole('heading', { name: `${side}\u2019s side` })).toBeVisible({
       timeout: 120_000,
     });
+    // The drawings are about this side, so what touches the wall is in a container of this team.
+    await expect(desk(page).locator(`.rule-picture .container.${side.toLowerCase()}`)).toHaveCount(
+      3,
+    );
     if (side === 'Blue') await leaveInTheHand(page, 'blue');
     await page.keyboard.press('Enter');
     await expect(desk(page).getByRole('button', { name: /^Go on/ })).toBeVisible();
@@ -135,6 +144,16 @@ test('a break stops the match, and it can start again', async ({ page }) => {
   // What the computer has played already is still there, so nobody waits.
   await expect.poll(() => passed(page)).toBeLessThanOrEqual(1);
   await page.keyboard.press('Escape');
+  await expect(pause.getByText('Your calls are lost')).toBeHidden();
+  await page.keyboard.press('Escape');
+  // The drawings show the robot that is called, and from now on there is something to lose.
+  await page.keyboard.press('Space');
+  await expect(desk(page).locator('.robot-red')).toHaveCount(1);
+  await page.keyboard.press('ArrowRight');
+  await expect(desk(page).locator('.robot-red.too-far')).toBeVisible();
+  await page.keyboard.press('Digit4');
+  await page.keyboard.press('Escape');
+  await expect(pause.getByText('Your calls are lost')).toBeVisible();
   await pause.getByRole('button', { name: 'Leave' }).click();
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
 });

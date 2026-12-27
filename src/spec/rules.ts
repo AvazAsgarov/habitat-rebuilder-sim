@@ -90,7 +90,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Too many loose pieces',
     -300,
     'More than 3 loose pieces lie on your side.',
-    'Do not push pieces out of the nursery. Pick up strays before the fourth one.',
+    'Do not push pieces out of the nursery. Pick up loose ones before there are four.',
   ),
   'P-HIT': rule(
     'P-HIT',
@@ -99,6 +99,20 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Your robot ran into the other robot or pushed it away.',
     'Slow down in the nursery and leave the other robot a way out.',
   ),
+};
+
+/** What each of them is charged for. Two loose pieces cost twice, two pieces too many in a hand once. */
+export const COUNTED: Record<PenaltyId, 'each time' | 'each piece' | 'each touch'> = {
+  // Readings 30 and 10: at a wall the pieces count, between two trees the pairs that touch.
+  'P-WALL': 'each piece',
+  'P-TREE': 'each touch',
+  'P-LOOSE': 'each piece',
+  'P-HELD': 'each piece',
+  'P-CROSS': 'each time',
+  'P-TOUCH': 'each time',
+  'P-CARRY': 'each time',
+  'P-FIELD': 'each time',
+  'P-HIT': 'each time',
 };
 
 /** The bumper has no tape. A crossing there needs other words. */

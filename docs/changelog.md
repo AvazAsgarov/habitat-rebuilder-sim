@@ -16,8 +16,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - Watch one match with each plan in the replay, from the moment you choose.
 - Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. `→` makes the quiet parts faster.
 - When time is up, you judge the last picture: loose pieces, pieces still in a hand, trees at the wall, trees that touch.
-- Ten matches. Together they have every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
-- A page with all rules: the finished tree with its numbers, and every penalty with a small picture. It opens from Think on the home screen, from the pause and from every penalty card.
+- Ten matches. Together they have every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept. The small pictures of the rules have the colours of the team that you call.
+- A page with all rules: the finished tree with its numbers, and every penalty with a small picture. The price says for what it counts: each piece, or each time. The page opens from Think on the home screen, from the pause and from every penalty card.
 - "Not clear yet" is the second half of that page. The official rules leave eight questions open that change how you play, and there you see what we count. Is a tree worth 140 or 90? May a robot stack in the nursery? A penalty that rests on such a decision says "Rule not clear" on its card, also in the replay.
 - Start direction: before a match you choose whether your robot looks at the containers or at the nursery. The official rules allow both, and toward the nursery you save the first turn. You find it in the settings. When you play against a friend, each of you chooses on the page for two. The bot and the drills start as always.
 

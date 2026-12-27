@@ -110,6 +110,17 @@
   background: var(--red);
 }
 
+/* What a penalty costs, and for what */
+.price {
+  color: var(--red-text);
+  font: 700 1.5rem/1.1 var(--display);
+  white-space: nowrap;
+}
+
+.price small {
+  font: 600 0.9375rem/1.1 var(--text);
+}
+
 /* Main action: a piece of the bumper seen from above. */
 .main-button {
   display: block;

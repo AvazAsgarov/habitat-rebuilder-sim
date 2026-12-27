@@ -50,6 +50,15 @@
   flex: none;
 }
 
+.judge-around {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1.1rem 0.8rem;
+  color: var(--ink-soft);
+}
+
 /* The match runs */
 .judge-hint {
   font-size: 1.125rem;
@@ -294,9 +303,9 @@ button.judged-row:hover {
   font-size: 1.5rem;
 }
 
-.judge-case strong {
-  color: var(--red-text);
-  font: 700 1.75rem/1.2 var(--display);
+.judge-case .price {
+  font-size: 1.75rem;
+  line-height: 1.2;
 }
 
 /* Time is up */
@@ -384,6 +393,12 @@ button.judged-row:hover {
   margin-bottom: 0.9rem;
 }
 
+.judge-break small {
+  display: block;
+  color: var(--ink-soft);
+  font: 500 0.9375rem/1.2 var(--text);
+}
+
 /* After the match */
 .judge-result {
   position: absolute;
@@ -457,6 +472,14 @@ button.judged-row:hover {
 
 .judge-scene:hover {
   background: var(--tile);
+}
+
+/* A low window: after a wrong call the desk still holds all of its buttons. */
+@media (max-height: 700px) {
+  .judge-page {
+    gap: 0.5rem;
+    padding-block: 0.6rem;
+  }
 }
 
 /* A small window: the desk takes the whole height, and the rules do without their pictures. */
@@ -563,7 +586,7 @@ button.judged-row:hover {
     font-size: 1.1875rem;
   }
 
-  .judge-case strong {
+  .judge-case .price {
     font-size: 1.375rem;
   }
 
