@@ -31,8 +31,8 @@
     "trailingComma": "all"
   },
   "dependencies": {
-    "@fontsource/barlow": "5.3.1",
-    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/barlow": "6.0.1",
+    "@fontsource/barlow-condensed": "6.0.1",
     "jolt-physics": "1.1.2",
     "three": "0.188.0"
   },
@@ -42,7 +42,7 @@
     "@types/three": "^0.188.0",
     "prettier": "3.10.3",
     "typescript": "7.1.2",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   }
 }
